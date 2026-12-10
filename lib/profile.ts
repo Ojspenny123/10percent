@@ -1,0 +1,131 @@
+import { seriesHistory } from "@/engine/career";
+import { absWeek, phaseAt } from "@/engine/schedule";
+import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
+import { backendBook } from "@/lib/backend-money";
+
+/** One job on a client's record: the deal they signed and how the work did. */
+export type JobRecord = {
+  projectId: string;
+  title: string;
+  year: number;
+  type: string;
+  role: string;
+  character: string;
+  genre: string;
+  salary: number;
+  points: number;
+  /** Your commission, or null when the job was not booked through you. */
+  yourCut: number | null;
+  status: string;
+  budget: number;
+  /** Worldwide gross for a film, once it has opened. */
+  gross: number | null;
+  /** Average viewers for the latest aired season of a series. */
+  viewers: number | null;
+  critics: number | null;
+  audience: number | null;
+  result: string | null;
+};
+
+function words(value: string): string {
+  const spaced = value.replace(/_/g, " ");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function jobRecords(state: GameState, personId: number): JobRecord[] {
+  const client = state.clients.find((row) => row.personId === personId);
+  const series = new Map(seriesHistory(state, personId).map((row) => [row.projectId, row]));
+  const backend = backendBook(state).filter((row) => row.personId === personId);
+  const rows: { start: number; record: JobRecord }[] = [];
+  for (const project of state.projects) {
+    const member = project.cast.find((row) => row.personId === personId);
+    if (!member) continue;
+    const dropped = project.cancelled || member.writtenOut;
+    const salary = series.get(project.id)?.earnings ?? member.fee;
+    const rate = member.commissionRate ?? client?.contract?.commission;
+    const paidBackend = backend.find((row) => row.projectId === project.id)?.paid ?? 0;
+    const yourCut = member.isPlayerClient && !dropped && rate != null ? Math.round((salary * rate) / 100) + paidBackend : null;
+    const season = [...project.seasons].reverse().find((row) => row.viewership.length > 0);
+    const hasPoints = member.backend > 0 && member.backendStyle !== "none";
+    rows.push({
+      start: absWeek(project.prepStart),
+      record: {
+        projectId: project.id,
+        title: project.title,
+        year: project.release.year,
+        type: project.kind === "film" ? "Film" : "Series",
+        role: member.role,
+        character: member.character,
+        genre: project.genres.slice(0, 2).join(", "),
+        salary,
+        points: hasPoints ? member.backend : 0,
+        yourCut,
+        status: project.cancelled ? "Cancelled" : member.writtenOut ? "Written out" : phaseAt(project, state.date).label,
+        budget: project.budget,
+        gross: project.kind === "film" && project.totalGross ? project.totalGross : null,
+        viewers: season ? Math.round(season.viewership.reduce((sum, value) => sum + value, 0) / season.viewership.length) : null,
+        critics: project.criticScore ?? null,
+        audience: project.audienceScore ?? null,
+        result: project.kind === "film" ? project.profitLabel ?? null : season && season.renewal !== "pending" ? words(season.renewal) : null,
+      },
+    });
+  }
+  return rows.sort((a, b) => b.start - a.start).map((row) => row.record);
+}
+
+export type DirectedFilm = { projectId: string; title: string; year: number; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string };
+
+/** Films and series in this game that name them as director. */
+export function directedFilms(state: GameState, personId: number): DirectedFilm[] {
+  return state.projects
+    .filter((project: Project) => project.directorId === personId && !project.cancelled)
+    .sort((a, b) => absWeek(b.release) - absWeek(a.release))
+    .map((project) => ({
+      projectId: project.id,
+      title: project.title,
+      year: project.release.year,
+      genre: project.genres.slice(0, 2).join(", "),
+      budget: project.budget,
+      gross: project.totalGross || null,
+      critics: project.criticScore ?? null,
+      result: project.profitLabel ?? null,
+      stars: project.cast.filter((member) => !member.writtenOut).slice(0, 2).map((member) => member.name).join(", "),
+    }));
+}
+
+export type Attribute = { label: string; value: number; why: string };
+
+const within = (value: number) => Math.round(Math.max(15, Math.min(96, value)));
+
+/** The same sums the engine uses when it hires a director, plus anything the client has earned since. */
+export function directingAttributes(person: CatalogPerson | undefined, client: Client | undefined): Attribute[] {
+  const acclaim = client?.directorAcclaim ?? (person ? Math.max(20, within((person.avgRating - 4) * 20 + 10)) : null);
+  const pull = client?.directorPull ?? (person ? within(Math.log10(person.popularity + 1) * 34) : null);
+  const out: Attribute[] = [];
+  if (acclaim != null) out.push({ label: "Acclaim", value: acclaim, why: "How critics rate their directing." });
+  if (pull != null) out.push({ label: "Pull", value: pull, why: "How much their name sells a film." });
+  if (client?.directorReliability != null) out.push({ label: "Reliability", value: client.directorReliability, why: "Rises with each finished picture, falls after a flop." });
+  return out;
+}
+
+export function actingAttributes(client: Client): { group: string; rows: Attribute[] }[] {
+  const { stats, statWhy } = client;
+  return [
+    { group: "Craft", rows: [
+      { label: "Talent", value: stats.talent, why: statWhy.talent },
+      { label: "Range", value: stats.range, why: statWhy.range },
+      { label: "Reputation", value: stats.reputation, why: statWhy.reputation },
+    ] },
+    { group: "Commercial", rows: [
+      { label: "Star power", value: stats.starPower, why: statWhy.starPower },
+      { label: "Marketability", value: stats.marketability, why: statWhy.marketability },
+      { label: "Buzz", value: stats.buzz, why: statWhy.buzz },
+    ] },
+    { group: "Screen", rows: [
+      { label: "Film star power", value: client.filmStar, why: "Pulling power in cinemas." },
+      { label: "TV star power", value: client.tvStar, why: "Pulling power on television." },
+      { label: "Film prestige", value: client.filmPrestige, why: "Standing among film makers." },
+      { label: "TV prestige", value: client.tvPrestige, why: "Standing in television." },
+    ] },
+  ];
+}

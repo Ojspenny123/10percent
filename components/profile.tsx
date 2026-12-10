@@ -1,0 +1,168 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Portrait } from "@/components/portrait";
+import { SectionTitle } from "@/components/ui";
+import { money } from "@/lib/format";
+import type { Attribute, DirectedFilm, JobRecord } from "@/lib/profile";
+
+export type Fact = { label: string; value: ReactNode };
+
+/** The top of a player card: face, name, who they are, and the numbers that matter. */
+export function ProfileHeader({ name, path, line, badges, figures }: { name: string; path: string | null; line: string; badges: ReactNode; figures: Fact[] }) {
+  return (
+    <header className="bg-brand text-white">
+      <div className="flex gap-4 p-4">
+        <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden bg-wash sm:w-32">
+          <Portrait path={path} name={name} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-4xl">{name}</h1>
+          <p className="mt-1 text-sm text-white/85">{line}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-ink">{badges}</div>
+        </div>
+      </div>
+      <dl className="grid grid-cols-2 gap-px border-t-4 border-pop bg-brand-dark sm:grid-cols-4">
+        {figures.map((figure) => (
+          <div key={figure.label} className="bg-brand px-4 py-2">
+            <dt className="text-xs text-white/75">{figure.label}</dt>
+            <dd className="text-xl font-black tabular-nums">{figure.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </header>
+  );
+}
+
+function band(value: number): string {
+  if (value >= 75) return "bg-brand text-white";
+  if (value >= 55) return "bg-wash text-brand";
+  if (value >= 35) return "border border-line bg-white text-ink";
+  return "bg-alert text-accent-dark";
+}
+
+export function Attributes({ group, rows }: { group: string; rows: Attribute[] }) {
+  return (
+    <section>
+      <SectionTitle>{group}</SectionTitle>
+      <dl className="divide-y divide-line">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-2 py-1.5 text-sm" title={row.why}>
+            <dt>{row.label}</dt>
+            <dd className={`w-10 text-center font-black tabular-nums ${band(row.value)}`}>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export function Facts({ title, rows, children }: { title: string; rows: Fact[]; children?: ReactNode }) {
+  return (
+    <section>
+      <SectionTitle>{title}</SectionTitle>
+      <dl className="divide-y divide-line">
+        {rows.map((row) => (
+          <div key={row.label} className="flex justify-between gap-3 py-1.5 text-sm">
+            <dt className="text-muted">{row.label}</dt>
+            <dd className="text-right font-semibold">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </section>
+  );
+}
+
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const HEAD = "px-2 py-2 font-semibold";
+const CELL = "px-2 py-2 align-top";
+const STICKY = "sticky left-0 bg-white";
+
+export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
+  if (jobs.length === 0) return <p className="py-3 text-sm text-muted">No jobs in this game yet. Accept an offer and it appears here.</p>;
+  const total = (pick: (job: JobRecord) => number | null) => jobs.reduce((sum, job) => sum + (pick(job) ?? 0), 0);
+  const live = jobs.filter((job) => job.status !== "Cancelled" && job.status !== "Written out");
+  return (
+    <>
+      <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label="Jobs and results">
+        <table className="w-full whitespace-nowrap text-left text-xs">
+          <thead className="border-b border-brand text-muted">
+            <tr>
+              <th className={`${HEAD} ${STICKY}`}>Title</th>
+              <th className={HEAD}>Role</th>
+              <th className={HEAD}>Genre</th>
+              <th className={`${HEAD} text-right`}>Salary</th>
+              <th className={`${HEAD} text-right`}>Backend</th>
+              <th className={`${HEAD} text-right`}>Your cut</th>
+              <th className={HEAD}>Status</th>
+              <th className={`${HEAD} text-right`}>Budget</th>
+              <th className={`${HEAD} text-right`}>Box office or viewers</th>
+              <th className={`${HEAD} text-right`}>Critics / audience</th>
+              <th className={HEAD}>Result</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line tabular-nums">
+            {jobs.map((job) => (
+              <tr key={job.projectId}>
+                <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
+                  <Link href={`/projects/${job.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{job.title}</Link>
+                  <span className="block text-xs font-normal text-muted">{job.type} {job.year}</span>
+                </th>
+                <td className={CELL}>{job.role}<span className="block text-muted">{job.character}</span></td>
+                <td className={CELL}>{job.genre}</td>
+                <td className={`${CELL} text-right font-semibold`}>{money(job.salary)}</td>
+                <td className={`${CELL} text-right`}>{job.points ? `${job.points} pts` : "—"}</td>
+                <td className={`${CELL} text-right`}>{job.yourCut == null ? "—" : money(job.yourCut)}</td>
+                <td className={CELL}>{job.status}</td>
+                <td className={`${CELL} text-right`}>{money(job.budget)}</td>
+                <td className={`${CELL} text-right font-semibold`}>{job.gross != null ? money(job.gross) : job.viewers != null ? `${compact.format(job.viewers)} viewers` : "—"}</td>
+                <td className={`${CELL} text-right`}>{job.critics == null ? "—" : `${job.critics} / ${job.audience ?? "—"}`}</td>
+                <td className={`${CELL} font-semibold`}>{job.result ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Salary {money(live.reduce((sum, job) => sum + job.salary, 0))}, your cut {money(total((job) => job.yourCut))}, box office {money(total((job) => job.gross))}. Your cut is the agreed commission on salary plus backend commission paid so far.
+      </p>
+    </>
+  );
+}
+
+export function DirectedTable({ films }: { films: DirectedFilm[] }) {
+  if (films.length === 0) return <p className="py-3 text-sm text-muted">They have not directed anything in this game yet.</p>;
+  return (
+    <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label="Directed in this game">
+      <table className="w-full whitespace-nowrap text-left text-xs">
+        <thead className="border-b border-brand text-muted">
+          <tr>
+            <th className={`${HEAD} ${STICKY}`}>Title</th>
+            <th className={HEAD}>Genre</th>
+            <th className={HEAD}>Starring</th>
+            <th className={`${HEAD} text-right`}>Budget</th>
+            <th className={`${HEAD} text-right`}>Box office</th>
+            <th className={`${HEAD} text-right`}>Critics</th>
+            <th className={HEAD}>Result</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line tabular-nums">
+          {films.map((film) => (
+            <tr key={film.projectId}>
+              <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
+                <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>
+                <span className="block text-xs font-normal text-muted">{film.year}</span>
+              </th>
+              <td className={CELL}>{film.genre}</td>
+              <td className={CELL}>{film.stars || "—"}</td>
+              <td className={`${CELL} text-right`}>{money(film.budget)}</td>
+              <td className={`${CELL} text-right font-semibold`}>{film.gross == null ? "—" : money(film.gross)}</td>
+              <td className={`${CELL} text-right`}>{film.critics ?? "—"}</td>
+              <td className={`${CELL} font-semibold`}>{film.result ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
