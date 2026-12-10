@@ -1,5 +1,5 @@
 import { tickLife } from "./life";
-import { carryOver, firstOutingFor, franchiseOf } from "./franchise-continuity";
+import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
 import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
 import { tickRecords } from "./records";
 import { closeRuns } from "./box-office";
@@ -364,8 +364,8 @@ function maybeSequel(state: GameState, catalog: Catalog, project: Project): void
   // A signed franchise books its own sequels.
   if (client.franchises.some((lock) => lock.id === franchiseOf(project))) return;
   const first = firstOutingFor(state, franchiseOf(project), client.personId);
-  const subtitle = ["Reckoning", "Afterlight", "Return", "Chapter Two", "The Long Way"][int(state.rng, 0, 4)];
-  const title = project.title.includes(":") ? `${project.title} II` : `${project.title}: ${subtitle}`;
+  const series = franchiseFilms(state, franchiseOf(project))[0]?.title ?? project.title;
+  const title = franchiseTitle(state, series, project.genres[0]!, 600 + client.personId + int(state.rng, 0, 4));
   const sequel = spawnFilm(state, catalog, {
     genre: project.genres[0],
     sequelTitle: title,
@@ -382,7 +382,9 @@ function maybeSequel(state: GameState, catalog: Catalog, project: Project): void
   }
   if (first) carryOver(state, sequel, first.project, client.personId, new Set(livingActors(catalog, sequel.shootStart).map((actor) => actor.id)));
   pushOffer(state, sequel, client, member.role, member.billing);
-  state.lastTurn.push(`Sequel offer: ${title} for ${client.name}.`);
+  const offer = state.offers.find((row) => row.projectId === sequel.id);
+  if (offer) offer.feeWhy = `Follow-up to ${project.title}.`;
+  state.lastTurn.push(`Sequel offer: ${title}, following ${project.title}, for ${client.name}.`);
 }
 
 /** Franchise holds are pencilled in, so they move when a returning season needs the dates. */
@@ -1140,7 +1142,7 @@ function offerSequel(state: GameState, catalog: Catalog, client: Client, lock: F
   const billing = first?.member.billing ?? 1;
   const project = spawnFilm(state, catalog, {
     genre: first?.project.genres[0],
-    sequelTitle: `${lock.title}: Part ${film.number}`,
+    sequelTitle: franchiseTitle(state, lock.title, first?.project.genres[0] ?? "Drama", 500 + client.personId + film.number),
     franchiseId: lock.id,
     sequelNumber: film.number,
     forceTier: first?.project.budgetTier ?? "tentpole",

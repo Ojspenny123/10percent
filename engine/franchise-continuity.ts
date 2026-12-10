@@ -1,7 +1,30 @@
+import { sideRng } from "./career";
+import { makeTitle, rememberTitle } from "./generate";
+import { chance, int, type RngState } from "./rng";
 import { scheduleConflict, shootEnd } from "./schedule";
 import type { CastMember, GameState, Project } from "./types";
 
-export const FRANCHISE_MODEL = 1;
+export const FRANCHISE_MODEL = 2;
+
+const SUBTITLES = ["Reckoning", "Afterlight", "Homecoming", "The Long Way", "Fallout", "Dead Reckoning", "New Blood", "Aftermath", "The Last Stand", "Crossfire", "Legacy", "Nightfall", "Unfinished Business", "The Reunion", "Higher Ground", "No Way Back"];
+
+/**
+ * A sequel gets a name of its own rather than a number: either the series name with a subtitle, or
+ * something new altogether. The franchise keeps the first film's name, which is how they are grouped.
+ */
+export function franchiseTitle(state: GameState, series: string, genre: string, salt: number): string {
+  const rng: RngState = sideRng(state, salt);
+  const used = new Set(state.usedTitles);
+  const root = series.split(":")[0]!.trim();
+  if (chance(rng, 0.5)) {
+    const from = int(rng, 0, SUBTITLES.length - 1);
+    for (let step = 0; step < SUBTITLES.length; step++) {
+      const title = `${root}: ${SUBTITLES[(from + step) % SUBTITLES.length]}`;
+      if (!used.has(title.toLowerCase())) return title;
+    }
+  }
+  return makeTitle(rng, genre, used);
+}
 
 export function franchiseOf(project: Project): string {
   return project.franchiseId ?? project.id;
@@ -54,8 +77,26 @@ export function carryOver(state: GameState, sequel: Project, source: Project, pe
 
 /** Sequels already in a save get their characters back, and unreleased ones their genre and director. */
 export function migrateFranchises(state: GameState): void {
-  if ((state.franchiseModel ?? 0) >= FRANCHISE_MODEL) return;
+  const from = state.franchiseModel ?? 0;
+  if (from >= FRANCHISE_MODEL) return;
   state.franchiseModel = FRANCHISE_MODEL;
+  if (from < 1) restoreContinuity(state);
+  if (from < 2) renameNumberedSequels(state);
+}
+
+/** Sequels still to come out lose their "Part 2" names. Released films keep the names they opened under. */
+function renameNumberedSequels(state: GameState): void {
+  for (const [index, project] of state.projects.entries()) {
+    const numbered = project.title.match(/^(.*): Part \d+$/);
+    if (!numbered || !project.franchiseId || project.totalGross != null || project.cancelled) continue;
+    const old = project.title;
+    project.title = franchiseTitle(state, numbered[1]!, project.genres[0]!, 400 + index);
+    project.logline = project.logline.replace(old, numbered[1]!);
+    rememberTitle(state, project.title);
+  }
+}
+
+function restoreContinuity(state: GameState): void {
   for (const project of state.projects) {
     if (project.kind !== "film" || !project.franchiseId || project.franchiseId === project.id || project.cancelled) continue;
     const mine = [...project.cast.filter((member) => member.isPlayerClient).map((member) => member.personId), ...(project.openRole?.forPersonId != null ? [project.openRole.forPersonId] : [])];
