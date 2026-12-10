@@ -15,7 +15,7 @@ import { clientCalendar, clientGlance } from "@/lib/calendar";
 import { loadCatalog } from "@/lib/catalog";
 import { clientWant } from "@/lib/desk";
 import { readSlot } from "@/lib/game";
-import { actingAttributes, directedFilms, directingAttributes, jobRecords } from "@/lib/profile";
+import { actingAttributes, directedFilms, directingAttributes, franchiseRecords, jobRecords } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 
@@ -182,7 +182,7 @@ function Overview({ card, person, state, directorOnly, directs }: { card: Client
       {directorOnly ? null : (
         <section>
           <SectionTitle>Jobs and results</SectionTitle>
-          <JobsTable jobs={jobs} />
+          <JobsTable jobs={jobs} franchises={franchiseRecords(state, personId, jobs)} />
         </section>
       )}
       {directs ? (
@@ -326,7 +326,7 @@ function Career({ card, state, personId, directorOnly, directs }: { card: Client
       {directorOnly ? null : (
         <section>
           <SectionTitle>Jobs and results</SectionTitle>
-          <JobsTable jobs={jobRecords(state, personId)} />
+          <JobsTable jobs={jobRecords(state, personId)} franchises={franchiseRecords(state, personId)} />
         </section>
       )}
       {directs ? (

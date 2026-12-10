@@ -1,4 +1,5 @@
 import { tickLife } from "./life";
+import { carryOver, firstOutingFor, franchiseOf } from "./franchise-continuity";
 import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
 import { tickRecords } from "./records";
 import { closeRuns } from "./box-office";
@@ -343,6 +344,9 @@ function maybeSequel(state: GameState, catalog: Catalog, project: Project): void
   if (!member) return;
   const client = state.clients.find((c) => c.personId === member.personId && c.agency === "player");
   if (!client) return;
+  // A signed franchise books its own sequels.
+  if (client.franchises.some((lock) => lock.id === franchiseOf(project))) return;
+  const first = firstOutingFor(state, franchiseOf(project), client.personId);
   const subtitle = ["Reckoning", "Afterlight", "Return", "Chapter Two", "The Long Way"][int(state.rng, 0, 4)];
   const title = project.title.includes(":") ? `${project.title} II` : `${project.title}: ${subtitle}`;
   const sequel = spawnFilm(state, catalog, {
@@ -359,6 +363,7 @@ function maybeSequel(state: GameState, catalog: Catalog, project: Project): void
     dropProject(state, sequel);
     return;
   }
+  if (first) carryOver(state, sequel, first.project, client.personId, new Set(livingActors(catalog, sequel.shootStart).map((actor) => actor.id)));
   pushOffer(state, sequel, client, member.role, member.billing);
   state.lastTurn.push(`Sequel offer: ${title} for ${client.name}.`);
 }
@@ -1113,12 +1118,16 @@ function offerSequel(state: GameState, catalog: Catalog, client: Client, lock: F
   const own = (hold: GameState["holds"][number]) => hold.kind === "franchise" && hold.personId === client.personId && hold.projectId === holdId;
   const held = state.holds.filter(own);
   state.holds = state.holds.filter((hold) => !own(hold));
+  const first = firstOutingFor(state, lock.id, client.personId);
+  const role: RoleType = first?.member.role ?? "Lead";
+  const billing = first?.member.billing ?? 1;
   const project = spawnFilm(state, catalog, {
+    genre: first?.project.genres[0],
     sequelTitle: `${lock.title}: Part ${film.number}`,
     franchiseId: lock.id,
     sequelNumber: film.number,
-    forceTier: "tentpole",
-    openFor: { client, role: "Lead", billing: 1 },
+    forceTier: first?.project.budgetTier ?? "tentpole",
+    openFor: { client, role, billing },
     excludePeople: new Set(playerIds(state)),
   });
   if (!project) {
@@ -1135,7 +1144,8 @@ function offerSequel(state: GameState, catalog: Catalog, client: Client, lock: F
   project.prepStart = prep;
   project.shootStart = addWeeks(prep, prepWeeks);
   project.release = addWeeks(project.shootStart, project.shootWeeks + project.postWeeks);
-  pushOffer(state, project, client, "Lead", 1);
+  if (first) carryOver(state, project, first.project, client.personId, new Set(livingActors(catalog, project.shootStart).map((actor) => actor.id)));
+  pushOffer(state, project, client, role, billing);
   const offer = state.offers.find((row) => row.projectId === project.id && row.status === "pending");
   if (!offer) {
     state.holds.push(...held);

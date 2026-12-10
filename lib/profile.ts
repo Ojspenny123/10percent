@@ -1,6 +1,7 @@
 import { takings } from "@/engine/box-office";
 import { seriesHistory } from "@/engine/career";
 import { absWeek, formatDate, phaseAt } from "@/engine/schedule";
+import { franchiseFilms, franchiseOf } from "@/engine/franchise-continuity";
 import { seriesRun, type SeriesRun } from "@/engine/series-runs";
 import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
 import { backendBook } from "@/lib/backend-money";
@@ -28,6 +29,8 @@ export type JobRecord = {
   critics: number | null;
   audience: number | null;
   result: string | null;
+  /** Set for a film that belongs to a franchise they are part of. */
+  franchise: { id: string; title: string; number: number } | null;
   /** Seasons, episodes and how it ended, for TV. */
   run: SeriesRun | null;
 };
@@ -53,6 +56,15 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
   const series = new Map(seriesHistory(state, personId).map((row) => [row.projectId, row]));
   const backend = backendBook(state).filter((row) => row.personId === personId);
   const rows: { start: number; record: JobRecord }[] = [];
+  const locks = new Map((client?.franchises ?? []).map((lock) => [lock.id, lock.title]));
+  // A franchise is one they are signed to, or one they have made more than one film in.
+  const franchiseTag = (project: Project) => {
+    if (project.kind !== "film") return null;
+    const id = franchiseOf(project);
+    const mine = franchiseFilms(state, id).filter((film) => film.cast.some((member) => member.personId === personId));
+    if (!locks.has(id) && mine.length < 2) return null;
+    return { id, title: locks.get(id) ?? mine[0]!.title, number: project.sequelNumber };
+  };
   for (const project of state.projects) {
     const member = project.cast.find((row) => row.personId === personId);
     if (!member) continue;
@@ -80,6 +92,7 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
         budget: project.budget,
         gross: project.kind === "film" && project.totalGross ? takings(project, state.date).total : null,
         viewers: season ? Math.round(season.viewership.reduce((sum, value) => sum + value, 0) / season.viewership.length) : null,
+        franchise: franchiseTag(project),
         run: project.kind === "series" ? seriesRun(state, project, member) : null,
         critics: project.criticScore ?? null,
         audience: project.audienceScore ?? null,
@@ -88,6 +101,33 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
     });
   }
   return rows.sort((a, b) => b.start - a.start).map((row) => row.record);
+}
+
+export type FranchiseRecord = {
+  id: string;
+  title: string;
+  character: string;
+  films: JobRecord[];
+  /** Sequels they are signed to that have not been offered yet. */
+  held: { number: number; prep: string; fee: number }[];
+  gross: number;
+};
+
+export function franchiseRecords(state: GameState, personId: number, jobs: JobRecord[] = jobRecords(state, personId)): FranchiseRecord[] {
+  const client = state.clients.find((row) => row.personId === personId);
+  const ids = new Set([...jobs.flatMap((job) => (job.franchise ? [job.franchise.id] : [])), ...(client?.franchises ?? []).map((lock) => lock.id)]);
+  return [...ids].map((id) => {
+    const lock = client?.franchises.find((row) => row.id === id);
+    const films = jobs.filter((job) => job.franchise?.id === id).sort((a, b) => a.franchise!.number - b.franchise!.number);
+    return {
+      id,
+      title: lock?.title ?? films[0]?.franchise?.title ?? "Franchise",
+      character: films[0]?.character ?? "",
+      films,
+      held: (lock?.films ?? []).filter((film) => film.status === "held").map((film) => ({ number: film.number, prep: formatDate(film.prep), fee: film.fee })),
+      gross: films.reduce((sum, film) => sum + (film.gross ?? 0), 0),
+    };
+  });
 }
 
 export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string };
