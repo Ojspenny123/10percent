@@ -22,15 +22,15 @@ export default async function AgencyPage({ searchParams }: { searchParams: Promi
   return (
     <main>
       <PageHeader title={state.agency.name} lede={`${cityOf(state).city} · ${state.agency.tier} agency · ${cityOf(state).tentpole} tentpoles · reputation ${state.agency.reputation}. Seed ${state.seed}.`} />
-      {query.notice ? <p className="mb-3 rounded-2xl bg-teal-soft px-3 py-2 text-sm">{query.notice}</p> : null}
-      {query.error ? <p className="mb-3 rounded-2xl bg-blush px-3 py-2 text-sm">{query.error}</p> : null}
-      {state.insolventWeeks > 0 ? <p className="mb-3 rounded-2xl bg-blush px-3 py-2 text-sm">Cash is negative. Hiring is still possible only if a deal covers it. Income shows up when clients shoot.</p> : null}
+      {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+      {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
+      {state.insolventWeeks > 0 ? <p className="mb-3 bg-alert px-3 py-2 text-sm">Cash is negative. Hiring is still possible only if a deal covers it. Income shows up when clients shoot.</p> : null}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-sm text-muted">Cash</p><p className="font-serif text-3xl"><Explain tip="Opening cash was $400,000. Film commission lands when photography starts. Series commission lands per episode across the shoot.">{money(state.agency.cash)}</Explain></p></Card>
-        <Card><p className="text-sm text-muted">Recent commission</p><p className="font-serif text-3xl">{money(monthlyPay)}</p></Card>
-        <Card><p className="text-sm text-muted">Monthly overhead</p><p className="font-serif text-3xl"><Explain tip="Rent plus four weeks of salaries, charged every fourth week.">{money(monthlyCost)}</Explain></p></Card>
+        <Card><p className="text-sm text-muted">Cash</p><p className="font-black tracking-tight text-3xl"><Explain tip="Opening cash was $400,000. Film commission lands when photography starts. Series commission lands per episode across the shoot.">{money(state.agency.cash)}</Explain></p></Card>
+        <Card><p className="text-sm text-muted">Recent commission</p><p className="font-black tracking-tight text-3xl">{money(monthlyPay)}</p></Card>
+        <Card><p className="text-sm text-muted">Monthly overhead</p><p className="font-black tracking-tight text-3xl"><Explain tip="Rent plus four weeks of salaries, charged every fourth week.">{money(monthlyCost)}</Explain></p></Card>
       </div>
-      <h2 className="mb-3 mt-8 font-serif text-2xl">Staff</h2>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Staff</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {ROLES.map((role) => {
           const info = STAFF_INFO[role];
@@ -38,7 +38,7 @@ export default async function AgencyPage({ searchParams }: { searchParams: Promi
           const cost = info.hire * (level + 1);
           return (
             <Card key={role}>
-              <h3 className="font-serif text-xl">{info.title}</h3>
+              <h3 className="font-black tracking-tight text-xl">{info.title}</h3>
               <p className="text-sm text-muted">{info.blurb}</p>
               <p className="mt-2 text-sm">Level {level}/{info.max} · salary {money(info.weekly * Math.max(1, level))}/week</p>
               {level < info.max ? (
@@ -51,7 +51,7 @@ export default async function AgencyPage({ searchParams }: { searchParams: Promi
           );
         })}
       </div>
-      <h2 className="mb-3 mt-8 font-serif text-2xl">Brand deals</h2>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Brand deals</h2>
       <div className="space-y-2">
         {state.brandDeals.filter((deal) => deal.status === "offered" || deal.status === "active").map((deal) => (
           <Card key={deal.id} id={`brand-${deal.id}`} className="scroll-mt-24">
@@ -67,17 +67,17 @@ export default async function AgencyPage({ searchParams }: { searchParams: Promi
         ))}
         {state.brandDeals.length === 0 ? <p className="text-sm text-muted">Brand work shows up when a client is marketable enough.</p> : null}
       </div>
-      <h2 className="mb-3 mt-8 font-serif text-2xl">Income</h2>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Income</h2>
       <div className="grid gap-3 sm:grid-cols-4">
         {(["film", "series", "pilot", "bonus"] as LedgerBucket[]).map((bucket) => {
           const total = state.ledger.filter((entry) => (entry.bucket ?? "other") === bucket && entry.amount > 0).reduce((sum, entry) => sum + entry.amount, 0);
-          return <Card key={bucket}><p className="text-sm capitalize text-muted">{bucket}</p><p className="font-serif text-2xl">{money(total)}</p></Card>;
+          return <Card key={bucket}><p className="text-sm capitalize text-muted">{bucket}</p><p className="font-black tracking-tight text-2xl">{money(total)}</p></Card>;
         })}
       </div>
-      <h2 className="mb-3 mt-8 font-serif text-2xl">Ledger</h2>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Ledger</h2>
       <ul className="space-y-1 text-sm">
         {state.ledger.slice(0, 20).map((entry, index) => (
-          <li key={index} className="flex justify-between gap-3 rounded-xl bg-white px-3 py-2">
+          <li key={index} className="flex justify-between gap-3 bg-white px-3 py-2">
             <span>{formatDate(entry.date)} · {entry.label}</span>
             <span>{money(entry.amount)}</span>
           </li>

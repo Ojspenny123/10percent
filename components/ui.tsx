@@ -5,16 +5,30 @@ export function PageHeader({ title, lede, children }: { title: string; lede?: st
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-serif text-3xl text-ink sm:text-4xl">{title}</h1>
-        {lede ? <p className="mt-2 max-w-2xl text-muted">{lede}</p> : null}
+        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
+        {lede ? <p className="mt-1 max-w-2xl text-muted">{lede}</p> : null}
       </div>
       {children}
     </header>
   );
 }
 
+/** A story block: ruled off at the top rather than boxed. */
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`rounded-card border border-line bg-card p-5 shadow-card ${className}`}>{children}</section>;
+  return (
+    <section id={id} className={`border-t-2 border-ink py-4 ${className}`}>
+      {children}
+    </section>
+  );
+}
+
+/** Small red label above a headline. */
+export function Kicker({ children }: { children: ReactNode }) {
+  return <p className="text-xs font-black uppercase tracking-widest text-accent">{children}</p>;
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="border-b-2 border-ink pb-1 text-sm font-black uppercase tracking-widest">{children}</h2>;
 }
 
 export function Explain({ tip, children }: { tip: string; children: ReactNode }) {
@@ -33,8 +47,8 @@ export function StatBar({ label, value, tip }: { label: string; value: number; t
         <span>{label}</span>
         <Explain tip={tip}>{value}</Explain>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className="h-full rounded-full bg-teal" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
+      <div className="h-2 overflow-hidden bg-line" aria-hidden>
+        <div className="h-full bg-ink" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
       </div>
     </div>
   );
@@ -42,25 +56,33 @@ export function StatBar({ label, value, tip }: { label: string; value: number; t
 
 export function Progress({ value }: { value: number }) {
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-      <div className="h-full rounded-full bg-coral" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    <div className="h-1.5 overflow-hidden bg-line" aria-hidden>
+      <div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );
 }
 
 const STATUS_STYLE: Record<WorkStatus, string> = {
-  AVAILABLE: "bg-teal-soft text-teal-dark",
-  IN_PREP: "bg-gold-soft text-gold",
-  SHOOTING: "bg-blush text-coral-dark",
-  POST_PRODUCTION: "bg-line text-ink",
-  AIRING: "bg-teal-soft text-teal-dark",
+  AVAILABLE: "border-good text-good",
+  IN_PREP: "border-warn text-warn",
+  SHOOTING: "border-accent text-accent",
+  POST_PRODUCTION: "border-muted text-muted",
+  AIRING: "border-ink text-ink",
+};
+
+export const STATUS_LABEL: Record<WorkStatus, string> = {
+  AVAILABLE: "Available",
+  IN_PREP: "In prep",
+  SHOOTING: "Shooting",
+  POST_PRODUCTION: "Post-production",
+  AIRING: "Airing",
 };
 
 export function MediumMark({ medium, film, tv }: { medium?: string; film?: number; tv?: number }) {
   if (!medium) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-xs">
-      <span className="rounded-full bg-ink px-2 py-0.5 font-medium text-white">{medium}</span>
+      <span className="bg-ink px-1.5 py-0.5 font-semibold text-white">{medium}</span>
       {film != null ? <span className="text-muted">Film {film}</span> : null}
       {tv != null ? <span className="text-muted">TV {tv}</span> : null}
     </span>
@@ -68,22 +90,21 @@ export function MediumMark({ medium, film, tv }: { medium?: string; film?: numbe
 }
 
 export function StatusBadge({ status }: { status: WorkStatus }) {
-  const label = status === "IN_PREP" ? "In prep" : status === "POST_PRODUCTION" ? "Post-production" : status === "SHOOTING" ? "Shooting" : status === "AIRING" ? "Airing" : "Available";
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[status]}`}>{label}</span>;
+  return <span className={`whitespace-nowrap border px-1.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;
 }
 
 const MOOD_STYLE: Record<Mood, string> = {
-  Thrilled: "bg-teal",
-  Content: "bg-teal/70",
-  Uneasy: "bg-gold",
-  Unhappy: "bg-coral-soft",
-  Furious: "bg-coral-dark",
+  Thrilled: "bg-good",
+  Content: "bg-good/60",
+  Uneasy: "bg-warn",
+  Unhappy: "bg-accent-soft",
+  Furious: "bg-accent-dark",
 };
 
 export function MoodDot({ mood }: { mood: Mood }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm">
-      <span className={`inline-block h-2.5 w-2.5 rounded-full ${MOOD_STYLE[mood]}`} aria-hidden />
+      <span className={`inline-block h-2.5 w-2.5 ${MOOD_STYLE[mood]}`} aria-hidden />
       <span>{mood}</span>
     </span>
   );
@@ -91,11 +112,11 @@ export function MoodDot({ mood }: { mood: Mood }) {
 
 export function Empty({ title, body, href, action }: { title: string; body: string; href?: string; action?: string }) {
   return (
-    <div className="rounded-card border border-dashed border-line bg-white/70 px-6 py-12 text-center">
-      <h2 className="font-serif text-2xl">{title}</h2>
+    <div className="border-y border-line px-6 py-12 text-center">
+      <h2 className="text-2xl font-black tracking-tight">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-muted">{body}</p>
       {href && action ? (
-        <a href={href} className="mt-5 inline-flex rounded-full bg-coral px-4 py-2 text-sm font-medium text-white">
+        <a href={href} className={`${buttonClass()} mt-5`}>
           {action}
         </a>
       ) : null}
@@ -105,13 +126,17 @@ export function Empty({ title, body, href, action }: { title: string; body: stri
 
 export function FlashBanner({ notice, error, warn }: { notice?: string; error?: string; warn?: string }) {
   if (!notice && !error && !warn) return null;
-  const tone = warn ? "border-gold bg-gold-soft text-ink" : error ? "border-coral bg-blush text-ink" : "border-teal bg-teal-soft text-ink";
-  return <div className={`mb-5 rounded-2xl border px-4 py-3 text-sm ${tone}`}>{warn || error || notice}</div>;
+  const tone = warn ? "border-warn bg-warn-wash" : error ? "border-accent bg-alert" : "border-ink bg-wash";
+  return (
+    <div className={`mb-5 border-l-4 px-4 py-3 text-sm ${tone}`} role="status">
+      {warn || error || notice}
+    </div>
+  );
 }
 
 export function buttonClass(kind: "primary" | "secondary" | "danger" = "primary"): string {
-  const base = "inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition disabled:cursor-wait disabled:opacity-60";
-  if (kind === "secondary") return `${base} border border-line bg-white text-ink hover:border-teal`;
-  if (kind === "danger") return `${base} border border-coral/40 bg-white text-coral-dark hover:bg-blush`;
-  return `${base} bg-coral text-white hover:bg-coral-dark`;
+  const base = "inline-flex min-h-10 items-center justify-center border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
+  if (kind === "secondary") return `${base} border-ink bg-white text-ink hover:bg-wash`;
+  if (kind === "danger") return `${base} border-accent bg-white text-accent hover:bg-alert`;
+  return `${base} border-ink bg-ink text-white hover:bg-black`;
 }

@@ -28,29 +28,29 @@ export default async function SeriesPage({ searchParams }: { searchParams: Promi
     <main>
       <PageHeader title="Series" lede="Every series in this save, including pilots that are still waiting on a network." />
       <form className="mb-5 flex flex-wrap gap-2 text-sm" action="/series">
-        <select name="status" defaultValue={params.status || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Status">
+        <select name="status" defaultValue={params.status || ""} className="border border-line bg-white px-3 py-2" aria-label="Status">
           <option value="">Any status</option>
           {["in production", "airing", "between seasons", "pilot", "renewal pending", "cancelled", "ended", "in development"].map((status) => <option key={status}>{status}</option>)}
         </select>
-        <select name="genre" defaultValue={params.genre || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Genre">
+        <select name="genre" defaultValue={params.genre || ""} className="border border-line bg-white px-3 py-2" aria-label="Genre">
           <option value="">Any genre</option>
           {genres.map((genre) => <option key={genre}>{genre}</option>)}
         </select>
-        <select name="network" defaultValue={params.network || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Network">
+        <select name="network" defaultValue={params.network || ""} className="border border-line bg-white px-3 py-2" aria-label="Network">
           <option value="">Any network</option>
           {networks.map((network) => <option key={network}>{network}</option>)}
         </select>
-        <select name="year" defaultValue={params.year || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Year">
+        <select name="year" defaultValue={params.year || ""} className="border border-line bg-white px-3 py-2" aria-label="Year">
           <option value="">Any year</option>
           {years.map((year) => <option key={year}>{year}</option>)}
         </select>
-        <button className="rounded-full bg-ink px-3 py-2 text-white">Filter</button>
+        <button className="bg-ink px-3 py-2 text-white">Filter</button>
       </form>
       <ul className="space-y-2">
         {rows.map(({ project, status, years: span }) => (
-          <li key={project.id} className="rounded-2xl border border-line bg-white px-4 py-3">
+          <li key={project.id} className="border border-line bg-white px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <Link href={`/projects/${project.id}`} className="font-medium hover:text-teal">{project.title}</Link>
+              <Link href={`/projects/${project.id}`} className="font-medium hover:text-accent">{project.title}</Link>
               <span className="text-xs uppercase tracking-wide text-muted">{status}</span>
             </div>
             <p className="text-sm text-muted">{project.genres[0]} · {project.network} · {project.seasons.length} season{project.seasons.length === 1 ? "" : "s"} · {span}</p>

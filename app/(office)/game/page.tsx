@@ -18,7 +18,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
     <main>
       <PageHeader title="Game" lede={`Ten Percent v${APP_VERSION}${APP_COMMIT ? ` · ${APP_COMMIT}` : ""}${APP_DEPLOYED_AT ? ` · ${APP_DEPLOYED_AT.slice(0, 16).replace("T", " ")} UTC` : ""}. The open slot is written once each in-game week. Save now is here if you want a copy before then.`} />
       <Card className="mb-6">
-        <h2 className="font-serif text-2xl">What is new in v7</h2>
+        <h2 className="font-black tracking-tight text-2xl">What is new in v{APP_VERSION}</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
           {WHATS_NEW.map((line) => <li key={line}>{line}</li>)}
         </ul>
@@ -37,7 +37,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
         {slots.map((slot) => {
           const current = slot.id === active.id;
           return (
-            <article key={slot.id} className={`rounded-2xl border px-4 py-4 ${current ? "border-teal bg-teal-soft" : "border-line bg-white"}`}>
+            <article key={slot.id} className={`border px-4 py-4 ${current ? "border-ink bg-wash" : "border-line bg-white"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{slot.agencyName} {current ? "· open slot" : ""}</p>

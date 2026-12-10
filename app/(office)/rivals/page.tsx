@@ -41,25 +41,25 @@ export default async function RivalsPage({ searchParams }: { searchParams: Promi
     <main>
       <PageHeader title="Rival agencies" lede={`${state.rivals.length} fictional shops. Ranked by roster, revenue, awards, and box office. You start near the bottom of your city.`} />
       <form className="mb-4 flex flex-wrap gap-2 text-sm" action="/rivals">
-        <input name="q" defaultValue={params.q || ""} placeholder="Search" className="rounded-xl border border-line px-3 py-2" aria-label="Search rivals" />
-        <select name="city" defaultValue={params.city || ""} className="rounded-xl border border-line px-3 py-2" aria-label="City">
+        <input name="q" defaultValue={params.q || ""} placeholder="Search" className="border border-line px-3 py-2" aria-label="Search rivals" />
+        <select name="city" defaultValue={params.city || ""} className="border border-line px-3 py-2" aria-label="City">
           <option value="">Any city</option>
           {cities.map((id) => <option key={id} value={id}>{cityById(id)?.city ?? id}</option>)}
         </select>
-        <select name="size" defaultValue={params.size || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Size">
+        <select name="size" defaultValue={params.size || ""} className="border border-line px-3 py-2" aria-label="Size">
           <option value="">Any size</option>
           <option value="mega">Mega</option>
           <option value="mid">Mid</option>
           <option value="boutique">Boutique</option>
         </select>
-        <button className="rounded-full bg-teal px-4 py-2 text-white">Filter</button>
+        <button className="bg-good px-4 py-2 text-white">Filter</button>
       </form>
       <ol className="space-y-3">
         {rows.map((row, index) => (
           <li key={row.id}>
             <Card>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-serif text-2xl">{index + 1}. {row.id === "player" ? row.name : <Link href={`/rivals/${row.id}`} className="hover:text-teal">{row.name}</Link>}</h2>
+                <h2 className="font-black tracking-tight text-2xl">{index + 1}. {row.id === "player" ? row.name : <Link href={`/rivals/${row.id}`} className="hover:text-accent">{row.name}</Link>}</h2>
                 <span className="text-sm text-muted">Score {row.score}</span>
               </div>
               <p className="text-sm text-muted">{cityById(row.cityId)?.city} · {row.size} · {row.specialty} · {row.strategy}</p>

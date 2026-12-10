@@ -105,6 +105,13 @@ const COUNTRY_RULES: [RegExp, string][] = [
   [/british nigeria/i, "Nigeria"],
 ];
 
+/** Reputation an agency needs before a listed name will sign with it. */
+export function reputationNeeded(standing: Standing | undefined): number {
+  if (standing === "icon") return 40;
+  if (standing === "star") return 22;
+  return 0;
+}
+
 /** TMDB birthplaces arrive in many spellings and languages. Fold them into one country name. */
 export function cleanNationality(raw: string | null): string | null {
   if (!raw) return null;

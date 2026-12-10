@@ -1,182 +1,327 @@
 import Link from "next/link";
-import { eventAction, readInboxAction, whatsNewAction } from "@/lib/actions";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { acceptOfferAction, declineOfferAction, eventAction, readInboxAction, whatsNewAction } from "@/lib/actions";
 import { Portrait } from "@/components/portrait";
-import { Card, Empty, Explain, FlashBanner, MoodDot, PageHeader, buttonClass } from "@/components/ui";
+import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
-import { loadCatalog } from "@/lib/catalog";
-import { absWeek, cashWarning, cityOf, clientAttention, clientFromCatalog, contractEnd, describeAssignment, needsAction, presentApproach } from "@/engine";
+import { absWeek, cashWarning, clientAttention, contractEnd, describeAssignment, informationalUnread, needsAction, openDecisions, presentApproach } from "@/engine";
+import type { GameState } from "@/engine/types";
+import { recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
-import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+type Story = {
+  id: string;
+  anchor?: string;
+  kicker: string;
+  headline: string;
+  body: string;
+  face?: { path: string | null; name: string };
+  actions: (lead: boolean) => ReactNode;
+};
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string; warn?: string; saveError?: string }> }) {
   const params = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
   const { state } = active;
-  const catalog = await loadCatalog();
   for (const approach of state.approaches) presentApproach(approach);
   const clients = state.clients.filter((client) => client.agency === "player");
-  const offers = state.offers.filter((offer) => offer.status === "pending");
-  const approaches = state.approaches.filter((approach) => approach.status === "pending");
-  const events = state.events.filter((event) => !event.resolved);
+  const stories = storiesFor(state);
+  const [lead, ...rest] = stories;
   const upcoming = calendar(state);
+  const goal = seasonGoal(state);
+  const moves = recentMoney(state);
+  const notes = state.inbox.filter((item) => !item.resolved && item.kind !== "approach" && !needsAction(state, item)).slice(0, 10);
+  const openers = state.projects
+    .filter((project) => project.kind === "film" && project.release.year === state.date.year && (project.totalGross ?? project.openingWeekend ?? 0) > 0)
+    .sort((a, b) => b.release.week - a.release.week || (b.openingWeekend ?? 0) - (a.openingWeekend ?? 0))
+    .slice(0, 5);
+  const warning = cashWarning(state);
+
   return (
     <main>
-      <PageHeader title="Inbox" lede={`${state.agency.name} · ${cityOf(state).city} · ${formatDate(state.date)}`}>
-        <form action={readInboxAction}>
-          <button className={buttonClass("secondary")}>Mark inbox read</button>
-        </form>
-      </PageHeader>
+      <h1 className="sr-only">This week</h1>
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
-      {state.whatsNewSeen ? null : (
-        <div className="mb-4 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
-          <p className="font-medium">What is new in v7</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {WHATS_NEW.map((line) => <li key={line}>{line}</li>)}
-          </ul>
-          <form action={whatsNewAction} className="mt-3"><button className={buttonClass("secondary")}>Got it</button></form>
-        </div>
-      )}
-      {cashWarning(state) ? <p className="mb-4 rounded-2xl bg-blush px-3 py-2 text-sm">{cashWarning(state)}</p> : null}
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card>
-          <p className="text-sm text-muted">Cash</p>
-          <p className="font-serif text-3xl">
-            <Explain tip="Commission is paid when a client starts shooting. Rent and salaries leave every four weeks.">{money(state.agency.cash)}</Explain>
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Clients</p>
-          <p className="font-serif text-3xl">{clients.length}</p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Open offers</p>
-          <p className="font-serif text-3xl">{offers.length}</p>
-        </Card>
-      </div>
-      {events.length > 0 ? (
-        <div className="mb-6 space-y-3">
-          {events.map((event) => (
-            <Card key={event.id} id={`event-${event.id}`} className="scroll-mt-24 border-gold bg-gold-soft">
-              <h2 className="font-serif text-2xl">{event.title}</h2>
-              <p className="mt-2 text-sm">{event.body}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {event.choices.map((choice) => (
-                  <form key={choice.id} action={eventAction}>
-                    <input type="hidden" name="eventId" value={event.id} />
-                    <input type="hidden" name="choice" value={choice.id} />
-                    <button className={buttonClass()} title={choice.hint}>
-                      {choice.label}
-                    </button>
-                  </form>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-3">
-          <h2 className="font-serif text-2xl">This week</h2>
-          {state.lastTurn.length === 0 ? <p className="text-sm text-muted">Nothing moved yet. Advance a week.</p> : null}
-          <div className="space-y-3">
-            {approaches.map((approach) => {
-              const person = catalog.actors.find((actor) => actor.id === approach.personId);
-              const known = state.clients.find((client) => client.personId === approach.personId);
-              const preview = known ?? (person ? clientFromCatalog(person, "unsigned", state.date, null) : null);
-              const stats = preview?.stats;
-              return (
-                <Link key={approach.id} href={`/meetings/${approach.id}`} className="block rounded-2xl border border-line bg-white p-4 hover:border-teal">
-                  <div className="flex gap-4">
-                    <div className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-blush">
-                      <Portrait path={approach.profilePath} name={approach.name} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-serif text-xl">{approach.name} wants a meeting</p>
-                          <p className="text-sm text-muted">
-                            {approach.fame}
-                            {stats ? ` · star ${stats.starPower} · talent ${stats.talent} · buzz ${stats.buzz}` : ""}
-                          </p>
-                        </div>
-                        <span className={buttonClass()}>Take the meeting</span>
-                      </div>
-                      <p className="mt-2 text-sm">{approach.pitch}</p>
-                      <p className="mt-1 text-sm text-muted">
-                        Asking {approach.ask.commission}% · {approach.ask.termYears} years · {approach.ask.exclusive ? "exclusive" : "non-exclusive"} · open through {formatDate(approach.expires)}
-                      </p>
-                    </div>
+      {warning ? <FlashBanner error={warning} /> : null}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-8">
+          {lead ? (
+            <article id={lead.anchor} className="scroll-mt-6">
+              <Kicker>Lead story · {lead.kicker}</Kicker>
+              <div className="mt-2 flex gap-5">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">{lead.headline}</h2>
+                  <p className="mt-3 max-w-xl text-muted">{lead.body}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">{lead.actions(true)}</div>
+                </div>
+                {lead.face ? (
+                  <div className="hidden h-44 w-32 shrink-0 overflow-hidden bg-wash sm:block">
+                    <Portrait path={lead.face.path} name={lead.face.name} />
                   </div>
-                </Link>
-              );
-            })}
-          </div>
-          <ul className="space-y-2">
-            {state.inbox.filter((item) => !item.resolved && item.kind !== "approach").slice(0, 16).map((item) => (
-              <li key={item.id} className="rounded-2xl border border-line bg-white px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-medium">{item.href ? <Link href={item.href} className="hover:text-teal">{item.title}</Link> : item.title}</p>
-                  <span className="text-xs text-muted">{needsAction(state, item) ? "action needed" : item.kind}</span>
-                </div>
-                <p className="mt-1 text-sm text-muted">{item.body}</p>
-              </li>
-            ))}
-          </ul>
-          {clients.length === 0 && approaches.length === 0 ? (
-            <Empty title="No clients yet" body="The phone is quiet because nobody knows the shop. Scout the talent list." href="/talent" action="Find someone" />
-          ) : null}
-        </div>
-        <div className="space-y-4">
-          <h2 className="font-serif text-2xl">Calendar</h2>
-          <ul className="space-y-2">
-            {upcoming.map((item) => (
-              <li key={item.id} className="rounded-2xl border border-line bg-white px-4 py-3 text-sm">
-                <p className="text-muted">{item.when}</p>
-                <p className="font-medium">{item.label}</p>
-              </li>
-            ))}
-          </ul>
-          <h2 className="font-serif text-2xl">Roster heat</h2>
-          {clients.slice(0, 6).map((client) => {
-            const work = describeAssignment(state, client.personId);
-            const flags = clientAttention(state, client);
-            return (
-              <Link key={client.personId} href={`/actors/${client.personId}`} className="block rounded-2xl border border-line bg-white px-4 py-3 hover:border-teal">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{client.name}</span>
-                  <MoodDot mood={client.mood} />
-                </div>
-                <p className="text-sm text-muted">{work.title ? `${work.title} · ${work.label}` : client.fame}</p>
-                {flags.length ? <p className="text-xs text-coral-dark">{flags.join(" · ")}</p> : null}
+                ) : null}
+              </div>
+            </article>
+          ) : clients.length === 0 ? (
+            <article>
+              <Kicker>Day one</Kicker>
+              <h2 className="mt-2 text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">{state.agency.name} is open. The phone is quiet.</h2>
+              <p className="mt-3 max-w-xl text-muted">Nobody knows the shop yet. Find a hungry unknown, offer them a fair deal, and move to next week.</p>
+              <Link href="/talent?chip=affordable" className={`${buttonClass()} mt-4`}>
+                Find your first client
               </Link>
-            );
-          })}
+            </article>
+          ) : (
+            <article>
+              <Kicker>All clear</Kicker>
+              <h2 className="mt-2 text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">Nothing needs you. Run the week.</h2>
+              <p className="mt-3 max-w-xl text-muted">Press Next week above. Or use the quiet to scout.</p>
+            </article>
+          )}
+
+          {rest.length > 0 ? (
+            <div className="grid gap-x-8 border-t border-ink sm:grid-cols-2">
+              {rest.map((story) => (
+                <article key={story.id} id={story.anchor} className="scroll-mt-6 border-b border-line py-4">
+                  <Kicker>{story.kicker}</Kicker>
+                  <h3 className="mt-1 text-xl font-black leading-tight tracking-tight">{story.headline}</h3>
+                  <p className="mt-2 text-sm text-muted">{story.body}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">{story.actions(false)}</div>
+                </article>
+              ))}
+            </div>
+          ) : null}
+
+          {state.lastTurn.length > 0 || moves.length > 0 ? (
+            <section>
+              <SectionTitle>Since last week</SectionTitle>
+              <ul className="divide-y divide-line text-sm">
+                {state.lastTurn.map((line, index) => (
+                  <li key={`${index}-${line}`} className="py-2">
+                    {line}
+                  </li>
+                ))}
+                {moves.map((entry, index) => (
+                  <li key={`m${index}`} className="flex justify-between gap-4 py-2">
+                    <span>{entry.label}</span>
+                    <span className={`font-semibold tabular-nums ${entry.amount > 0 ? "text-good" : "text-accent"}`}>
+                      {entry.amount > 0 ? "+" : "−"}
+                      {money(Math.abs(entry.amount))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {notes.length > 0 ? (
+            <section>
+              <div className="flex items-end justify-between border-b-2 border-ink pb-1">
+                <h2 className="text-sm font-black uppercase tracking-widest">In brief</h2>
+                {informationalUnread(state) > 0 ? (
+                  <form action={readInboxAction}>
+                    <button className="text-xs underline underline-offset-4">Mark all read</button>
+                  </form>
+                ) : null}
+              </div>
+              <ul className="divide-y divide-line">
+                {notes.map((item) => (
+                  <li key={item.id} className="py-3">
+                    <p className={item.read ? "font-medium" : "font-black"}>
+                      {item.href ? (
+                        <Link href={item.href} className="hover:text-accent">
+                          {item.title}
+                        </Link>
+                      ) : (
+                        item.title
+                      )}
+                    </p>
+                    <p className="text-sm text-muted">{item.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {state.whatsNewSeen ? null : (
+            <section className="border border-line p-4 text-sm">
+              <p className="font-black">New in this edition</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {WHATS_NEW.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <form action={whatsNewAction} className="mt-3">
+                <button className={buttonClass("secondary")}>Got it</button>
+              </form>
+            </section>
+          )}
         </div>
+
+        <aside className="space-y-8 lg:border-l lg:border-ink lg:pl-6">
+          <section>
+            <SectionTitle>Season goal</SectionTitle>
+            <p className="mt-2 font-black">{goal.title}</p>
+            <p className="mb-2 text-sm text-muted">{goal.detail}</p>
+            <Progress value={goal.progress} />
+          </section>
+          <section>
+            <SectionTitle>Your clients</SectionTitle>
+            {clients.length === 0 ? <p className="mt-2 text-sm text-muted">Nobody signed yet.</p> : null}
+            <ul className="divide-y divide-line">
+              {clients.slice(0, 8).map((client) => {
+                const work = describeAssignment(state, client.personId);
+                const flags = clientAttention(state, client);
+                return (
+                  <li key={client.personId} className="py-2">
+                    <Link href={`/actors/${client.personId}`} className="flex items-center justify-between gap-2 hover:text-accent">
+                      <span className="font-semibold">{client.name}</span>
+                      <MoodDot mood={client.mood} />
+                    </Link>
+                    <p className="text-sm text-muted">{work.title ? `${work.title} · ${work.label}` : client.fame}</p>
+                    {flags.length ? <p className="text-xs font-semibold text-accent">{flags.join(" · ")}</p> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          {openers.length > 0 ? (
+            <section>
+              <SectionTitle>At the box office</SectionTitle>
+              <ol className="divide-y divide-line text-sm">
+                {openers.map((project) => (
+                  <li key={project.id} className="flex justify-between gap-3 py-2">
+                    <Link href={`/projects/${project.id}`} className="hover:text-accent">
+                      {project.title}
+                    </Link>
+                    <span className="tabular-nums">{money(project.totalGross ?? project.openingWeekend ?? 0)}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+          {upcoming.length > 0 ? (
+            <section>
+              <SectionTitle>Diary</SectionTitle>
+              <ul className="divide-y divide-line text-sm">
+                {upcoming.map((item) => (
+                  <li key={item.id} className="py-2">
+                    <p className="text-xs text-muted">{item.when}</p>
+                    <p className="font-medium">{item.label}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </aside>
       </div>
+      {!lead && clients.length === 0 && notes.length === 0 ? <Empty title="No news yet" body="Headlines arrive once the weeks start moving." /> : null}
     </main>
   );
 }
 
-function calendar(state: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]) {
+const main = (lead: boolean) => buttonClass(lead ? "primary" : "secondary");
+
+function Choose({ action, fields, label, className, title }: { action: (data: FormData) => Promise<void>; fields: Record<string, string>; label: string; className: string; title?: string }) {
+  return (
+    <form action={action}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <button className={className} title={title}>
+        {label}
+      </button>
+    </form>
+  );
+}
+
+/** Everything waiting on the player, in the order the week-blocking banner lists it. */
+function storiesFor(state: GameState): Story[] {
+  const stories: Story[] = [];
+  for (const row of openDecisions(state)) {
+    const event = state.events.find((item) => item.id === row.id);
+    if (event) continue;
+    const offer = state.offers.find((item) => item.id === row.id);
+    if (offer) {
+      const client = state.clients.find((item) => item.personId === offer.personId)!;
+      const project = state.projects.find((item) => item.id === offer.projectId)!;
+      const fee = offer.pay === "episode" && offer.episodeFee ? `${money(offer.episodeFee)} an episode` : money(offer.fee);
+      stories.push({
+        id: row.id,
+        kicker: "Offer",
+        headline: `${offer.studio} wants ${client.name} for “${project.title}”`,
+        body: `${offer.role}, ${fee}. ${project.logline} Answer by ${formatDate(offer.expires)}.`,
+        face: { path: client.profilePath, name: client.name },
+        actions: (lead) => (
+          <>
+            <Link href={`/offers?offer=${offer.id}`} className={main(lead)}>
+              Read the deal
+            </Link>
+            <Choose action={acceptOfferAction} fields={{ offerId: offer.id }} label="Accept" className={buttonClass("secondary")} />
+            <Choose action={declineOfferAction} fields={{ offerId: offer.id }} label="Pass" className={buttonClass("secondary")} />
+          </>
+        ),
+      });
+      continue;
+    }
+    const approach = state.approaches.find((item) => item.id === row.id);
+    if (approach) {
+      stories.push({
+        id: row.id,
+        kicker: "Walk-in",
+        headline: `${approach.name} wants a meeting`,
+        body: `${approach.pitch} Asking ${approach.ask.commission}% for ${approach.ask.termYears} years.`,
+        face: { path: approach.profilePath, name: approach.name },
+        actions: (lead) => (
+          <Link href={`/meetings/${approach.id}`} className={main(lead)}>
+            Take the meeting
+          </Link>
+        ),
+      });
+      continue;
+    }
+    stories.push({
+      id: row.id,
+      kicker: row.href.startsWith("/talk") ? "Invitation" : "Brand deal",
+      headline: row.title,
+      body: "Waiting on a yes or a no.",
+      actions: (lead) => (
+        <Link href={row.href} className={main(lead)}>
+          Decide
+        </Link>
+      ),
+    });
+  }
+  const events: Story[] = state.events
+    .filter((event) => !event.resolved)
+    .map((event) => ({
+      id: event.id,
+      anchor: `event-${event.id}`,
+      kicker: "Trouble and opportunity",
+      headline: event.title,
+      body: event.body,
+      actions: (lead) =>
+        event.choices.map((choice, index) => (
+          <Choose key={choice.id} action={eventAction} fields={{ eventId: event.id, choice: choice.id }} label={choice.label} title={choice.hint} className={buttonClass(lead && index === 0 ? "primary" : "secondary")} />
+        )),
+    }));
+  return [...events, ...stories];
+}
+
+function calendar(state: GameState) {
   const items: { id: string; when: string; label: string; abs: number }[] = [];
   const now = absWeek(state.date);
   for (const project of state.projects) {
     if (!project.playerInvolved || project.cancelled || project.ended) continue;
-    items.push({ id: project.id + "r", when: formatDate(project.release), label: `${project.title} premiere / release`, abs: absWeek(project.release) });
+    items.push({ id: project.id + "r", when: formatDate(project.release), label: `${project.title} release`, abs: absWeek(project.release) });
   }
   for (const client of state.clients) {
     if (client.agency !== "player") continue;
     const end = contractEnd(client);
     if (end) items.push({ id: `c${client.personId}`, when: formatDate(end), label: `${client.name} contract ends`, abs: absWeek(end) });
   }
-  for (const offer of state.offers) {
-    if (offer.status !== "pending") continue;
-    const project = state.projects.find((item) => item.id === offer.projectId);
-    items.push({ id: offer.id, when: formatDate(offer.expires), label: `Offer expires: ${project?.title ?? "project"}`, abs: absWeek(offer.expires) });
-  }
-  return items.filter((item) => item.abs >= now).sort((a, b) => a.abs - b.abs).slice(0, 8);
+  return items.filter((item) => item.abs >= now).sort((a, b) => a.abs - b.abs).slice(0, 6);
 }

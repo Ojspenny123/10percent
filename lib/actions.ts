@@ -59,6 +59,7 @@ import {
 import { loadCatalog } from "@/lib/catalog";
 import { weeksUntilNextEvent, formatDate, markInformationalRead } from "@/engine";
 import { SLOT_COOKIE, slotCookieOptions } from "@/lib/game";
+import { SHORTLIST_COOKIE, parseShortlist, toggleShortlist } from "@/lib/shortlist";
 import { commitSlot, copySlot, deleteSlot, loadSlot, writeNewGame } from "@/lib/persist";
 import { SaveConflictError } from "@/lib/save-diff";
 import { PartialSaveError, saveEachWeek } from "@/lib/save-weeks";
@@ -506,4 +507,14 @@ export async function whatsNewAction(formData: FormData) {
     dismissWhatsNew(state);
     return { state, ok: true, message: "" };
   });
+}
+
+/** The shortlist lives in a cookie, so starring someone never touches the save. */
+export async function shortlistAction(formData: FormData) {
+  const personId = Number(formData.get("personId"));
+  const back = String(formData.get("back") || "/talent");
+  const jar = await cookies();
+  const next = toggleShortlist(parseShortlist(jar.get(SHORTLIST_COOKIE)?.value), personId);
+  jar.set(SHORTLIST_COOKIE, next.join("."), slotCookieOptions());
+  redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/talent");
 }

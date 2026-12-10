@@ -11,7 +11,7 @@ import {
   sideRng,
 } from "./career";
 import { chance, int, type RngState } from "./rng";
-import { absWeek, addWeeks, cmpDate, memberShootIntervals } from "./schedule";
+import { absWeek, addWeeks, cmpDate, memberShootIntervals, firstFreeStart } from "./schedule";
 import type { CastMember, Client, GameState, Project, Season, WorkBlock } from "./types";
 
 function saltOf(id: string): number {
@@ -351,7 +351,7 @@ export function considerFranchise(state: GameState, project: Project): void {
   let fee = Math.max(lead.fee, Math.round(lead.fee * (1.1 + client.filmStar / 200)));
   const films = [];
   for (let number = 2; number <= count + 1; number++) {
-    const prep = addWeeks(project.release, 36 + (number - 2) * 78);
+    const prep = firstFreeStart(state, client.personId, addWeeks(project.release, 36 + (number - 2) * 78), project.shootWeeks + 3);
     films.push({ number, prep, shootWeeks: project.shootWeeks, fee, status: "held" as const });
     state.holds.push({
       id: `hold_${++state.seq}`,

@@ -28,8 +28,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           ? `${project.seasons.length} season${project.seasons.length === 1 ? "" : "s"} · ${yearsRunning(project)} · ${seriesStatus(project, active.state.date)}${project.pilot && project.pilot.status !== "picked_up" ? ` · pilot decision ${formatDate(project.pilot.decision)}` : ""}`
           : project.logline}
       />
-      {query.notice ? <p className="mb-3 rounded-2xl bg-teal-soft px-3 py-2 text-sm">{query.notice}</p> : null}
-      {query.error ? <p className="mb-3 rounded-2xl bg-blush px-3 py-2 text-sm">{query.error}</p> : null}
+      {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+      {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -50,11 +50,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           {project.competitionNote ? <p className="mt-2 text-sm">{project.competitionNote}</p> : null}
         </Card>
         <Card>
-          <h2 className="font-serif text-xl">Cast</h2>
+          <h2 className="font-black tracking-tight text-xl">Cast</h2>
           <ul className="mt-2 space-y-1 text-sm">
             {project.cast.map((member) => (
               <li key={`${member.personId}${member.role}`}>
-                <Link href={`/actors/${member.personId}`} className="hover:text-teal">{member.name}</Link>
+                <Link href={`/actors/${member.personId}`} className="hover:text-accent">{member.name}</Link>
                 {" "}· {member.role} · {member.character} · {member.episodeFee ? `${money(member.episodeFee)}/ep × ${member.episodes ?? "?"} = ${money(member.fee)}` : money(member.fee)}
                 {member.seriesDeal ? ` · ${member.seriesDeal.style} ${member.seriesDeal.seasons} seasons` : ""}
                 {member.writtenOut ? " · written out" : ""}
@@ -69,7 +69,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         if (!owned?.waterfall) return null;
         return (
           <Card className="mt-4">
-            <h2 className="font-serif text-xl">Profit waterfall</h2>
+            <h2 className="font-black tracking-tight text-xl">Profit waterfall</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {owned.waterfall.lines.map((line) => (
                 <li key={line.label} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
@@ -78,23 +78,23 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-sm"><Link href={`/productions/${owned.id}`} className="text-teal hover:underline">Open the production file</Link></p>
+            <p className="mt-3 text-sm"><Link href={`/productions/${owned.id}`} className="text-accent hover:underline">Open the production file</Link></p>
           </Card>
         );
       })()}
       {project.kind === "film" && project.weeklyGross.length > 0 ? (
         <Card className="mt-4">
-          <h2 className="font-serif text-xl">Weekly domestic</h2>
+          <h2 className="font-black tracking-tight text-xl">Weekly domestic</h2>
           <p className="text-sm text-muted">Opening <Explain tip={project.resultWhy?.opening ?? ""}>{money(project.openingWeekend ?? 0)}</Explain> · Domestic {money(project.domesticTotal ?? 0)} · International {money(project.internationalTotal ?? 0)}</p>
           <Bars values={project.weeklyGross} format={(value) => money(value)} />
         </Card>
       ) : null}
       {project.kind === "series" && project.seasons.length > 0 ? (
         <div className="mt-4 space-y-3">
-          <h2 className="font-serif text-2xl">Seasons</h2>
+          <h2 className="font-black tracking-tight text-2xl">Seasons</h2>
           {project.seasons.map((item) => (
             <Card key={item.number}>
-              <h3 className="font-serif text-xl">Season {item.number}</h3>
+              <h3 className="font-black tracking-tight text-xl">Season {item.number}</h3>
               <p className="text-sm text-muted">
                 Produced {item.producedYear ?? item.shootStart.year} · released {item.releasedYear ?? item.premiere.year} · {item.episodes} episodes · {item.episodesAired} aired · {item.renewal.replaceAll("_", " ")}
                 {item.criticScore != null ? ` · critics ${item.criticScore}` : ""}
@@ -103,7 +103,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <ul className="mt-2 space-y-1 text-sm">
                 {seasonCast(project, item).map((member) => (
                   <li key={`${item.number}-${member.personId}`}>
-                    <Link href={`/actors/${member.personId}`} className="hover:text-teal">{member.name}</Link>
+                    <Link href={`/actors/${member.personId}`} className="hover:text-accent">{member.name}</Link>
                     {" "}· {member.role} · {member.episodes} episodes
                   </li>
                 ))}
@@ -114,7 +114,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       ) : null}
       {season && season.viewership.length > 0 ? (
         <Card className="mt-4">
-          <h2 className="font-serif text-xl">Viewership</h2>
+          <h2 className="font-black tracking-tight text-xl">Viewership</h2>
           <p className="text-sm text-muted">{season.schedule === "binge" ? "Binge drop, episode by episode." : "Weekly episodes."} {project.network}</p>
           <Line values={season.viewership} />
           <p className="text-xs text-muted">Latest episode {viewers(season.viewership[season.viewership.length - 1] ?? 0)} viewers.</p>
@@ -133,11 +133,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       {project.playerInvolved ? (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <Card>
-            <h2 className="font-serif text-xl">For your consideration</h2>
+            <h2 className="font-black tracking-tight text-xl">For your consideration</h2>
             <p className="text-sm text-muted">Spent so far {money(project.fycSpend)}. Publicists make the same cash count for more.</p>
             <form action={campaignAction} className="mt-3 flex gap-2">
               <input type="hidden" name="projectId" value={project.id} />
-              <select name="amount" className="rounded-xl border border-line px-2 py-1 text-sm">
+              <select name="amount" className="border border-line px-2 py-1 text-sm">
                 <option value={100000}>$100K</option>
                 <option value={250000}>$250K</option>
                 <option value={500000}>$500K</option>
@@ -147,7 +147,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </Card>
           {project.kind === "film" && !project.ended ? (
             <Card>
-              <h2 className="font-serif text-xl">Festival strategy</h2>
+              <h2 className="font-black tracking-tight text-xl">Festival strategy</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {festivals.map((festival) => (
                   <form key={festival.id} action={festivalAction}>
@@ -164,7 +164,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           ) : null}
         </div>
       ) : null}
-      <p className="mt-4 text-sm"><Link href="/slate" className="text-teal">Back to the slate</Link></p>
+      <p className="mt-4 text-sm"><Link href="/slate" className="text-accent">Back to the slate</Link></p>
     </main>
   );
 }

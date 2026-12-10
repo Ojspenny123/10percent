@@ -8,6 +8,16 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
+const STATUS_TABS = [
+  ["pending", "Open"],
+  ["accepted", "Signed"],
+  ["declined", "Passed"],
+  ["expired", "Expired"],
+  ["killed", "Studio walked"],
+  ["actor_refused", "Actor said no"],
+  ["all", "All"],
+] as const;
+
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string }> }) {
   const params = await searchParams;
   const active = await readSlot();
@@ -22,9 +32,9 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
     <main>
       <PageHeader title="Offers" lede="Studios send these about a specific client. A greedy counter can kill the deal. The actor can still say no." />
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
-      <div className="mb-4 flex gap-3 text-sm">
-        {["pending", "accepted", "declined", "expired", "killed", "actor_refused", "all"].map((item) => (
-          <Link key={item} href={`/offers?status=${item}`} className={status === item ? "font-medium text-coral-dark" : "text-muted"}>{item.replace("_", " ")}</Link>
+      <div className="mb-4 flex gap-4 overflow-x-auto text-sm">
+        {STATUS_TABS.map(([item, label]) => (
+          <Link key={item} href={`/offers?status=${item}`} className={`whitespace-nowrap ${status === item ? "font-semibold text-accent" : "text-muted"}`}>{label}</Link>
         ))}
       </div>
       {!selected && offers.length === 0 ? <Empty title="No offers in this pile" body="Advance the week. Volume follows fame, buzz, reputation, and junior agents." href="/dashboard" action="Back to the inbox" /> : (
@@ -35,7 +45,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               const who = active.state.clients.find((item) => item.personId === offer.personId)?.name ?? "Client";
               return (
                 <li key={offer.id}>
-                  <Link href={`/offers?status=${status}&offer=${offer.id}`} className={`block rounded-2xl border px-4 py-3 ${selected?.id === offer.id ? "border-teal bg-teal-soft" : "border-line bg-white"}`}>
+                  <Link href={`/offers?status=${status}&offer=${offer.id}`} className={`block border px-4 py-3 ${selected?.id === offer.id ? "border-ink bg-wash" : "border-line bg-white"}`}>
                     <p className="font-medium">{title}</p>
                     <p className="text-sm text-muted">{who} · {offer.role} · {offer.pay === "episode" && offer.episodeFee ? `${money(offer.episodeFee)}/ep` : money(offer.fee)}{offer.pay === "pilot" ? " · pilot" : ""}</p>
                   </Link>
@@ -45,10 +55,10 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           </ul>
           {selected && project && client ? (
             <Card>
-              <h2 className="font-serif text-2xl">{project.title}</h2>
+              <h2 className="font-black tracking-tight text-2xl">{project.title}</h2>
               <p className="text-sm text-muted">{project.logline}</p>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-muted">Client</dt><dd><Link href={`/actors/${client.personId}`} className="hover:text-teal">{client.name}</Link></dd></div>
+                <div><dt className="text-muted">Client</dt><dd><Link href={`/actors/${client.personId}`} className="hover:text-accent">{client.name}</Link></dd></div>
                 <div><dt className="text-muted">Role</dt><dd>{selected.role} · {selected.character}</dd></div>
                 <div><dt className="text-muted">Director</dt><dd>{project.directorName}</dd></div>
                 <div><dt className="text-muted">Genre</dt><dd>{project.genres.join(" / ")}</dd></div>
@@ -70,7 +80,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               {selected.willingness ? <p className="mt-2 text-sm text-muted">{selected.willingness}</p> : null}
               {selected.bonuses?.length ? <p className="mt-2 text-sm">Bonuses: {selected.bonuses.map((bonus) => bonus.kind === "awards" ? `awards win ${money(bonus.amount)}` : `${bonus.multiple}x budget ${money(bonus.amount)}`).join(", ")}. Paid through the waterfall, not on signing.</p> : null}
               {selected.blocks?.length ? <p className="mt-2 text-sm">Calendar: {selected.blocks.map((block) => `${formatDate(block.start)} · ${block.weeks} weeks · ${block.episodes} eps`).join("; ")}</p> : null}
-              {conflict ? <p className="mt-3 rounded-xl bg-blush px-3 py-2 text-sm">{conflict}</p> : null}
+              {conflict ? <p className="mt-3 bg-alert px-3 py-2 text-sm">{conflict}</p> : null}
               {params.warn ? (
                 <form action={acceptOfferAction} className="mt-3">
                   <input type="hidden" name="offerId" value={selected.id} />
@@ -91,16 +101,34 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                       <button className={buttonClass("danger")}>Decline</button>
                     </form>
                   </div>
-                  <form action={counterOfferAction} className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div>
+                    <p className="text-sm font-black">Ask for more</p>
+                    <p className="mb-2 text-xs text-muted">If the studio agrees, the deal is signed on the spot. Push too far and they walk.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {quickAsks(selected).map((ask) => (
+                        <form key={ask.label} action={counterOfferAction}>
+                          <input type="hidden" name="offerId" value={selected.id} />
+                          <input type="hidden" name="fee" value={ask.fee} />
+                          <input type="hidden" name="billing" value={ask.billing} />
+                          <input type="hidden" name="backend" value={ask.backend} />
+                          {params.warn ? <input type="hidden" name="confirm" value="yes" /> : null}
+                          <button className={buttonClass("secondary")}>{ask.label}</button>
+                        </form>
+                      ))}
+                    </div>
+                  </div>
+                  <details>
+                    <summary className="cursor-pointer text-sm font-semibold underline underline-offset-4">Write your own counter</summary>
+                  <form action={counterOfferAction} className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                     <input type="hidden" name="offerId" value={selected.id} />
                     {params.warn ? <input type="hidden" name="confirm" value="yes" /> : null}
-                    <label>Fee<input name="fee" type="number" min={0} defaultValue={selected.fee} className="mt-1 w-full rounded-xl border border-line px-2 py-1" /></label>
-                    <label>Billing (1 is top)<input name="billing" type="number" min={1} max={8} defaultValue={selected.billing} className="mt-1 w-full rounded-xl border border-line px-2 py-1" /></label>
-                    <label>Backend points<input name="backend" type="number" min={0} max={10} step="0.5" defaultValue={selected.backend} className="mt-1 w-full rounded-xl border border-line px-2 py-1" /></label>
-                    <label>Date shift (weeks){selected.dateFlexible ? "" : " · not flexible"}<input name="dateShift" type="number" min={-4} max={4} defaultValue={0} disabled={!selected.dateFlexible} className="mt-1 w-full rounded-xl border border-line px-2 py-1" /></label>
+                    <label>Fee<input name="fee" type="number" min={0} defaultValue={selected.fee} className="mt-1 w-full border border-line px-2 py-1" /></label>
+                    <label>Billing (1 is top)<input name="billing" type="number" min={1} max={8} defaultValue={selected.billing} className="mt-1 w-full border border-line px-2 py-1" /></label>
+                    <label>Backend points<input name="backend" type="number" min={0} max={10} step="0.5" defaultValue={selected.backend} className="mt-1 w-full border border-line px-2 py-1" /></label>
+                    <label>Date shift (weeks){selected.dateFlexible ? "" : " · not flexible"}<input name="dateShift" type="number" min={-4} max={4} defaultValue={0} disabled={!selected.dateFlexible} className="mt-1 w-full border border-line px-2 py-1" /></label>
                     {selected.perkAvailable ? (
                       <label className="sm:col-span-2">Perk
-                        <select name="perk" className="mt-1 w-full rounded-xl border border-line px-2 py-1" defaultValue="">
+                        <select name="perk" className="mt-1 w-full border border-line px-2 py-1" defaultValue="">
                           <option value="">None</option>
                           <option>Producer credit</option>
                           <option>Trailer billing</option>
@@ -110,7 +138,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     ) : null}
                     <button className={buttonClass("secondary")}>Send counter</button>
                   </form>
-                  <p className="text-xs text-muted">Studio walk-away is hidden. Heat with {selected.studio}: {client.studioHeat?.[selected.studio] ?? 0}.</p>
+                  </details>
+                  <p className="text-xs text-muted">You cannot see the studio&apos;s limit. Bad blood with {selected.studio}: {client.studioHeat?.[selected.studio] ?? 0}.</p>
                 </div>
               ) : <p className="mt-4 text-sm">This offer is {selected.status.replaceAll("_", " ")}. Nothing left to sign on it.</p>}
             </Card>
@@ -119,4 +148,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
       )}
     </main>
   );
+}
+
+function quickAsks(offer: { fee: number; billing: number; backend: number }) {
+  const same = { fee: offer.fee, billing: offer.billing, backend: offer.backend };
+  const asks = [
+    { ...same, label: `Fee +10% (${money(Math.round(offer.fee * 1.1))})`, fee: Math.round(offer.fee * 1.1) },
+    { ...same, label: "Backend +1 point", backend: Math.min(10, offer.backend + 1) },
+  ];
+  if (offer.billing > 1) asks.push({ ...same, label: "Better billing", billing: offer.billing - 1 });
+  return asks;
 }

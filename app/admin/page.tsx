@@ -13,7 +13,7 @@ export default function AdminPage() {
       />
       <SeedConsole />
       <p className="mt-6 text-sm">
-        <Link href="/data" className="text-teal hover:underline">Inspect the cache</Link>
+        <Link href="/data" className="text-accent hover:underline">Inspect the cache</Link>
       </p>
     </main>
   );

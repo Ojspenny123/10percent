@@ -1,9 +1,10 @@
+import { reputationNeeded } from "./marquee";
 import { STAFF_INFO } from "./constants";
 import { castFromClient, nextId } from "./generate";
 import { agencyTier, clamp, clientFromCatalog, expectedFee, genreFit, rosterCap } from "./people";
 import { longOrderRefusal } from "./career";
 import { rivalHolding } from "./rivals";
-import { addWeeks, blocksConflict, cmpDate, formatDate, scheduleConflict, shootEnd, tryShift } from "./schedule";
+import { addWeeks, blocksConflict, cmpDate, formatDate, scheduleConflict, shootEnd, tryShift, firstFreeStart } from "./schedule";
 import type { ActionResult, Approach, ApproachAsk, BudgetTier, Catalog, Client, GameState, HiddenTraits, LedgerBucket, Offer, Project, StaffRole } from "./types";
 
 function clone(state: GameState): GameState {
@@ -382,6 +383,14 @@ export function signClient(
   }
   const poach = existing?.agency === "rival";
   const client = existing ?? clientFromCatalog(person!, "player", state.date, null);
+  const needed = reputationNeeded(person?.standing);
+  if (state.agency.reputation < needed) {
+    return {
+      state: input,
+      ok: false,
+      message: `${client.name} will not take the call yet. A name this big needs an agency with reputation ${needed}. Yours is ${state.agency.reputation}.`,
+    };
+  }
   const ceiling = maxCommission(client, state.agency.reputation, Boolean(poach));
   if (terms.commission > ceiling) {
     return {
@@ -858,11 +867,13 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     bumpRep(state, -8);
     if (client) client.mood = "Unhappy";
   } else if (client && id === "grant_leave") {
+    // Leave waits for any booked prep or shoot to finish.
+    const start = firstFreeStart(state, client.personId, state.date, 6);
     state.holds.push({
       id: `hold_${++state.seq}`,
       personId: client.personId,
-      start: { ...state.date },
-      end: addWeeks(state.date, 6),
+      start: { ...start },
+      end: addWeeks(start, 6),
       reason: "Personal leave",
     });
     client.loyalty = clamp(client.loyalty + 8, 1, 99);

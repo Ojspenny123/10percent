@@ -123,6 +123,17 @@ export function seedStats(person: CatalogPerson): { stats: ActorStats; why: Reco
   };
 }
 
+/**
+ * Film and TV star power for someone not yet signed. Credits decide which medium
+ * leads; for catalog actors the stronger side equals their overall star power.
+ */
+export function openingProfile(person: CatalogPerson, year: number) {
+  const profile = applyProfile(person, year);
+  if (!person.standing) return profile;
+  const scale = seedStats(person).stats.starPower / Math.max(profile.filmStar, profile.tvStar);
+  return { ...profile, filmStar: clamp(profile.filmStar * scale), tvStar: clamp(profile.tvStar * scale) };
+}
+
 export function traitsFor(id: number): HiddenTraits {
   const rng = makeRng((Math.imul(id, 2654435761) >>> 0) || 1);
   const roll = () => 15 + Math.floor(next(rng) * 80);
@@ -293,7 +304,7 @@ export function clientFromCatalog(person: CatalogPerson, agency: AgencySide, dat
   const seeded = seedStats(person);
   const traits = traitsFor(person.id);
   const wins = 0;
-  const profile = applyProfile(person, date.year);
+  const profile = openingProfile(person, date.year);
   return {
     personId: person.id,
     name: person.name,

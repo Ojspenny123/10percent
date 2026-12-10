@@ -42,7 +42,7 @@ export function SeedConsole() {
   }
 
   return (
-    <div className="rounded-card border border-line bg-white p-6 shadow-card">
+    <div className="border border-line bg-white p-6">
       <label className="block text-sm">
         Admin secret
         <input
@@ -50,7 +50,7 @@ export function SeedConsole() {
           value={secret}
           onChange={(event) => setSecret(event.target.value)}
           autoComplete="off"
-          className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2"
+          className="mt-1 w-full border border-line bg-white px-3 py-2"
         />
       </label>
       <p className="mt-2 text-sm text-muted">The secret stays in this request. It is not written into the page.</p>
@@ -66,7 +66,7 @@ export function SeedConsole() {
         </button>
       </div>
       {report ? (
-        <pre className="mt-4 overflow-x-auto rounded-2xl bg-paper p-4 text-xs text-ink">
+        <pre className="mt-4 overflow-x-auto bg-white p-4 text-xs text-ink">
           {JSON.stringify(report, null, 2)}
         </pre>
       ) : null}

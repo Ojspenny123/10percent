@@ -32,10 +32,11 @@ async function main() {
   if (actorPhotos < 2000) fail(errors, `actor portraits ${actorPhotos}, need 2000`);
   if (directorPhotos < 300) fail(errors, `director portraits ${directorPhotos}, need 300`);
 
+  const { reputationNeeded } = await import("../engine/marquee");
   const catalog = await loadCatalog();
   let state = createGame({ agencyName: "Paper Lantern", era: "today", seed: 6823, catalog });
   const taken = new Set(state.clients.map((client) => client.personId));
-  const prospects = catalog.actors.filter((actor) => actor.profilePath && isEligible(actor, "today", ERA_START.today) && !taken.has(actor.id)).slice(0, 8);
+  const prospects = catalog.actors.filter((actor) => actor.profilePath && isEligible(actor, "today", ERA_START.today) && !taken.has(actor.id) && !reputationNeeded(actor.standing)).slice(0, 8);
   let signed = 0;
   for (const person of prospects) {
     const result = signClient(state, catalog, person.id, { commission: 8, years: 4, exclusive: true, exitClause: true });
