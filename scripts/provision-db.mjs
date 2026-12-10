@@ -52,9 +52,18 @@ async function waitUntilReady(url) {
   throw new Error(`Database did not become ready: ${last}`);
 }
 
+function withParam(url, name, value) {
+  if (url.includes(`${name}=`)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}${name}=${value}`;
+}
+
+// A sleeping or brand new database can take longer to answer than Prisma's 5 second default.
+function patientUrl(url) {
+  return withParam(url, "connect_timeout", 30);
+}
+
 function runtimeUrl(url) {
-  if (url.includes("connection_limit=")) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}connection_limit=1`;
+  return withParam(patientUrl(url), "connection_limit", 1);
 }
 
 function writeRuntimeEnv(url) {
@@ -90,16 +99,23 @@ async function provision() {
   return { url: created.connectionString, claimUrl: created.claimUrl };
 }
 
-function pushSchema(url) {
-  // No --accept-data-loss: a schema change that would delete data stops the build for a person to look at.
-  const result = spawnSync("npx", ["prisma", "db", "push", "--skip-generate"], {
-    cwd: root,
-    env: { ...process.env, DATABASE_URL: url },
-    encoding: "utf8",
-  });
-  if (result.stdout) process.stdout.write(redact(result.stdout));
-  if (result.stderr) process.stderr.write(redact(result.stderr));
-  if (result.status !== 0) throw new Error("prisma db push failed");
+async function pushSchema(url) {
+  for (let attempt = 1; ; attempt += 1) {
+    // No --accept-data-loss: a schema change that would delete data stops the build for a person to look at.
+    const result = spawnSync("npx", ["prisma", "db", "push", "--skip-generate"], {
+      cwd: root,
+      env: { ...process.env, DATABASE_URL: patientUrl(url) },
+      encoding: "utf8",
+    });
+    if (result.stdout) process.stdout.write(redact(result.stdout));
+    if (result.stderr) process.stderr.write(redact(result.stderr));
+    if (result.status === 0) return;
+    // Only a connection failure is worth another go. Anything else would fail the same way again.
+    const unreachable = /P1001|P1002|P1017/.test(`${result.stdout}${result.stderr}`);
+    if (!unreachable || attempt >= 6) throw new Error("prisma db push failed");
+    console.log(`Prisma could not reach the database yet. Trying again (attempt ${attempt + 1} of 6).`);
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
 }
 
 async function personCount(url) {
@@ -162,6 +178,7 @@ async function main() {
   }
 
   if (!url) {
+    console.warn("WARNING: DATABASE_URL is not set for this build, so saves will go into a temporary database.");
     const created = await provision();
     url = created.url;
     claimUrl = created.claimUrl;
@@ -172,7 +189,7 @@ async function main() {
   process.env.DATABASE_URL = url;
   writeRuntimeEnv(runtimeUrl(url));
   remember(url, claimUrl);
-  pushSchema(url);
+  await pushSchema(url);
 
   const count = await personCount(url);
   if (count > 0) {
