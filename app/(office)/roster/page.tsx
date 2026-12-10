@@ -124,6 +124,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                   {flags.length ? <p className="text-xs font-medium text-accent">{flags.join(" · ")}</p> : null}
                 </div>
               </Link>
+              <Link href={`/actors/${client.personId}?tab=calendar`} className="mt-2 inline-block text-xs font-medium underline hover:text-accent">Calendar</Link>
             </li>
           ))}
         </ul>
@@ -148,7 +149,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                   <td className="px-3 py-2">{client.fame}</td>
                   <td className="px-3 py-2"><MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} /></td>
                   <td className="px-3 py-2"><MoodDot mood={client.mood} /></td>
-                  <td className="px-3 py-2"><StatusBadge status={work.status} /></td>
+                  <td className="px-3 py-2"><StatusBadge status={work.status} /> <Link href={`/actors/${client.personId}?tab=calendar`} className="ml-1 text-xs underline hover:text-accent">Calendar</Link></td>
                   <td className="px-3 py-2">{work.title ? `${work.title} · ${work.label}` : "—"}</td>
                   <td className="px-3 py-2 text-accent">{flags.join(", ")}</td>
                 </tr>

@@ -234,8 +234,7 @@ export function dismissDecision(input: GameState, id: string): ActionResult {
   }
   for (const offer of state.offers ?? []) {
     if (offer.id === id && offer.status === "pending") {
-      offer.status = "declined";
-      closeInbox(state, offer.id);
+      applyDecline(state, offer);
       found = true;
     }
   }
@@ -268,23 +267,27 @@ export function dismissDecision(input: GameState, id: string): ActionResult {
   return { state, ok: true, message: "Dismissed the stuck decision. You can advance." };
 }
 
+/** Turning an offer down frees the role, so it stops holding the client's dates. */
+function applyDecline(state: GameState, offer: Offer): void {
+  offer.status = "declined";
+  closeInbox(state, offer.id);
+  const project = state.projects.find((p) => p.id === offer.projectId);
+  if (!project) return;
+  project.openRole = null;
+  if (!offer.renewal) return;
+  const member = project.cast.find((row) => row.personId === offer.personId);
+  if (member) {
+    member.writtenOut = true;
+    member.active = false;
+  }
+}
+
 export function declineOffer(input: GameState, offerId: string): ActionResult {
   const state = clone(input);
   const offer = state.offers.find((o) => o.id === offerId);
   if (!offer || offer.status !== "pending") return { state, ok: false, message: "That offer is no longer open." };
-  offer.status = "declined";
-  closeInbox(state, offer.id);
+  applyDecline(state, offer);
   const project = state.projects.find((p) => p.id === offer.projectId);
-  if (project) {
-    project.openRole = null;
-    if (offer.renewal) {
-      const member = project.cast.find((row) => row.personId === offer.personId);
-      if (member) {
-        member.writtenOut = true;
-        member.active = false;
-      }
-    }
-  }
   const client = state.clients.find((c) => c.personId === offer.personId);
   return { state, ok: true, message: `Declined ${project?.title ?? "the offer"}${client ? ` for ${client.name}` : ""}.` };
 }

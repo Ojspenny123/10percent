@@ -455,6 +455,16 @@ export function migrateCareer(state: GameState): void {
   repairStuck(state);
 }
 
+/** A role whose offer is over must not keep the client's dates. Older saves can carry some. */
+function releaseDeadRoles(state: GameState): void {
+  for (const project of state.projects) {
+    const held = project.openRole?.forPersonId;
+    if (!held) continue;
+    const offers = (state.offers ?? []).filter((offer) => offer.projectId === project.id && offer.personId === held);
+    if (offers.length > 0 && !offers.some((offer) => offer.status === "pending")) project.openRole = null;
+  }
+}
+
 function repairStuck(state: GameState): void {
   const now = state.date;
   for (const event of state.events ?? []) {
@@ -467,6 +477,7 @@ function repairStuck(state: GameState): void {
     const project = state.projects.find((row) => row.id === offer.projectId);
     if (!client || !project || (offer.expires && cmpDate(offer.expires, now) < 0)) offer.status = "expired";
   }
+  releaseDeadRoles(state);
   for (const approach of state.approaches ?? []) {
     if (approach.status !== "pending") continue;
     if (!approach.id || (approach.expires && cmpDate(approach.expires, now) < 0)) approach.status = "expired";

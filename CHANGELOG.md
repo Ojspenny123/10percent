@@ -2,6 +2,10 @@
 
 ## 8
 
+- New "Who is doing what" screen under Clients: every client on one timeline, free ones first.
+- Each client has a 12-month calendar showing prep, shooting, holds, releases and contract end.
+- Fixed: "Skip this one" on an offer left the client's dates blocked. It now frees them, including in existing saves.
+- The coaching studio now raises range as well as talent, as its description says.
 - New trade-paper interface. Five sections replace the long sidebar, with a tab bar on phones.
 - The desk leads with what needs a decision, then shows what changed since last week and a season goal.
 - Scouting: one-tap filters, a shortlist, and a signing panel instead of a form on every card.

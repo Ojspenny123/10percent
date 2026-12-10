@@ -1,3 +1,4 @@
+import { clientGlance } from "@/lib/calendar";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -6,7 +7,7 @@ import { Portrait } from "@/components/portrait";
 import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
-import { absWeek, cashWarning, clientAttention, contractEnd, describeAssignment, informationalUnread, needsAction, openDecisions, presentApproach } from "@/engine";
+import { absWeek, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
 import { recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
@@ -175,7 +176,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {clients.length === 0 ? <p className="mt-2 text-sm text-muted">Nobody signed yet.</p> : null}
             <ul className="divide-y divide-line">
               {clients.slice(0, 8).map((client) => {
-                const work = describeAssignment(state, client.personId);
+                const glance = clientGlance(state, client.personId, absWeek(state.date), 1);
                 const flags = clientAttention(state, client);
                 return (
                   <li key={client.personId} className="py-2">
@@ -183,12 +184,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                       <span className="font-semibold">{client.name}</span>
                       <MoodDot mood={client.mood} />
                     </Link>
-                    <p className="text-sm text-muted">{work.title ? `${work.title} · ${work.label}` : client.fame}</p>
+                    <p className="text-sm text-muted">{glance.free ? `${glance.now}. ${glance.next}` : glance.now}</p>
                     {flags.length ? <p className="text-xs font-semibold text-accent">{flags.join(" · ")}</p> : null}
                   </li>
                 );
               })}
             </ul>
+            {clients.length > 0 ? <Link href="/calendar" className="mt-2 inline-block text-sm font-semibold underline hover:text-accent">See everyone&apos;s calendar</Link> : null}
           </section>
           {openers.length > 0 ? (
             <section>
