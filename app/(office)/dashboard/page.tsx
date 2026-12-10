@@ -35,6 +35,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const upcoming = calendar(state);
   const goal = seasonGoal(state);
   const moves = recentMoney(state);
+  // Open events already have their own story above.
+  const happened = state.lastTurn.filter((line) => !state.events.some((event) => !event.resolved && event.title === line));
   const notes = state.inbox.filter((item) => !item.resolved && item.kind !== "approach" && !needsAction(state, item)).slice(0, 10);
   const openers = state.projects
     .filter((project) => project.kind === "film" && project.release.year === state.date.year && (project.totalGross ?? project.openingWeekend ?? 0) > 0)
@@ -95,11 +97,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           ) : null}
 
-          {state.lastTurn.length > 0 || moves.length > 0 ? (
+          {happened.length > 0 || moves.length > 0 ? (
             <section>
               <SectionTitle>Since last week</SectionTitle>
               <ul className="divide-y divide-line text-sm">
-                {state.lastTurn.map((line, index) => (
+                {happened.map((line, index) => (
                   <li key={`${index}-${line}`} className="py-2">
                     {line}
                   </li>
