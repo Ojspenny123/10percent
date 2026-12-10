@@ -41,7 +41,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{slot.agencyName} {current ? "· open slot" : ""}</p>
-                  <p className="text-sm text-muted">Slot {slot.slot} · {slot.era} · {formatDate({ year: slot.year, week: slot.week })}</p>
+                  <p className="text-sm text-muted">Slot {slot.slot} · {slot.era === "today" ? "2026" : slot.era.replace("0s", "5")} start · {formatDate({ year: slot.year, week: slot.week })}</p>
                   <p className="text-sm text-muted">{money(slot.cash)} · {slot.roster} on the roster · {savedLabel(slot.savedAt, now)}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">

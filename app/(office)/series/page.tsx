@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, buttonClass } from "@/components/ui";
 import { seriesStatus, yearsRunning } from "@/engine";
 import { readSlot } from "@/lib/game";
 
@@ -44,7 +44,7 @@ export default async function SeriesPage({ searchParams }: { searchParams: Promi
           <option value="">Any year</option>
           {years.map((year) => <option key={year}>{year}</option>)}
         </select>
-        <button className="bg-ink px-3 py-2 text-white">Filter</button>
+        <button className={buttonClass()}>Filter</button>
       </form>
       <ul className="space-y-2">
         {rows.map(({ project, status, years: span }) => (

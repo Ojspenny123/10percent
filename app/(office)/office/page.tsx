@@ -21,7 +21,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
       {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-sm text-muted">Market</p><p className="font-black tracking-tight text-2xl">{city.hub}</p><p className="text-sm text-muted">{city.pros}</p></Card>
+        <Card><p className="text-sm text-muted">Market</p><p className="font-black tracking-tight text-2xl">{city.hub.charAt(0).toUpperCase() + city.hub.slice(1)}</p><p className="text-sm text-muted">{city.pros}</p></Card>
         <Card><p className="text-sm text-muted">Monthly rent</p><p className="font-black tracking-tight text-2xl">{money(state.agency.rent)}</p><p className="text-sm text-muted">{city.cons}</p></Card>
         <Card>
           <p className="text-sm text-muted">Tier</p>

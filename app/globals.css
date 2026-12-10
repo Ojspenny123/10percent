@@ -52,3 +52,54 @@ body {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* The wait screen: type sets itself column by column while a red rule runs. */
+.press-late {
+  animation: press-appear 120ms linear 250ms both;
+}
+
+.press-line {
+  animation: press-appear 1ms linear both;
+}
+
+.press-type {
+  transform-origin: left;
+  animation: press-set 3s ease-out infinite both;
+}
+
+.press-bar {
+  animation: press-run 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Placeholder blocks while a page loads. */
+.skeleton {
+  background: var(--color-wash);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes press-appear {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes press-set {
+  0% { transform: scaleX(0); }
+  15%, 85% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.2; }
+}
+
+@keyframes press-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+@keyframes skeleton {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .press-type, .press-bar, .skeleton { animation: none; }
+  .press-bar { width: 100%; }
+}

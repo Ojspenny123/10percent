@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { cityById, leagueScore } from "@/engine";
 import { readSlot } from "@/lib/game";
 
@@ -52,7 +52,7 @@ export default async function RivalsPage({ searchParams }: { searchParams: Promi
           <option value="mid">Mid</option>
           <option value="boutique">Boutique</option>
         </select>
-        <button className="bg-good px-4 py-2 text-white">Filter</button>
+        <button className={buttonClass()}>Filter</button>
       </form>
       <ol className="space-y-3">
         {rows.map((row, index) => (

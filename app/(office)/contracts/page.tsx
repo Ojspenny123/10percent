@@ -32,7 +32,7 @@ export default async function ContractsPage() {
                 </div>
                 <form action={renewAction} className="mt-3 flex flex-wrap items-end gap-2 text-sm">
                   <input type="hidden" name="personId" value={client.personId} />
-                  <label>% <input name="commission" type="number" min={5} max={20} defaultValue={client.contract?.commission} className="w-16 border border-line px-2 py-1" /></label>
+                  <label>Commission % <input name="commission" type="number" min={5} max={20} defaultValue={client.contract?.commission} className="w-16 border border-line px-2 py-1" /></label>
                   <label>Years <input name="years" type="number" min={1} max={5} defaultValue={client.contract?.termYears ?? 2} className="w-16 border border-line px-2 py-1" /></label>
                   <label className="flex items-center gap-1"><input type="checkbox" name="exclusive" defaultChecked={client.contract?.exclusive} /> Exclusive</label>
                   <label className="flex items-center gap-1"><input type="checkbox" name="exitClause" defaultChecked={client.contract?.exitClause} /> Exit clause</label>

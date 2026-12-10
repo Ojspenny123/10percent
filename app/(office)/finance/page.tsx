@@ -63,7 +63,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <h2 className="font-black tracking-tight text-xl">Over time</h2>
         <p className="text-sm text-muted">Each bar group is four in-game weeks of upfront, backend, bonuses, series, and production profit.</p>
         {timeline.length > 1 ? <Line values={timeline.map((row) => row.upfront + row.backend + row.bonus + row.series + row.production)} /> : <p className="mt-3 text-sm text-muted">The chart fills in once money moves across more than one month.</p>}
-        <div className="mt-3 overflow-x-auto">
+        {timeline.length > 0 ? <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead><tr className="text-muted"><th className="py-1">Period</th><th>Upfront</th><th>Backend</th><th>Bonus</th><th>Series</th><th>Production</th></tr></thead>
             <tbody>
@@ -79,7 +79,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
               ))}
             </tbody>
           </table>
-        </div>
+        </div> : null}
       </Card>
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Backend by client</h2>
       <p className="mb-3 text-sm text-muted">Your commission on each client&apos;s points and bonuses.</p>

@@ -6,6 +6,7 @@ import type { GameState } from "@/engine/types";
 import { openDecisions } from "@/engine";
 import { buttonClass } from "@/components/ui";
 import { Nav } from "@/components/nav";
+import { PressScreen, type PressKind } from "@/components/press";
 import { SaveStatus } from "@/components/save-status";
 
 /**
@@ -15,6 +16,12 @@ import { SaveStatus } from "@/components/save-status";
 const submitScript = (version: number) =>
   `document.addEventListener("submit",function(event){var form=event.target;if(!form||!form.querySelector)return;var live=window.__TEN_VERSION;var input=form.querySelector("[name=version]");if(!input){input=document.createElement("input");input.type="hidden";input.name="version";form.appendChild(input);}if(live)input.value=String(live);else if(!input.value)input.value=${JSON.stringify(String(version))};window.setTimeout(function(){var buttons=form.querySelectorAll("button");for(var i=0;i<buttons.length;i++){var button=buttons[i];if(button.disabled)continue;button.disabled=true;button.setAttribute("aria-busy","true");if(!button.dataset.label)button.dataset.label=button.textContent;button.textContent="Working…";}},0);},true);`;
 
+const HEADLINES: Record<Extract<PressKind, "week" | "month" | "event">, string> = {
+  week: "Next week's edition",
+  month: "A month goes to press",
+  event: "Chasing the next big story",
+};
+
 function Advance({ mode, label, className, version, disabled }: { mode: "week" | "month" | "event"; label: string; className: string; version: number; disabled: boolean }) {
   return (
     <form action={advanceAction}>
@@ -23,6 +30,7 @@ function Advance({ mode, label, className, version, disabled }: { mode: "week" |
       <button className={className} disabled={disabled}>
         {label}
       </button>
+      <PressScreen kind={mode} headline={HEADLINES[mode]} quick />
     </form>
   );
 }
