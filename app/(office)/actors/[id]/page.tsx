@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Card, Explain, MediumMark, MoodDot, PageHeader, Progress, StatBar, StatusBadge, buttonClass } from "@/components/ui";
-import { ageOn, filmHistory, formatDate, homeMarket, personBlocks, phaseAt, preferenceLabel, seriesHistory, workStatus } from "@/engine";
+import { ageOn, filmHistory, formatDate, homeMarket, personBlocks, phaseAt, seriesHistory, workStatus } from "@/engine";
 import { money } from "@/lib/format";
 import { genderLabel } from "@/engine/people";
 import { absWeek, contractEnd } from "@/engine/schedule";
 import { releaseAction, renewAction, signAction } from "@/lib/actions";
 import { loadCatalog } from "@/lib/catalog";
+import { clientWant } from "@/lib/desk";
 import { readSlot } from "@/lib/game";
 
 export const dynamic = "force-dynamic";
@@ -31,35 +32,39 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
     <main>
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
         <div>
-          <div className="aspect-[2/3] overflow-hidden rounded-card bg-blush shadow-card">
+          <div className="aspect-[2/3] max-w-[280px] overflow-hidden bg-wash">
             <Portrait path={client?.profilePath ?? person?.profilePath ?? null} name={name} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <StatusBadge status={work.status} />
-            {client?.agency === "player" ? <span className="rounded-full bg-teal-soft px-2.5 py-1 text-xs text-teal-dark">Signed</span> : null}
+            {client?.agency === "player" ? <span className="bg-wash px-2.5 py-1 text-xs text-good">Signed</span> : null}
             {client ? <MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} /> : null}
           </div>
         </div>
         <div>
           <PageHeader title={name} lede={`${client?.fame ?? "Unsigned"} · ${client?.careerStage ?? "Outside the roster"} · ${genderLabel(client?.gender ?? person?.gender ?? 0)} · ${age ?? "age unknown"} · ${client?.nationality ?? person?.nationality ?? "Nationality unknown"}`} />
-          {query.notice ? <p className="mb-3 rounded-2xl bg-teal-soft px-3 py-2 text-sm">{query.notice}</p> : null}
-          {query.error ? <p className="mb-3 rounded-2xl bg-blush px-3 py-2 text-sm">{query.error}</p> : null}
+          {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+          {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
           {client ? <MoodDot mood={client.mood} /> : null}
           {client ? <p className="mt-2 text-sm">Primary: {client.primaryFocus ?? "Actor"} · Home market: {homeMarket(client.nationality, active.state.agency.cityId)}{client.agentId ? ` · Agent ${active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "assigned"}` : ""}{client.agency === "rival" ? " · Rival-represented" : ""}</p> : null}
           {client?.directingCredits?.length ? <p className="mt-1 text-sm text-muted">Directing: {client.directingCredits.map((credit) => `${credit.title} (${credit.result})`).join(", ")} · acclaim {client.directorAcclaim ?? "—"} · pull {client.directorPull ?? "—"}</p> : null}
-          <p className="mt-2 text-sm text-muted">{preferenceLabel(client?.nextPreference ?? "none")}</p>
+          {client?.agency === "player" ? (
+            <p className="mt-3 border-l-4 border-ink pl-3 text-sm">
+              <span className="font-black">What {client.name.split(" ")[0]} wants:</span> {clientWant(client)}
+            </p>
+          ) : null}
           {work.title && work.status !== "AVAILABLE" ? (
             <Card className="mt-4">
-              <h2 className="font-serif text-xl">Current project</h2>
-              <p className="mt-1"><Link href={`/projects/${work.projectId}`} className="font-medium hover:text-teal">{work.title}</Link></p>
+              <h2 className="font-black tracking-tight text-xl">Current project</h2>
+              <p className="mt-1"><Link href={`/projects/${work.projectId}`} className="font-medium hover:text-accent">{work.title}</Link></p>
               <p className="text-sm text-muted">{work.label}. {work.detail}</p>
               <p className="mt-2 text-sm"><Explain tip="Progress through the current phase. Post-production and airing do not block a new job.">{work.progress}% · {work.weeksRemaining} weeks left in this phase</Explain></p>
               <Progress value={work.progress} />
             </Card>
           ) : <p className="mt-4 text-sm text-muted">No blocking job. They can take prep or a shoot.</p>}
-          <nav className="mt-5 flex flex-wrap gap-3 text-sm">
+          <nav className="mt-5 flex flex-wrap gap-4 border-b-2 border-ink pb-2 text-sm">
             {["overview", "schedule", "verdicts", "credits", "contract", "awards"].map((item) => (
-              <Link key={item} href={`/actors/${personId}?tab=${item}`} className={tab === item ? "font-medium text-coral-dark" : "text-muted capitalize"}>
+              <Link key={item} href={`/actors/${personId}?tab=${item}`} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
                 {item}
               </Link>
             ))}
@@ -98,27 +103,31 @@ function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<ty
       </Card>
       <div className="space-y-4">
         <Card>
-          <h2 className="font-serif text-xl">What you have noticed</h2>
+          <h2 className="font-black tracking-tight text-xl">What you have noticed</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
           <p className="mt-3 text-xs text-muted">Loyalty {client.loyalty}. Hidden preferences stay hidden until a job or a scout shows them.</p>
         </Card>
         <Card>
-          <h2 className="font-serif text-xl">Fame over time</h2>
-          <svg viewBox="0 0 240 80" className="mt-3 h-24 w-full" role="img" aria-label="Fame score over time">
-            <polyline fill="none" stroke="#1F7A72" strokeWidth="2" points={client.history.map((point, index) => `${(index / Math.max(1, client.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
-          </svg>
+          <h2 className="font-black tracking-tight text-xl">Fame over time</h2>
+          {client.history.length < 2 ? (
+            <p className="mt-2 text-sm text-muted">The line starts once a few weeks have passed.</p>
+          ) : (
+            <svg viewBox="0 0 240 80" className="mt-3 h-24 w-full" role="img" aria-label="Fame score over time">
+              <polyline fill="none" stroke="#c21f26" strokeWidth="2" points={client.history.map((point, index) => `${(index / Math.max(1, client.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
+            </svg>
+          )}
           <p className="text-xs text-muted">Preferred genres: {client.preferredGenres.join(", ") || "—"}. Loyalty {client.loyalty}, shown because it is the relationship, not a hidden trait.</p>
         </Card>
         {pilot?.pilot ? (
           <Card>
-            <h2 className="font-serif text-xl">Pilot — awaiting decision</h2>
-            <p className="mt-1 text-sm"><Link href={`/projects/${pilot.id}`} className="hover:text-teal">{pilot.title}</Link></p>
+            <h2 className="font-black tracking-tight text-xl">Pilot — awaiting decision</h2>
+            <p className="mt-1 text-sm"><Link href={`/projects/${pilot.id}`} className="hover:text-accent">{pilot.title}</Link></p>
             <p className="text-sm text-muted">Decision {formatDate(pilot.pilot.decision)}. Option: {pilot.pilot.optionRole}, ${pilot.pilot.optionFee.toLocaleString("en-US")} an episode, {pilot.pilot.optionSeasons} seasons.</p>
           </Card>
         ) : null}
         {holds.length ? (
           <Card>
-            <h2 className="font-serif text-xl">Holds</h2>
+            <h2 className="font-black tracking-tight text-xl">Holds</h2>
             <ul className="mt-2 space-y-1 text-sm">
               {holds.map((hold) => (
                 <li key={hold.id}>{hold.kind === "pilot" ? "On hold (pilot)" : hold.kind === "franchise" ? "Franchise" : hold.kind === "series" ? "Series lock" : "Personal"} · {hold.reason} · {formatDate(hold.start)} to {formatDate(hold.until ?? hold.end)}</li>
@@ -128,7 +137,7 @@ function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<ty
         ) : null}
         {client.franchises.length ? (
           <Card>
-            <h2 className="font-serif text-xl">Franchise deals</h2>
+            <h2 className="font-black tracking-tight text-xl">Franchise deals</h2>
             <ul className="mt-2 space-y-2 text-sm">
               {client.franchises.map((lock) => (
                 <li key={lock.id}>
@@ -151,12 +160,12 @@ function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<ty
 function Unsigned({ personId, name }: { personId: number; name: string }) {
   return (
     <Card>
-      <h2 className="font-serif text-xl">{name} is unsigned, or with someone else</h2>
+      <h2 className="font-black tracking-tight text-xl">{name} is unsigned, or with someone else</h2>
       <form action={signAction} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="personId" value={personId} />
         <input type="hidden" name="back" value={`/actors/${personId}`} />
-        <label>Commission %<input name="commission" type="number" min={5} max={20} defaultValue={10} className="mt-1 block w-24 rounded-xl border border-line px-2 py-1" /></label>
-        <label>Years<input name="years" type="number" min={1} max={5} defaultValue={2} className="mt-1 block w-24 rounded-xl border border-line px-2 py-1" /></label>
+        <label>Commission %<input name="commission" type="number" min={5} max={20} defaultValue={10} className="mt-1 block w-24 border border-line px-2 py-1" /></label>
+        <label>Years<input name="years" type="number" min={1} max={5} defaultValue={2} className="mt-1 block w-24 border border-line px-2 py-1" /></label>
         <label className="flex items-center gap-2"><input type="checkbox" name="exclusive" defaultChecked /> Exclusive</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="exitClause" defaultChecked /> Exit clause</label>
         <button className={buttonClass()}>Offer representation</button>
@@ -182,13 +191,13 @@ function Schedule({ state, projects, personId }: { state: NonNullable<Awaited<Re
   return (
     <div className="space-y-3">
       <Card>
-        <h2 className="font-serif text-xl">Open gaps</h2>
+        <h2 className="font-black tracking-tight text-xl">Open gaps</h2>
         {gaps.length ? <ul className="mt-2 list-disc pl-5 text-sm">{gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul> : <p className="text-sm text-muted">Booked solid for the next stretch.</p>}
       </Card>
       {rows.map(({ project, phase }) => (
         <Card key={project.id}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link href={`/projects/${project.id}`} className="font-medium hover:text-teal">{project.title}</Link>
+            <Link href={`/projects/${project.id}`} className="font-medium hover:text-accent">{project.title}</Link>
             <StatusBadge status={phase.status === "AVAILABLE" ? "AVAILABLE" : phase.status} />
           </div>
           <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {phase.label}</p>
@@ -217,7 +226,7 @@ function Verdicts({ client }: { client: NonNullable<Awaited<ReturnType<typeof re
         <li key={verdict.id}>
           <Card>
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-serif text-xl">{verdict.projectTitle}</h2>
+              <h2 className="font-black tracking-tight text-xl">{verdict.projectTitle}</h2>
               <span className="text-sm">{verdict.label} · {"★".repeat(verdict.stars)}{"☆".repeat(5 - verdict.stars)}</span>
             </div>
             <p className="mt-2 text-sm">{verdict.text}</p>
@@ -236,7 +245,7 @@ function Credits({ client, person, projects, personId }: { client: NonNullable<A
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <h2 className="font-serif text-xl">Before the agency</h2>
+        <h2 className="font-black tracking-tight text-xl">Before the agency</h2>
         <p className="text-xs text-muted">Real credits cached from TMDB. Not part of this game.</p>
         <ul className="mt-3 space-y-2 text-sm">
           {real.map((credit) => <li key={`${credit.title}${credit.year}`}>{credit.year} · {credit.title} {credit.character ? `as ${credit.character}` : ""} <Explain tip="TMDB vote average on that title.">({credit.rating.toFixed(1)})</Explain></li>)}
@@ -244,21 +253,21 @@ function Credits({ client, person, projects, personId }: { client: NonNullable<A
         </ul>
       </Card>
       <Card>
-        <h2 className="font-serif text-xl">Series history</h2>
+        <h2 className="font-black tracking-tight text-xl">Series history</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {series.map((row) => (
             <li key={row.projectId}>
-              <Link href={`/projects/${row.projectId}`} className="hover:text-teal">{row.title}</Link>
+              <Link href={`/projects/${row.projectId}`} className="hover:text-accent">{row.title}</Link>
               {" "}· {row.role} · {row.seasons} · {row.years} · {row.episodes} episodes · {money(row.earnings)}
             </li>
           ))}
           {series.length === 0 ? <li className="text-muted">No series yet.</li> : null}
         </ul>
-        <h2 className="mt-4 font-serif text-xl">Film credits</h2>
+        <h2 className="mt-4 font-black tracking-tight text-xl">Film credits</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {films.map((row) => (
             <li key={row.projectId}>
-              <Link href={`/projects/${row.projectId}`} className="hover:text-teal">{row.year} · {row.title}</Link>
+              <Link href={`/projects/${row.projectId}`} className="hover:text-accent">{row.year} · {row.title}</Link>
               {" "}· {row.role}{row.gross != null ? ` · ${money(row.gross)}` : ""}{row.critic != null ? ` · critics ${row.critic}` : ""}
             </li>
           ))}
@@ -285,8 +294,8 @@ function Contract({ client, personId, date }: { client: NonNullable<Awaited<Retu
       <p className="text-sm text-muted">Started {formatDate(client.contract.start)}. Ends {end ? formatDate(end) : "—"}. Today is {formatDate(date)}.</p>
       <form action={renewAction} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="personId" value={personId} />
-        <label>% <input name="commission" type="number" min={5} max={20} defaultValue={client.contract.commission} className="w-16 rounded border border-line px-2 py-1" /></label>
-        <label>Years <input name="years" type="number" min={1} max={5} defaultValue={client.contract.termYears} className="w-16 rounded border border-line px-2 py-1" /></label>
+        <label>% <input name="commission" type="number" min={5} max={20} defaultValue={client.contract.commission} className="w-16 border border-line px-2 py-1" /></label>
+        <label>Years <input name="years" type="number" min={1} max={5} defaultValue={client.contract.termYears} className="w-16 border border-line px-2 py-1" /></label>
         <label className="flex items-center gap-1"><input type="checkbox" name="exclusive" defaultChecked={client.contract.exclusive} /> Exclusive</label>
         <label className="flex items-center gap-1"><input type="checkbox" name="exitClause" defaultChecked={client.contract.exitClause} /> Exit clause</label>
         <button className={buttonClass()}>Renew</button>
@@ -304,7 +313,7 @@ function Awards({ client }: { client: NonNullable<Awaited<ReturnType<typeof read
   return (
     <ul className="space-y-2 text-sm">
       {client.awards.map((award, index) => (
-        <li key={`${award.ceremony}${award.year}${index}`} className="rounded-2xl border border-line bg-white px-4 py-3">
+        <li key={`${award.ceremony}${award.year}${index}`} className="border border-line bg-white px-4 py-3">
           <span className="font-medium">{award.result === "won" ? "Won" : "Nominated"}</span> {award.category} · {award.ceremony} {award.year} · {award.projectTitle}
         </li>
       ))}

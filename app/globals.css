@@ -1,25 +1,20 @@
 @import "tailwindcss";
-@config "../tailwind.config.ts";
 
+/* Ten Percent is styled as a trade paper: white page, black rules, one red. */
 @theme inline {
-  --color-paper: #f6f1ea;
-  --color-ink: #241c18;
-  --color-muted: #5c534e;
+  --color-ink: #111111;
+  --color-muted: #555555;
   --color-card: #ffffff;
-  --color-line: #e4dbd1;
-  --color-blush: #fdece7;
-  --color-coral: #c4533a;
-  --color-coral-soft: #e07a5f;
-  --color-coral-dark: #9a3e2a;
-  --color-teal: #1f7a72;
-  --color-teal-soft: #e7f4f2;
-  --color-teal-dark: #145751;
-  --color-gold: #8a5e12;
-  --color-gold-soft: #f8efd9;
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-  --shadow-card: 0 1px 2px rgba(36, 28, 24, 0.05), 0 10px 28px rgba(36, 28, 24, 0.06);
-  --radius-card: 1.25rem;
+  --color-line: #d8d8d8;
+  --color-wash: #f4f3f0;
+  --color-accent: #c21f26;
+  --color-accent-soft: #d9585e;
+  --color-accent-dark: #93151b;
+  --color-alert: #fbeceb;
+  --color-good: #1d6b3a;
+  --color-warn: #7a5200;
+  --color-warn-wash: #fbf3dc;
+  --font-sans: var(--font-franklin), "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
 }
 
 html {
@@ -27,18 +22,33 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  background: #ffffff;
   color: var(--color-ink);
   font-family: var(--font-sans);
   min-height: 100vh;
 }
 
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea {
+    border: 1px solid #8a8a8a;
+    background: #ffffff;
+    min-height: 2.25rem;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-ink);
+  }
+}
+
 ::selection {
-  background: #f3d2c8;
-  color: #241c18;
+  background: #f6d3d5;
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-teal);
+  outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }

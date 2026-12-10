@@ -16,7 +16,7 @@ export default async function SlatePage() {
   return (
     <main>
       <PageHeader title="Slate" lede="One client, one prep or shoot at a time. Post and airing sit on top of a free calendar." />
-      <div className="overflow-x-auto rounded-card border border-line bg-white">
+      <div className="overflow-x-auto border border-line bg-white">
         <table className="min-w-[860px] text-left text-xs">
           <thead>
             <tr>
@@ -33,7 +33,7 @@ export default async function SlatePage() {
                   const blocks = personBlocks(active.state, client.personId);
                   const hit = blocks.find((block) => abs >= block.start && abs <= block.end);
                   const title = hit ? active.state.projects.find((project) => project.id === hit.projectId)?.title ?? "Held" : "Free";
-                  return <td key={abs} className="px-1 py-2"><span className={`block h-6 rounded ${hit ? "bg-coral" : "bg-line/60"}`} title={title} /></td>;
+                  return <td key={abs} className="px-1 py-2"><span className={`block h-6 ${hit ? "bg-accent" : "bg-line/60"}`} title={title} /></td>;
                 })}
               </tr>
             ))}
@@ -44,10 +44,10 @@ export default async function SlatePage() {
         {projects.map((project) => {
           const phase = phaseAt(project, active.state.date);
           return (
-            <li key={project.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
-              <Link href={`/projects/${project.id}`} className="font-medium hover:text-teal">{project.title}</Link>
+            <li key={project.id} className="flex flex-wrap items-center justify-between gap-2 border border-line bg-white px-4 py-3 text-sm">
+              <Link href={`/projects/${project.id}`} className="font-medium hover:text-accent">{project.title}</Link>
               <span className="text-muted">{project.genres[0]} · {formatDate(project.shootStart)}</span>
-              <span className="rounded-full bg-line px-2.5 py-1 text-xs font-medium" title={phase.detail}>{phase.label}{phase.progress > 0 && phase.status !== "AVAILABLE" ? ` · ${phase.progress}%` : ""}</span>
+              <span className="bg-line px-2.5 py-1 text-xs font-medium" title={phase.detail}>{phase.label}{phase.progress > 0 && phase.status !== "AVAILABLE" ? ` · ${phase.progress}%` : ""}</span>
             </li>
           );
         })}

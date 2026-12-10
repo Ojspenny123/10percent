@@ -1,15 +1,14 @@
-export const APP_VERSION = "7";
+export const APP_VERSION = "8";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
-  "Pick a city. Major hubs see tentpoles. Smaller markets are cheaper and more local.",
-  "Buy office upgrades. Rent, loyalty, publicity, and production costs all move.",
-  "Actors can ask to direct, and you can sign directors as clients.",
-  "The week will not advance while a decision is still open.",
-  "Hire named agents, publicists, and an executive team. Executives take a profit bonus.",
-  "Book UK and US talk shows.",
-  "A field of fictional rival agencies hires, poaches, merges, and sometimes folds.",
+  "A new trade-paper look with five sections: Desk, Clients, Talent, Deals, Agency.",
+  "The desk leads with whatever needs you, then shows what changed since last week.",
+  "Real stars now start as stars. Nobody under 18 can be signed.",
+  "Scouting has one-tap filters and a shortlist.",
+  "Offers have one-tap asks for more money, more backend, or top billing.",
+  "Backend fixed: points you negotiate now pay, and Finance shows what is still to come.",
 ];

@@ -16,11 +16,11 @@ export function SaveStatus({ lastSaved, version }: { lastSaved: string; version:
   }, [version]);
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-end gap-3">
       <p className="text-xs text-muted">Last saved: {lastSaved}</p>
       <details className="relative">
-        <summary className={`${buttonClass("secondary")} cursor-pointer list-none`}>Game</summary>
-        <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-line bg-white p-3 shadow-card">
+        <summary className="cursor-pointer list-none text-sm font-semibold underline underline-offset-4">Save and load</summary>
+        <div className="absolute right-0 z-30 mt-2 w-56 border-2 border-ink bg-white p-3">
           <form action={saveNowAction}>
             <input type="hidden" name="back" value={pathname} />
             <button className={`${buttonClass("secondary")} w-full`}>Save now</button>
@@ -32,7 +32,7 @@ export function SaveStatus({ lastSaved, version }: { lastSaved: string; version:
         </div>
       </details>
       {saveError ? (
-        <div className="w-full rounded-2xl bg-blush px-3 py-2 text-sm text-coral-dark" role="alert">
+        <div className="w-full bg-alert px-3 py-2 text-sm text-accent" role="alert">
           <p>{saveError}</p>
           {saveKind === "conflict" ? (
             <a href={pathname} className={`${buttonClass()} mt-2`}>Retry</a>

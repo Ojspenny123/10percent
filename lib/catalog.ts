@@ -1,4 +1,6 @@
 import type { Catalog, CatalogPerson, RealCredit } from "@/engine/types";
+import { cleanNationality, gamePopularity, standingFor } from "@/engine/marquee";
+import { cached } from "@/lib/cached";
 import { prisma } from "@/lib/prisma";
 
 function credits(value: unknown): RealCredit[] {
@@ -47,7 +49,10 @@ export function toCatalogPerson(row: {
   movieCredits?: unknown;
   tvCredits?: unknown;
 }): CatalogPerson {
+  const acting = row.department !== "Directing";
+  const standing = acting ? standingFor(row.name) : undefined;
   return {
+    standing,
     id: row.tmdbId,
     name: row.name,
     department: row.department === "Directing" ? "Directing" : "Acting",
@@ -55,8 +60,8 @@ export function toCatalogPerson(row: {
     birthday: row.birthday,
     deathday: row.deathday,
     gender: row.gender,
-    popularity: row.popularity,
-    nationality: row.nationality,
+    popularity: standing ? gamePopularity(standing, row.popularity) : row.popularity,
+    nationality: cleanNationality(row.nationality),
     placeOfBirth: row.placeOfBirth,
     creditCount: row.creditCount,
     avgRating: row.avgRating,
@@ -91,13 +96,16 @@ function side(value: unknown) {
   };
 }
 
-export async function loadCatalog(): Promise<Catalog> {
+async function readCatalog(): Promise<Catalog> {
   const [actors, directors] = await Promise.all([
     prisma.person.findMany({ where: { department: "Acting", hydrated: true }, orderBy: { popularity: "desc" } }),
     prisma.person.findMany({ where: { department: "Directing", hydrated: true }, orderBy: { popularity: "desc" } }),
   ]);
   return { actors: actors.map(toCatalogPerson), directors: directors.map(toCatalogPerson) };
 }
+
+/** About 2,300 people who almost never change. Read once, then shared by every page for ten minutes. */
+export const loadCatalog = cached(readCatalog, 10 * 60_000, (catalog) => catalog.actors.length > 0);
 
 export async function dataSummary() {
   const [actors, directors, genres, movies, sampleActors, sampleDirectors, genreRows] = await Promise.all([

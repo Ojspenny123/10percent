@@ -1,43 +1,61 @@
 # Ten Percent
 
-Hollywood talent-agency management game, version 7. Real actors and directors from a TMDB cache. Every film, series, studio, and rival agency is fictional.
+A Hollywood talent-agency game. Sign real actors, book them into films and series that do not exist yet, and take your ten percent.
 
-Version 7 adds a home city and office upgrades, actors who move into directing, named agents and publicists, an executive team paid from profit, UK and US talk shows, and a league of fictional rival agencies. The week will not advance while a decision is still open. Old saves load in Los Angeles with the new fields filled in.
+Actor and director data comes from TMDB. Every film, series, studio and rival agency is invented.
 
-## Environment
-
-Copy `.env.example` to `.env` and `.env.local` (Prisma reads `.env`; Next.js reads `.env.local`).
-
-- `DATABASE_URL` — Postgres connection string
-- `TMDB_READ_TOKEN` — TMDB v4 read access token, server-side only
-- `ADMIN_SECRET` — protects `POST /api/admin/seed` and the status check
-
-## Local database
+## Run it locally
 
 ```bash
+cp .env.example .env && cp .env.example .env.local   # Prisma reads .env, Next.js reads .env.local
 docker compose up -d
 npm install
 npx prisma db push
-```
-
-## Seed
-
-```bash
-npm run seed
-```
-
-The script resumes if it stops. On a host that cannot run scripts, open `/admin`, enter `ADMIN_SECRET`, and run batches. `/data` shows the cached counts.
-
-## Run
-
-```bash
+npm run seed      # fills the actor catalog from TMDB; resumes if it stops
 npm run dev
-npm test
-npm run simulate
 ```
 
-## Deploy
+| Variable | What it is for |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string. Saves live here. |
+| `TMDB_READ_TOKEN` | TMDB v4 read token. Server side only. |
+| `ADMIN_SECRET` | Protects `/admin` and the seed API. |
 
-Set `DATABASE_URL`, `TMDB_READ_TOKEN`, and `ADMIN_SECRET` on the host, run `npx prisma db push`, then `npm run build` and `npm start`. Seed against that same `DATABASE_URL` with `npm run seed`, or use `/admin`.
+## Checks
 
-The Netlify build runs `scripts/provision-db.mjs` first. If `DATABASE_URL` is already set, that database is used. Otherwise the build provisions a temporary Postgres database, writes it to gitignored `.env.production` so the server can read it, and restores the actor and director catalog. The claim URL is printed in the build log. Unclaimed databases are deleted after 24 hours, and a later build that cannot reach the old one starts a fresh database, which clears save slots.
+```bash
+npm test            # engine and save tests
+npm run typecheck
+npm run lint
+npm run simulate    # plays five years against your catalog
+```
+
+## Who is a star
+
+`engine/marquee.ts` holds three plain lists: icons, stars and well-known names. They set the tier an actor starts in, because TMDB popularity only measures this week's traffic. Edit the lists to change the game.
+
+Icons will only sign with an agency of reputation 40 or more, and stars with 22 or more.
+
+`npm run stars` adds any listed name the catalog does not have yet. The Netlify build does this too when `TMDB_READ_TOKEN` is set.
+
+Changes to the lists affect new games. Clients already in a save keep their numbers.
+
+## Where things are
+
+| Folder | Contents |
+| --- | --- |
+| `engine/` | The game rules. Plain TypeScript, no database or React. |
+| `app/(office)/` | The screens, grouped into Desk, Clients, Talent, Deals and Agency (`components/nav.tsx`). |
+| `lib/` | Saving, catalog loading, server actions. |
+| `prisma/` | Schema and the bundled actor catalog. |
+| `scripts/` | Seeding, top-up, simulation, build-time database setup. |
+
+Design decisions are recorded in [DECISIONS.md](DECISIONS.md), releases in [CHANGELOG.md](CHANGELOG.md).
+
+## Deploy (Netlify)
+
+**Set `DATABASE_URL` in Netlify.** Without it the build creates a temporary database that is deleted after 24 hours unless claimed, and your save slots go with it. The claim link is printed in the build log.
+
+The build runs `scripts/provision-db.mjs`, which updates the database schema and loads the bundled catalog if the database is empty.
+
+On other hosts: set the three variables, then run `npx prisma db push`, `npm run build` and `npm start`.

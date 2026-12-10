@@ -53,14 +53,14 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
       <FlashBanner notice={query.notice} error={query.error} warn={query.warn} />
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <div>
-          <div className="aspect-[2/3] overflow-hidden rounded-card bg-blush shadow-card">
+          <div className="aspect-[2/3] overflow-hidden bg-alert">
             <Portrait path={approach.profilePath} name={approach.name} />
           </div>
           <p className="mt-3 text-sm text-muted">{approach.fame} · {preview?.careerStage ?? "Working"}</p>
         </div>
         <div className="space-y-4">
           <Card>
-            <p className="font-serif text-2xl leading-snug">&ldquo;{approach.line}&rdquo;</p>
+            <p className="font-black tracking-tight text-2xl leading-snug">&ldquo;{approach.line}&rdquo;</p>
             <p className="mt-3 text-sm text-muted">{approach.pitch}</p>
             {preview ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -79,13 +79,13 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
             </dl>
           </Card>
           <Card>
-            <h2 className="font-serif text-2xl">Their ask</h2>
+            <h2 className="font-black tracking-tight text-2xl">Their ask</h2>
             <p className="mt-2 text-sm">{describeAsk(ask)}</p>
             {sameAsk ? null : <p className="mt-2 text-sm text-muted">They opened at {describeAsk(opening)}. The number on the table now is the one above.</p>}
             {approach.lastReply ? (
-              <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-sm">{approach.lastReply.reason}</p>
+              <p className="mt-3 bg-warn-wash px-3 py-2 text-sm">{approach.lastReply.reason}</p>
             ) : null}
-            {block ? <p className="mt-3 rounded-xl bg-blush px-3 py-2 text-sm">{block}</p> : null}
+            {block ? <p className="mt-3 bg-alert px-3 py-2 text-sm">{block}</p> : null}
             {hard ? (
               <form action={meetingAction} className="mt-4">
                 <input type="hidden" name="id" value={approach.id} />
@@ -99,23 +99,23 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
                   <input type="hidden" name="intent" value="accept" />
                   <button className={buttonClass()}>Accept their terms</button>
                 </form>
-                <form action={meetingAction} className="grid gap-3 rounded-2xl border border-line p-4 text-sm sm:grid-cols-2">
+                <form action={meetingAction} className="grid gap-3 border border-line p-4 text-sm sm:grid-cols-2">
                   <input type="hidden" name="id" value={approach.id} />
                   <input type="hidden" name="intent" value="counter" />
                   <label>Commission %
-                    <input name="commission" type="number" min={5} max={20} defaultValue={ask.commission} className="mt-1 w-full rounded-xl border border-line px-2 py-1" />
+                    <input name="commission" type="number" min={5} max={20} defaultValue={ask.commission} className="mt-1 w-full border border-line px-2 py-1" />
                   </label>
                   <label>Term (years)
-                    <input name="years" type="number" min={1} max={5} defaultValue={ask.termYears} className="mt-1 w-full rounded-xl border border-line px-2 py-1" />
+                    <input name="years" type="number" min={1} max={5} defaultValue={ask.termYears} className="mt-1 w-full border border-line px-2 py-1" />
                   </label>
                   <label>Exclusivity
-                    <select name="exclusive" defaultValue={ask.exclusive ? "yes" : "no"} className="mt-1 w-full rounded-xl border border-line px-2 py-1">
+                    <select name="exclusive" defaultValue={ask.exclusive ? "yes" : "no"} className="mt-1 w-full border border-line px-2 py-1">
                       <option value="yes">Exclusive</option>
                       <option value="no">Non-exclusive</option>
                     </select>
                   </label>
                   <label>Exit clause
-                    <select name="exitClause" defaultValue={ask.exitClause ? "yes" : "no"} className="mt-1 w-full rounded-xl border border-line px-2 py-1">
+                    <select name="exitClause" defaultValue={ask.exitClause ? "yes" : "no"} className="mt-1 w-full border border-line px-2 py-1">
                       <option value="yes">Exit clause</option>
                       <option value="no">No exit clause</option>
                     </select>

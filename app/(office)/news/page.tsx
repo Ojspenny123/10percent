@@ -13,9 +13,9 @@ export default async function NewsPage() {
       <PageHeader title="Industry news" lede="Headlines from fictional outlets and from whatever your clients just did. None of these are real publications." />
       <ul className="space-y-3">
         {active.state.news.map((item) => (
-          <li key={item.id} className="rounded-card border border-line bg-white p-4 shadow-card">
+          <li key={item.id} className="border border-line bg-white p-4">
             <p className="text-xs text-muted">{formatDate(item.date)}</p>
-            <h2 className="font-serif text-2xl">{item.headline}</h2>
+            <h2 className="font-black tracking-tight text-2xl">{item.headline}</h2>
             <p className="mt-1 text-sm text-muted">{item.body}</p>
           </li>
         ))}

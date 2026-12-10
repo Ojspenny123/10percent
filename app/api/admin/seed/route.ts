@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { seedBatch, seedStatus } from "@/lib/seed/run";
 
@@ -7,7 +8,9 @@ export const maxDuration = 60;
 function authorized(request: Request): boolean {
   const secret = process.env.ADMIN_SECRET;
   if (!secret) return false;
-  return request.headers.get("x-admin-secret") === secret;
+  // Compared as fixed-length digests, so response time gives nothing away about the secret.
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(request.headers.get("x-admin-secret") ?? ""), digest(secret));
 }
 
 export async function GET(request: Request) {

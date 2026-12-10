@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
+    "stars": "tsx scripts/top-up.ts",
     "simulate": "tsx scripts/simulate.ts",
     "db:push": "prisma db push",
     "prisma:generate": "sh -c 'DATABASE_URL=${DATABASE_URL:-postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder} prisma generate'",

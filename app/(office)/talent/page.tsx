@@ -1,53 +1,62 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
-import { MediumMark, PageHeader, buttonClass } from "@/components/ui";
-import { ageOn, applyProfile, fameFromStar, homeMarket, isEligible, preferredGenres, seedStats } from "@/engine";
-import { signAction } from "@/lib/actions";
+import { Empty, Kicker, MediumMark, PageHeader, buttonClass } from "@/components/ui";
+import { ageOn, fameFromStar, homeMarket, isEligible, openingProfile, preferredGenres, seedStats } from "@/engine";
+import { foldName, reputationNeeded } from "@/engine/marquee";
+import { genderLabel } from "@/engine/people";
+import { shortlistAction, signAction } from "@/lib/actions";
 import { loadCatalog } from "@/lib/catalog";
 import { readSlot } from "@/lib/game";
-import { genderLabel } from "@/engine/people";
-import { redirect } from "next/navigation";
+import { CHIPS, matchesChip } from "@/lib/scouting";
+import { SHORTLIST_COOKIE, parseShortlist } from "@/lib/shortlist";
 
 export const dynamic = "force-dynamic";
+
+const PAGE_SIZE = 24;
 
 export default async function TalentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
+  const { state } = active;
   const catalog = await loadCatalog();
-  const signed = new Map(active.state.clients.map((client) => [client.personId, client]));
+  const shortlist = parseShortlist((await cookies()).get(SHORTLIST_COOKIE)?.value);
+  const signed = new Map(state.clients.map((client) => [client.personId, client]));
+  const chip = params.chip || "";
   const ageMin = Number(params.ageMin || 0);
   const ageMax = Number(params.ageMax || 100);
-  const page = Math.max(1, Number(params.page || 1));
-  const rows = catalog.actors
-    .filter((actor) => isEligible(actor, active.state.era, active.state.date.year))
+
+  const everyone = catalog.actors
+    .filter((actor) => isEligible(actor, state.era, state.date.year))
     .map((actor) => {
-      const stats = seedStats(actor);
       const client = signed.get(actor.id);
-      const age = ageOn(actor.birthday, active.state.date);
+      const fame = client?.fame ?? fameFromStar(seedStats(actor).stats.starPower, 0);
       return {
+        id: actor.id,
         actor,
-        stats: stats.stats,
-        fame: client?.fame ?? fameFromStar(stats.stats.starPower, 0),
+        fame,
+        rating: actor.avgRating,
+        nationality: actor.nationality,
+        standing: actor.standing ?? ("unlisted" as const),
         genres: preferredGenres(actor.genreMix),
-        age,
-        agency: client?.agency ?? (active.state.rivals.some((rival) => rival.notableIds?.includes(actor.id)) ? "rival" : "unsigned"),
-        rival: client?.rivalId ?? null,
-        profile: client
-          ? { medium: client.medium, filmStar: client.filmStar, tvStar: client.tvStar }
-          : applyProfile(actor, active.state.date.year),
+        age: ageOn(actor.birthday, state.date),
+        agency: client?.agency ?? (state.rivals.some((rival) => rival.notableIds?.includes(actor.id)) ? ("rival" as const) : ("unsigned" as const)),
+        profile: client ? { medium: client.medium, filmStar: client.filmStar, tvStar: client.tvStar } : openingProfile(actor, state.date.year),
       };
-    })
+    });
+
+  const rows = everyone
     .filter((row) => {
-      if (params.q && !row.actor.name.toLowerCase().includes(params.q.toLowerCase())) return false;
+      if (!matchesChip(chip, row, shortlist)) return false;
+      if (params.q && !foldName(row.actor.name).includes(foldName(params.q))) return false;
       if (params.gender && String(row.actor.gender) !== params.gender) return false;
-      if (params.nationality && row.actor.nationality !== params.nationality) return false;
+      if (params.nationality && row.nationality !== params.nationality) return false;
       if (params.genre && !row.genres.includes(params.genre)) return false;
       if (params.fame && row.fame !== params.fame) return false;
       if (params.medium && row.profile.medium !== params.medium) return false;
-      if (params.agency === "player" && row.agency !== "player") return false;
-      if (params.agency === "rival" && row.agency !== "rival") return false;
-      if (params.agency === "unsigned" && row.agency !== "unsigned") return false;
+      if (params.agency && row.agency !== params.agency) return false;
       if (row.age != null && (row.age < ageMin || row.age > ageMax)) return false;
       return true;
     })
@@ -56,103 +65,158 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
       if (params.sort === "age") return (a.age ?? 0) - (b.age ?? 0);
       return b.actor.popularity - a.actor.popularity;
     });
-  const nations = [...new Set(catalog.actors.map((actor) => actor.nationality).filter(Boolean))].sort() as string[];
-  const pageSize = 24;
-  const slice = rows.slice((page - 1) * pageSize, page * pageSize);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number(params.page || 1)));
+  const slice = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const nations = [...new Set(everyone.map((row) => row.nationality).filter((value): value is string => Boolean(value)))].sort();
+  const picked = everyone.find((row) => String(row.id) === params.sign && row.agency !== "player");
+  const filtersOpen = ["gender", "nationality", "genre", "fame", "medium", "agency", "ageMin", "ageMax"].some((key) => params[key]);
+  const here = href(params, {});
+
   return (
     <main>
-      <PageHeader title="Talent" lede={`${rows.length} people fit this era and these filters. Photos are TMDB portraits.`} />
-      <form className="mb-5 grid gap-2 rounded-card border border-line bg-white p-4 text-sm md:grid-cols-4" action="/talent">
-        <input name="q" defaultValue={params.q || ""} placeholder="Search name" className="rounded-xl border border-line px-3 py-2 md:col-span-2" aria-label="Search by name" />
-        <select name="gender" defaultValue={params.gender || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Gender">
-          <option value="">Any gender</option>
-          <option value="1">Female</option>
-          <option value="2">Male</option>
-          <option value="3">Non-binary</option>
-          <option value="0">Unspecified</option>
-        </select>
-        <select name="nationality" defaultValue={params.nationality || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Nationality">
-          <option value="">Any nationality</option>
-          {nations.slice(0, 40).map((nation) => <option key={nation}>{nation}</option>)}
-        </select>
-        <select name="genre" defaultValue={params.genre || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Genre strength">
-          <option value="">Any genre strength</option>
-          {["Drama", "Comedy", "Action", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime"].map((genre) => <option key={genre}>{genre}</option>)}
-        </select>
-        <select name="fame" defaultValue={params.fame || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Fame tier">
-          <option value="">Any fame</option>
-          {["Unknown", "Working", "Known", "A-list", "Icon"].map((fame) => <option key={fame}>{fame}</option>)}
-        </select>
-        <select name="medium" defaultValue={params.medium || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Medium">
-          <option value="">Film, TV, or both</option>
-          <option>Film</option>
-          <option>TV</option>
-          <option>Both</option>
-        </select>
-        <select name="agency" defaultValue={params.agency || ""} className="rounded-xl border border-line px-3 py-2" aria-label="Agency">
-          <option value="">Any agency</option>
-          <option value="unsigned">Unsigned</option>
-          <option value="player">Signed here</option>
-          <option value="rival">Rival</option>
-        </select>
-        <select name="sort" defaultValue={params.sort || "popularity"} className="rounded-xl border border-line px-3 py-2" aria-label="Sort">
-          <option value="popularity">Popularity</option>
-          <option value="name">Name</option>
-          <option value="age">Age</option>
-        </select>
-        <label className="text-xs text-muted">Age min<input name="ageMin" type="number" defaultValue={params.ageMin || ""} className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm text-ink" /></label>
-        <label className="text-xs text-muted">Age max<input name="ageMax" type="number" defaultValue={params.ageMax || ""} className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm text-ink" /></label>
-        <button className={buttonClass()}>Search</button>
-      </form>
-      <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-        {slice.map((row) => (
-          <li key={row.actor.id} className="overflow-hidden rounded-card border border-line bg-white shadow-card">
-            <Link href={`/actors/${row.actor.id}`} className="block aspect-[2/3] bg-blush">
-              <Portrait path={row.actor.profilePath} name={row.actor.name} />
-            </Link>
-            <div className="space-y-2 p-3">
-              <div className="flex items-start justify-between gap-2">
-                <Link href={`/actors/${row.actor.id}`} className="font-medium leading-tight hover:text-teal">{row.actor.name}</Link>
-                {row.agency === "player" ? <span className="rounded-full bg-teal-soft px-2 py-0.5 text-xs text-teal-dark">Signed</span> : null}
-                {row.agency === "rival" ? <span className="rounded-full bg-gold-soft px-2 py-0.5 text-xs text-gold">Rival-represented</span> : null}
-              </div>
-              <p className="text-xs text-muted">{row.fame} · {genderLabel(row.actor.gender)} · {row.age ?? "?"} · {row.actor.nationality ?? "Unknown"} · {homeMarket(row.actor.nationality, active.state.agency.cityId)}</p>
-              <MediumMark medium={row.profile.medium} film={row.profile.filmStar} tv={row.profile.tvStar} />
-              <p className="text-xs text-muted">{row.genres.join(", ") || "Genre mix still thin"}</p>
-              {row.agency !== "player" ? (
-                <form action={signAction} className="space-y-2 text-xs">
-                  <input type="hidden" name="personId" value={row.actor.id} />
-                  <input type="hidden" name="back" value={`/actors/${row.actor.id}`} />
-                  <div className="flex gap-2">
-                    <label> % <input name="commission" type="number" min={5} max={20} defaultValue={10} className="w-14 rounded border border-line px-1 py-1" /></label>
-                    <label> yrs <input name="years" type="number" min={1} max={5} defaultValue={2} className="w-14 rounded border border-line px-1 py-1" /></label>
-                  </div>
-                  <label className="flex items-center gap-1"><input type="checkbox" name="exclusive" defaultChecked /> Exclusive</label>
-                  <label className="flex items-center gap-1"><input type="checkbox" name="exitClause" defaultChecked /> Exit clause</label>
-                  <button className={buttonClass()}>{row.agency === "rival" ? "Try to poach" : "Offer representation"}</button>
-                </form>
-              ) : (
-                <Link href={`/actors/${row.actor.id}`} className="text-sm text-teal">Open profile</Link>
-              )}
-            </div>
-          </li>
+      <PageHeader title="Scouting" lede={`${rows.length.toLocaleString("en-US")} actors. Tap a filter, then sign or shortlist.`} />
+      <div className="mb-4 flex flex-wrap gap-2">
+        {CHIPS.map(([id, label]) => (
+          <Link key={id} href={chip === id ? "/talent" : `/talent?chip=${id}`} aria-pressed={chip === id} className={`border px-3 py-1.5 text-sm font-semibold ${chip === id ? "border-ink bg-ink text-white" : "border-ink hover:bg-wash"}`}>
+            {label}
+            {id === "shortlist" && shortlist.length ? ` (${shortlist.length})` : ""}
+          </Link>
         ))}
-      </ul>
-      <div className="mt-6 flex items-center justify-between text-sm">
-        <p className="text-muted">Page {page} of {pages}</p>
-        <div className="flex gap-3">
-          {page > 1 ? <Link href={pageHref(params, page - 1)} className="text-teal">Previous</Link> : null}
-          {page < pages ? <Link href={pageHref(params, page + 1)} className="text-teal">Next</Link> : null}
+      </div>
+      <form className="mb-6 border-y border-line py-3 text-sm" action="/talent">
+        {chip ? <input type="hidden" name="chip" value={chip} /> : null}
+        <div className="flex flex-wrap gap-2">
+          <input name="q" defaultValue={params.q || ""} placeholder="Search by name" className="min-w-0 flex-1 px-3" aria-label="Search by name" />
+          <select name="sort" defaultValue={params.sort || "popularity"} className="px-2" aria-label="Sort">
+            <option value="popularity">Biggest first</option>
+            <option value="name">Name</option>
+            <option value="age">Youngest first</option>
+          </select>
+          <button className={buttonClass()}>Search</button>
+        </div>
+        <details className="mt-2" open={filtersOpen}>
+          <summary className="cursor-pointer font-semibold underline underline-offset-4">More filters</summary>
+          <div className="mt-3 grid gap-2 sm:grid-cols-4">
+            <Select name="fame" label="Any fame" value={params.fame} options={["Unknown", "Working", "Known", "A-list", "Icon"].map((v) => [v, v])} />
+            <Select name="medium" label="Film, TV or both" value={params.medium} options={["Film", "TV", "Both"].map((v) => [v, v])} />
+            <Select name="genre" label="Any genre" value={params.genre} options={["Drama", "Comedy", "Action", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime"].map((v) => [v, v])} />
+            <Select name="agency" label="Any agency" value={params.agency} options={[["unsigned", "Unsigned"], ["player", "Signed here"], ["rival", "With a rival"]]} />
+            <Select name="gender" label="Any gender" value={params.gender} options={[["1", "Female"], ["2", "Male"], ["3", "Non-binary"], ["0", "Unspecified"]]} />
+            <Select name="nationality" label="Any country" value={params.nationality} options={nations.map((v) => [v, v])} />
+            <input name="ageMin" type="number" min={18} defaultValue={params.ageMin || ""} placeholder="Age from" aria-label="Age from" className="px-3" />
+            <input name="ageMax" type="number" min={18} defaultValue={params.ageMax || ""} placeholder="Age to" aria-label="Age to" className="px-3" />
+          </div>
+        </details>
+      </form>
+
+      <div className={picked ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}>
+        {picked ? (
+          <aside className="h-fit border-2 border-ink p-4 lg:sticky lg:top-4 lg:order-2">
+            <Kicker>{picked.agency === "rival" ? "Poach" : "Offer representation"}</Kicker>
+            <h2 className="mt-1 text-2xl font-black tracking-tight">{picked.actor.name}</h2>
+            <p className="text-sm text-muted">
+              {picked.fame} · {picked.age ?? "?"} · {picked.nationality ?? "Unknown"}
+            </p>
+            <form action={signAction} className="mt-4 space-y-3 text-sm">
+              <input type="hidden" name="personId" value={picked.id} />
+              <input type="hidden" name="back" value={`/actors/${picked.id}`} />
+              <label className="block">
+                Your commission (%)
+                <input name="commission" type="number" min={5} max={20} defaultValue={10} className="mt-1 w-full px-2" />
+              </label>
+              <label className="block">
+                Years
+                <input name="years" type="number" min={1} max={5} defaultValue={2} className="mt-1 w-full px-2" />
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="exclusive" defaultChecked /> Exclusive
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="exitClause" defaultChecked /> They can leave early (exit clause)
+              </label>
+              <button className={`${buttonClass()} w-full`}>{picked.agency === "rival" ? "Try to poach" : "Send the offer"}</button>
+              <p className="text-xs text-muted">Bigger names will not accept a high commission.</p>
+              <Link href={here} className="block text-xs underline underline-offset-4">
+                Close
+              </Link>
+            </form>
+          </aside>
+        ) : null}
+        {slice.length === 0 ? (
+          <Empty title="Nobody matches" body={chip === "shortlist" ? "Tap Shortlist on any actor to keep them here." : "Loosen a filter and try again."} href="/talent" action="Clear filters" />
+        ) : (
+          <ul className={`grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 ${picked ? "" : "xl:grid-cols-4"}`}>
+            {slice.map((row) => (
+              <li key={row.id} className="flex flex-col border-t-2 border-ink pt-2">
+                <Link href={`/actors/${row.id}`} className="block aspect-[2/3] overflow-hidden bg-wash">
+                  <Portrait path={row.actor.profilePath} name={row.actor.name} />
+                </Link>
+                <Link href={`/actors/${row.id}`} className="mt-2 font-black leading-tight hover:text-accent">
+                  {row.actor.name}
+                </Link>
+                <p className="text-xs text-muted">
+                  <span className="font-semibold text-ink">{row.fame}</span> · {genderLabel(row.actor.gender)} · {row.age ?? "?"} · {row.nationality ?? "Unknown"} · {homeMarket(row.nationality, state.agency.cityId)}
+                </p>
+                <div className="mt-1">
+                  <MediumMark medium={row.profile.medium} film={row.profile.filmStar} tv={row.profile.tvStar} />
+                </div>
+                <p className="text-xs text-muted">{row.genres.join(", ")}</p>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-2 text-sm">
+                  {row.agency === "player" ? (
+                    <span className="font-semibold text-good">Your client</span>
+                  ) : state.agency.reputation < reputationNeeded(row.standing) ? (
+                    <span className="text-xs font-semibold text-muted">Needs reputation {reputationNeeded(row.standing)}</span>
+                  ) : (
+                    <Link href={href(params, { sign: String(row.id) })} className="border border-ink bg-ink px-3 py-1.5 font-semibold text-white">
+                      {row.agency === "rival" ? "Poach" : "Sign"}
+                    </Link>
+                  )}
+                  <form action={shortlistAction}>
+                    <input type="hidden" name="personId" value={row.id} />
+                    <input type="hidden" name="back" value={here} />
+                    <button className="underline underline-offset-4">{shortlist.includes(row.id) ? "★ Shortlisted" : "☆ Shortlist"}</button>
+                  </form>
+                </div>
+                {row.agency === "rival" ? <p className="mt-1 text-xs text-warn">With a rival agency</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mt-8 flex items-center justify-between border-t border-line pt-3 text-sm">
+        <p className="text-muted">
+          Page {page} of {pages}
+        </p>
+        <div className="flex gap-4 font-semibold">
+          {page > 1 ? <Link href={href(params, { page: String(page - 1) })}>← Previous</Link> : null}
+          {page < pages ? <Link href={href(params, { page: String(page + 1) })}>Next →</Link> : null}
         </div>
       </div>
     </main>
   );
 }
 
-function pageHref(params: Record<string, string | undefined>, page: number): string {
+function Select({ name, label, value, options }: { name: string; label: string; value: string | undefined; options: string[][] }) {
+  return (
+    <select name={name} defaultValue={value || ""} className="px-2" aria-label={label}>
+      <option value="">{label}</option>
+      {options.map(([id, text]) => (
+        <option key={id} value={id}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** The current search with changes applied. The signing panel never carries over. */
+function href(params: Record<string, string | undefined>, changes: Record<string, string>): string {
   const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) if (value && key !== "page") search.set(key, value);
-  search.set("page", String(page));
-  return `/talent?${search.toString()}`;
+  for (const [key, value] of Object.entries({ ...params, sign: undefined, ...changes })) {
+    if (value && !["notice", "error", "warn", "saveError", "saveKind"].includes(key)) search.set(key, value);
+  }
+  const query = search.toString();
+  return query ? `/talent?${query}` : "/talent";
 }

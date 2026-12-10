@@ -150,21 +150,7 @@ export async function commitSlot(id: string, expectedVersion: number, state: Gam
     if (!row) throw new Error("That save is gone.");
     if (!isModern(row.head)) throw new Error("This save could not be read.");
     const planned = planCommit(rowToRecord(row), expectedVersion, state, iso);
-    const existing = new Set(row.chunks.map((chunk) => chunkKey({ kind: chunk.kind as ListKey, entityId: chunk.entityId })));
-    const creates = planned.upserts.filter((chunk) => !existing.has(chunkKey(chunk)));
-    const updates = planned.upserts.filter((chunk) => existing.has(chunkKey(chunk)));
-    if (creates.length) await tx.saveChunk.createMany({ data: chunkData(id, creates, planned.record.saveVersion) });
-    for (const chunk of updates) {
-      await tx.saveChunk.update({
-        where: { slotId_kind_entityId: { slotId: id, kind: chunk.kind, entityId: chunk.entityId } },
-        data: { payload: chunk.payload as Prisma.InputJsonValue, saveVersion: planned.record.saveVersion },
-      });
-    }
-    if (planned.deletes.length) {
-      await tx.saveChunk.deleteMany({
-        where: { slotId: id, OR: planned.deletes.map((item) => ({ kind: item.kind, entityId: item.entityId })) },
-      });
-    }
+    // Claim the version first: a second writer waits on this row and then gets a clean conflict.
     const claimed = await tx.saveSlot.updateMany({
       where: { id, saveVersion: expectedVersion },
       data: {
@@ -182,6 +168,15 @@ export async function commitSlot(id: string, expectedVersion: number, state: Gam
       },
     });
     if (claimed.count !== 1) throw new SaveConflictError();
+    // Changed rows are replaced in bulk, so a busy week is two statements and not one per item.
+    const existing = new Set(row.chunks.map((chunk) => chunkKey({ kind: chunk.kind as ListKey, entityId: chunk.entityId })));
+    const stale = [...planned.deletes, ...planned.upserts.filter((chunk) => existing.has(chunkKey(chunk)))];
+    if (stale.length) {
+      await tx.saveChunk.deleteMany({
+        where: { slotId: id, OR: stale.map((item) => ({ kind: item.kind, entityId: item.entityId })) },
+      });
+    }
+    if (planned.upserts.length) await tx.saveChunk.createMany({ data: chunkData(id, planned.upserts, planned.record.saveVersion) });
     return { saveVersion: planned.record.saveVersion, savedAt: iso };
   }, { timeout: 20_000 });
 }

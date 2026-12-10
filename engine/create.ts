@@ -56,7 +56,7 @@ export function createGame(input: { agencyName: string; era: Era; seed: number; 
     productions: [],
     loans: [],
     payouts: [],
-    backendModel: 2,
+    backendModel: 3,
     gameOver: false,
   };
   state.agency.cityId = cityById(input.cityId)?.id ?? "los-angeles";

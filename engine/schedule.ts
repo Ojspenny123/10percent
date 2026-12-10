@@ -156,6 +156,17 @@ export function scheduleConflict(
   return null;
 }
 
+/** The first date on or after `from` when the actor is free for `weeks` weeks. */
+export function firstFreeStart(state: GameState, personId: number, from: GameDate, weeks: number): GameDate {
+  let start = from;
+  // Bookings are finite, so a gap always turns up. The cap only guards a corrupt save.
+  for (let tries = 0; tries < 1040; tries++) {
+    if (!scheduleConflict(state, personId, start, addWeeks(start, weeks))) return start;
+    start = addWeeks(start, 1);
+  }
+  return start;
+}
+
 export function blocksConflict(
   state: GameState,
   personId: number,

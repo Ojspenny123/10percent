@@ -57,6 +57,8 @@ export type CreditSide = {
 };
 
 export type CatalogPerson = {
+  /** Set from engine/marquee when the catalog is loaded. Absent in tests and old fixtures. */
+  standing?: "icon" | "star" | "known" | "unlisted";
   id: number;
   name: string;
   department: "Acting" | "Directing";
@@ -175,6 +177,8 @@ export type Review = {
 };
 
 export type CastMember = {
+  /** The commission agreed when the job was signed. Backend uses it even if the client later leaves. */
+  commissionRate?: number;
   personId: number;
   name: string;
   profilePath: string | null;

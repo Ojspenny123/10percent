@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Portrait } from "@/components/portrait";
-import { Empty, MediumMark, MoodDot, PageHeader, Progress, StatusBadge } from "@/components/ui";
+import { Empty, MediumMark, MoodDot, PageHeader, Progress, STATUS_LABEL, StatusBadge, buttonClass } from "@/components/ui";
+import { clientWant } from "@/lib/desk";
 import { absWeek, clientAttention, contractEnd, workStatus } from "@/engine";
 import type { Client, FameTier, Mood, WorkStatus } from "@/engine/types";
 import { readSlot } from "@/lib/game";
@@ -49,50 +50,50 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
     <main>
       <PageHeader title="Roster" lede="Everyone you represent. Status follows prep and shooting. Post-production leaves them free.">
         <div className="flex gap-2 text-sm">
-          <Link href={query({ view: "grid" })} className={view === "grid" ? "font-medium text-coral-dark" : "text-muted"}>Grid</Link>
-          <Link href={query({ view: "list" })} className={view === "list" ? "font-medium text-coral-dark" : "text-muted"}>List</Link>
+          <Link href={query({ view: "grid" })} className={view === "grid" ? "font-medium text-accent" : "text-muted"}>Grid</Link>
+          <Link href={query({ view: "list" })} className={view === "list" ? "font-medium text-accent" : "text-muted"}>List</Link>
         </div>
       </PageHeader>
       <form className="mb-5 flex flex-wrap gap-2 text-sm" action="/roster">
         <input type="hidden" name="view" value={view} />
-        <select name="status" defaultValue={params.status || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Status">
+        <select name="status" defaultValue={params.status || ""} className="px-2" aria-label="Status">
           <option value="">Any status</option>
-          {STATUSES.map((status) => <option key={status}>{status}</option>)}
+          {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABEL[status]}</option>)}
         </select>
-        <select name="fame" defaultValue={params.fame || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Fame">
+        <select name="fame" defaultValue={params.fame || ""} className="px-2" aria-label="Fame">
           <option value="">Any fame</option>
           {FAME.map((fame) => <option key={fame}>{fame}</option>)}
         </select>
-        <select name="mood" defaultValue={params.mood || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Mood">
+        <select name="mood" defaultValue={params.mood || ""} className="px-2" aria-label="Mood">
           <option value="">Any mood</option>
           {MOODS.map((mood) => <option key={mood}>{mood}</option>)}
         </select>
-        <select name="medium" defaultValue={params.medium || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Medium">
+        <select name="medium" defaultValue={params.medium || ""} className="px-2" aria-label="Medium">
           <option value="">Film or TV</option>
           <option>Film</option>
           <option>TV</option>
           <option>Both</option>
         </select>
-        <select name="genre" defaultValue={params.genre || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Genre">
+        <select name="genre" defaultValue={params.genre || ""} className="px-2" aria-label="Genre">
           <option value="">Any genre</option>
           {genres.map((genre) => <option key={genre}>{genre}</option>)}
         </select>
-        <select name="agent" defaultValue={params.agent || ""} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Agent">
+        <select name="agent" defaultValue={params.agent || ""} className="px-2" aria-label="Agent">
           <option value="">Any agent</option>
           <option value="you">You</option>
           {(active.state.agents ?? []).map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
         </select>
-        <select name="sort" defaultValue={params.sort || "name"} className="rounded-full border border-line bg-white px-3 py-2" aria-label="Sort">
+        <select name="sort" defaultValue={params.sort || "name"} className="px-2" aria-label="Sort">
           <option value="name">Name</option>
           <option value="fame">Fame</option>
           <option value="mood">Mood</option>
           <option value="contract">Contract end</option>
         </select>
-        <label className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2">
+        <label className="flex items-center gap-2 border border-line bg-white px-3 py-2">
           <input type="checkbox" name="expiring" value="1" defaultChecked={params.expiring === "1"} />
           Expiring
         </label>
-        <button className="rounded-full bg-ink px-3 py-2 text-white">Filter</button>
+        <button className={buttonClass()}>Filter</button>
       </form>
       {clients.length === 0 ? (
         <Empty title="Nobody on the books" body="Scout an actor, or wait for someone to walk in once the shop has a reputation." href="/talent" action="Search talent" />
@@ -100,11 +101,11 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {clients.map(({ client, work, flags }) => (
             <li key={client.personId}>
-              <Link href={`/actors/${client.personId}`} className="block overflow-hidden rounded-card border border-line bg-white shadow-card hover:border-teal">
-                <div className="aspect-[2/3] bg-blush">
+              <Link href={`/actors/${client.personId}`} className="block h-full border-t-2 border-ink pt-2 hover:text-accent">
+                <div className="aspect-[2/3] bg-alert">
                   <Portrait path={client.profilePath} name={client.name} />
                 </div>
-                <div className="space-y-2 p-3">
+                <div className="space-y-2 pt-2">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-medium leading-tight">{client.name}</h2>
                     <StatusBadge status={work.status} />
@@ -112,6 +113,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                   <p className="text-xs text-muted">{client.fame} · {client.primaryFocus ?? "Actor"} · {active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "You"}</p>
                   <MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} />
                   <MoodDot mood={client.mood} />
+                  <p className="text-xs italic">{clientWant(client)}</p>
                   {work.title && work.status !== "AVAILABLE" ? (
                     <div>
                       <p className="truncate text-xs">{work.title}</p>
@@ -119,14 +121,14 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
                       <Progress value={work.progress} />
                     </div>
                   ) : null}
-                  {flags.length ? <p className="text-xs font-medium text-coral-dark">{flags.join(" · ")}</p> : null}
+                  {flags.length ? <p className="text-xs font-medium text-accent">{flags.join(" · ")}</p> : null}
                 </div>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-white">
+        <div className="overflow-x-auto border border-line bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
@@ -142,13 +144,13 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
             <tbody>
               {clients.map(({ client, work, flags }) => (
                 <tr key={client.personId} className="border-b border-line last:border-0">
-                  <td className="px-3 py-2"><Link href={`/actors/${client.personId}`} className="font-medium hover:text-teal">{client.name}</Link></td>
+                  <td className="px-3 py-2"><Link href={`/actors/${client.personId}`} className="font-medium hover:text-accent">{client.name}</Link></td>
                   <td className="px-3 py-2">{client.fame}</td>
                   <td className="px-3 py-2"><MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} /></td>
                   <td className="px-3 py-2"><MoodDot mood={client.mood} /></td>
                   <td className="px-3 py-2"><StatusBadge status={work.status} /></td>
                   <td className="px-3 py-2">{work.title ? `${work.title} · ${work.label}` : "—"}</td>
-                  <td className="px-3 py-2 text-coral-dark">{flags.join(", ")}</td>
+                  <td className="px-3 py-2 text-accent">{flags.join(", ")}</td>
                 </tr>
               ))}
             </tbody>

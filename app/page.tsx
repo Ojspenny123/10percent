@@ -15,16 +15,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const now = Date.now();
   return (
     <main className="mx-auto max-w-5xl px-4 py-12">
-      <p className="text-sm font-medium uppercase tracking-wide text-coral-dark">A talent agency</p>
-      <h1 className="mt-2 font-serif text-5xl text-ink sm:text-6xl">Ten Percent</h1>
+      <h1 className="border-b-[6px] border-ink pb-2 text-5xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Ten Percent</h1>
+      <p className="mt-2 text-xs font-black uppercase tracking-widest text-accent">The talent agency trade paper</p>
       <p className="mt-4 max-w-xl text-lg text-muted">
         Sign real actors. Book them into films and series that do not exist yet. Take ten percent, and try not to lose them.
       </p>
       {latest ? (
-        <form action={loadSlotAction} className="mt-6 rounded-card border border-teal bg-teal-soft p-5">
+        <form action={loadSlotAction} className="mt-6 border-2 border-ink p-5">
           <input type="hidden" name="id" value={latest.id} />
           <p className="text-sm text-muted">Most recent save · slot {latest.slot}</p>
-          <p className="font-serif text-2xl">{latest.agencyName}</p>
+          <p className="font-black tracking-tight text-2xl">{latest.agencyName}</p>
           <p className="text-sm text-muted">
             {formatDate({ year: latest.year, week: latest.week })} · {money(latest.cash)} · {latest.roster} on the roster · {savedLabel(latest.savedAt, now)}
           </p>
@@ -33,11 +33,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       ) : null}
       <FlashBanner error={params.error} notice={params.notice} />
       <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <form action={createGameAction} className="rounded-card border border-line bg-white p-6 shadow-card">
-          <h2 className="font-serif text-2xl">Open a shop</h2>
+        <form action={createGameAction} className="border border-line bg-white p-6">
+          <h2 className="font-black tracking-tight text-2xl">Open a shop</h2>
           <label className="mt-4 block text-sm">
             Agency name
-            <input name="name" required minLength={2} defaultValue="Paper Lantern" className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" />
+            <input name="name" required minLength={2} defaultValue="Paper Lantern" className="mt-1 w-full border border-line bg-white px-3 py-2" />
           </label>
           <fieldset className="mt-4">
             <legend className="text-sm">Start era</legend>
@@ -47,7 +47,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 ["2000s", "2005", "The mid-2000s roster."],
                 ["today", "2026", "Whoever is working now."],
               ].map(([value, year, copy]) => (
-                <label key={value} className="rounded-2xl border border-line bg-paper p-3 text-sm">
+                <label key={value} className="border border-line bg-white p-3 text-sm">
                   <input type="radio" name="era" value={value} defaultChecked={value === "today"} className="mr-2" />
                   <span className="font-medium">{year}</span>
                   <span className="mt-1 block text-muted">{copy}</span>
@@ -59,7 +59,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <legend className="text-sm">Home city</legend>
             <div className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
               {CITIES.map((city) => (
-                <label key={city.id} className="block rounded-2xl border border-line bg-paper p-3 text-sm">
+                <label key={city.id} className="block border border-line bg-white p-3 text-sm">
                   <input type="radio" name="city" value={city.id} defaultChecked={city.id === "los-angeles"} className="mr-2" />
                   <span className="font-medium">{city.city}</span>
                   <span className="text-muted"> · {city.country} · Tentpole offers: {city.tentpole}</span>
@@ -70,7 +70,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </fieldset>
           <label className="mt-4 block text-sm">
             Save slot
-            <select name="slot" className="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2" defaultValue="1">
+            <select name="slot" className="mt-1 w-full border border-line bg-white px-3 py-2" defaultValue="1">
               {[1, 2, 3, 4, 5].map((slot) => (
                 <option key={slot} value={slot}>
                   Slot {slot}
@@ -83,11 +83,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <p className="mt-3 text-xs text-muted">Opening cash is $400,000. The roster starts empty. Rivals already have clients.</p>
         </form>
         <div className="space-y-3">
-          <h2 className="font-serif text-2xl">Saves</h2>
+          <h2 className="font-black tracking-tight text-2xl">Saves</h2>
           {[1, 2, 3, 4, 5].map((slot) => {
             const saved = bySlot.get(slot);
             return (
-              <div key={slot} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">
+              <div key={slot} className="flex items-center justify-between gap-3 border border-line bg-white px-4 py-3">
                 <div>
                   <p className="font-medium">{saved ? saved.agencyName : `Slot ${slot}`}</p>
                   <p className="text-sm text-muted">
