@@ -532,6 +532,8 @@ export type Production = {
   cast: CastMember[];
   shootInWeeks: number;
   shootWeeks: number;
+  /** The planned first day of the shoot. */
+  shootStart?: GameDate;
   plan: FinancePlan | null;
   investorShare: number;
   distributorFee: number;

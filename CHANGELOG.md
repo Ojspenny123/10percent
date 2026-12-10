@@ -2,6 +2,7 @@
 
 ## 8
 
+- Own productions: see who is free, and move the shoot dates to fit them.
 - Films and TV shows are listed separately on the career screen.
 - Real dates everywhere in place of week numbers.
 - Compare open offers, and two or three actors, side by side.

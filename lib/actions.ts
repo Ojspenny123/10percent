@@ -23,6 +23,7 @@ import {
   chooseConcept,
   chooseDistribution,
   developProduction,
+  setShootDates,
   financeProduction,
   sellLibrary,
   setMarketing,
@@ -383,6 +384,13 @@ export async function castAction(formData: FormData) {
   const fee = number(formData, "fee", 0, 0, 1_000_000_000);
   const catalog = await loadCatalog();
   await withSave(`/productions/${id}`, formData, (state) => attachCast(state, catalog, id, personId, role, fee));
+}
+
+export async function shootDatesAction(formData: FormData) {
+  const id = String(formData.get("id"));
+  const start = number(formData, "start", 0, 0, 1_000_000);
+  const weeks = optionalNumber(formData, "weeks", 3, 18);
+  await withSave(`/productions/${id}`, formData, (state) => setShootDates(state, id, start, weeks));
 }
 
 export async function financeAction(formData: FormData) {
