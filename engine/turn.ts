@@ -358,10 +358,12 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
 
 function maybeSequel(state: GameState, catalog: Catalog, project: Project): void {
   // A franchise already books its own sequels.
-  if (project.sequelNumber >= 3 || project.franchiseStarter) return;
+  if (project.franchiseStarter) return;
   if (state.productions?.some((row) => row.projectId === project.id)) return;
   if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") return;
-  if (!project.playerInvolved || !chance(state.rng, 0.55)) return;
+  // No limit on how long a series runs, but after the third each one has to earn the next.
+  const odds = project.sequelNumber < 3 ? 0.55 : project.profitLabel === "blockbuster" ? 0.45 : 0.25;
+  if (!project.playerInvolved || !chance(state.rng, odds)) return;
   const member = project.cast.find((c) => c.isPlayerClient && c.active && !c.writtenOut && (c.role === "Lead" || c.role === "Co-lead"));
   if (!member) return;
   const client = state.clients.find((c) => c.personId === member.personId && c.agency === "player");
@@ -518,6 +520,17 @@ function resolveSeries(state: GameState): void {
 }
 
 function expirePaperwork(state: GameState): void {
+  // A talk show waits two weeks and a brand four, then moves on.
+  for (const invite of state.talkInvites ?? []) {
+    if (invite.status !== "pending" || absWeek(state.date) - absWeek(invite.date) < 2) continue;
+    invite.status = "declined";
+    closeInbox(state, invite.id);
+  }
+  for (const deal of state.brandDeals) {
+    if (deal.status !== "offered" || absWeek(state.date) - absWeek(deal.start) < 4) continue;
+    deal.status = "declined";
+    closeInbox(state, deal.id);
+  }
   for (const offer of state.offers) {
     if (offer.status !== "pending") continue;
     if (cmpDate(offer.expires, state.date) > 0) continue;
@@ -1273,7 +1286,8 @@ function rivalAct(state: GameState, catalog: Catalog): void {
 }
 
 function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
-  const open = state.events.find((e) => !e.resolved);
+  // A directing job is an invitation: it lapses by itself and holds nothing up.
+  const open = state.events.find((e) => !e.resolved && e.type !== "directing_job");
   if (open) {
     if (cmpDate(open.expires, state.date) < 0) {
       const fallback = open.choices[0];

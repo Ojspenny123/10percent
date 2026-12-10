@@ -461,7 +461,7 @@ export function contractEnd(client: Client): GameDate | null {
 
 export function weeksUntilNextEvent(state: GameState): number {
   const now = absWeek(state.date);
-  if (state.events.some((e) => !e.resolved)) return 1;
+  if (state.events.some((e) => !e.resolved && e.type !== "directing_job")) return 1;
   let best = now + 12;
   const consider = (date: GameDate) => {
     const abs = absWeek(date);

@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.3
+
+- Meetings, talk show invites, brand deals and directing jobs no longer stop the week. Left alone, they lapse.
+- Franchises have no set length. A hit at the end of a deal can bring more films, and your own long series tire much more slowly.
 - Your own studio: a box office forecast before you spend, release season and marketing choices, rewrites, studio partnerships for blockbusters, studio levels, sequels, franchises and merchandise.
 - Directing works: debuts and directing jobs are real films on the calendar and career, studios offer your directors work, and clients can direct your own films.
 - Awards page rebuilt: pick a show or year, with your nominations and wins in total, by show and by name.

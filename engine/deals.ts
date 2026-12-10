@@ -12,7 +12,7 @@ import {
 } from "./career";
 import { chance, int, type RngState } from "./rng";
 import { absWeek, addWeeks, cmpDate, memberShootIntervals, firstFreeStart } from "./schedule";
-import type { CastMember, Client, GameState, Project, Season, WorkBlock } from "./types";
+import type { CastMember, Client, GameState, Project, Season, WorkBlock, FranchiseFilm } from "./types";
 
 function saltOf(id: string): number {
   let n = 0;
@@ -347,10 +347,64 @@ export function payReleaseExtras(state: GameState, project: Project): void {
   }
 }
 
+/** Pencils in the next films of a series, each one later and better paid than the last. */
+function holdSequels(state: GameState, personId: number, after: Project, franchiseId: string, series: string, count: number, firstFee: number): FranchiseFilm[] {
+  let fee = firstFee;
+  const films: FranchiseFilm[] = [];
+  for (let step = 0; step < count; step++) {
+    const number = after.sequelNumber + 1 + step;
+    const prep = firstFreeStart(state, personId, addWeeks(after.release, 36 + step * 78), after.shootWeeks + 3);
+    films.push({ number, prep, shootWeeks: after.shootWeeks, fee, status: "held" });
+    state.holds.push({
+      id: `hold_${++state.seq}`,
+      personId,
+      start: prep,
+      end: addWeeks(prep, after.shootWeeks + 3),
+      reason: `${series} franchise film ${number}`,
+      kind: "franchise",
+      projectId: `fr_${franchiseId}_${number}`,
+    });
+    fee = Math.round(fee * 1.25);
+  }
+  return films;
+}
+
+/**
+ * A series has no set length. When the last contracted film does well, the studio can come back
+ * for more. True if this film belongs to a series someone of yours is already signed to.
+ */
+function extendFranchise(state: GameState, project: Project): boolean {
+  const franchiseId = project.franchiseId ?? project.id;
+  let signed = false;
+  for (const client of state.clients) {
+    if (client.agency !== "player") continue;
+    const lock = client.franchises.find((row) => row.id === franchiseId);
+    if (!lock) continue;
+    signed = true;
+    const member = project.cast.find((row) => row.personId === client.personId && row.active && !row.writtenOut);
+    if (!member || (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster")) continue;
+    if (lock.films.some((film) => film.number > project.sequelNumber)) continue;
+    const rng = sideRng(state, 79 + saltOf(project.id) + client.personId);
+    if (!chance(rng, project.profitLabel === "blockbuster" ? 0.75 : 0.45)) continue;
+    const films = holdSequels(state, client.personId, project, franchiseId, lock.title, int(rng, 1, 2), Math.round(member.fee * 1.25));
+    lock.films.push(...films);
+    note(
+      state,
+      "offer",
+      `${lock.title} wants ${client.name} back`,
+      `${project.title} did the business, so the studio has added ${films.length === 1 ? "another film" : `${films.length} more films`}. The dates are on the calendar as franchise holds.`,
+      `/actors/${client.personId}?tab=schedule`,
+    );
+  }
+  return signed;
+}
+
 export function considerFranchise(state: GameState, project: Project): void {
   // Your own series is yours to continue. No studio gets to lock anyone to it.
   if (state.productions?.some((row) => row.projectId === project.id)) return;
-  if (project.kind !== "film" || (project.budgetTier !== "tentpole" && !project.franchiseStarter)) return;
+  if (project.kind !== "film") return;
+  if (extendFranchise(state, project)) return;
+  if (project.budgetTier !== "tentpole" && !project.franchiseStarter) return;
   if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") {
     const member = project.franchiseStarter ? project.cast.find((row) => row.isPlayerClient && row.active) : undefined;
     if (member) note(state, "news", `No sequel to ${project.title}`, `It did not do well enough, so the franchise stops at one. ${member.name} is not tied to anything.`, `/projects/${project.id}`);
@@ -360,26 +414,10 @@ export function considerFranchise(state: GameState, project: Project): void {
   if (!lead) return;
   const client = state.clients.find((row) => row.personId === lead.personId && row.agency === "player");
   if (!client || (!project.franchiseStarter && client.fame !== "A-list" && client.fame !== "Icon")) return;
-  if (client.franchises.some((lock) => lock.id === (project.franchiseId ?? project.id))) return;
   const rng = sideRng(state, 77 + saltOf(project.id));
   if (!project.franchiseStarter && !chance(rng, 0.72)) return;
-  const count = int(rng, 2, 4);
-  let fee = Math.max(lead.fee, Math.round(lead.fee * (1.1 + client.filmStar / 200)));
-  const films = [];
-  for (let number = 2; number <= count + 1; number++) {
-    const prep = firstFreeStart(state, client.personId, addWeeks(project.release, 36 + (number - 2) * 78), project.shootWeeks + 3);
-    films.push({ number, prep, shootWeeks: project.shootWeeks, fee, status: "held" as const });
-    state.holds.push({
-      id: `hold_${++state.seq}`,
-      personId: client.personId,
-      start: prep,
-      end: addWeeks(prep, project.shootWeeks + 3),
-      reason: `${project.title} franchise film ${number}`,
-      kind: "franchise",
-      projectId: `fr_${project.franchiseId ?? project.id}_${number}`,
-    });
-    fee = Math.round(fee * 1.25);
-  }
+  const fee = Math.max(lead.fee, Math.round(lead.fee * (1.1 + client.filmStar / 200)));
+  const films = holdSequels(state, client.personId, project, project.franchiseId ?? project.id, project.title, int(rng, 2, 4), fee);
   client.franchises.push({ id: project.franchiseId ?? project.id, title: project.title, films });
   note(
     state,
