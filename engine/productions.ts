@@ -22,6 +22,7 @@ import { chance, int } from "./rng";
 import { profitLabelFor } from "./results";
 import { addWeeks, cmpDate, formatDate, scheduleConflict } from "./schedule";
 import type {
+  CastMember,
   ActionResult,
   BudgetTier,
   Catalog,
@@ -227,6 +228,7 @@ export function attachCast(input: GameState, catalog: Catalog, productionId: str
   const rng = sideRng(state, 80 + personId);
   const member = castFromClient(client, role, production.cast.length + 1, offered, quote.points, characterName(rng));
   member.backendStyle = quote.style;
+  member.commissionRate = client.contract?.commission;
   member.bonuses = quote.bonuses;
   production.cast.push(member);
   let loyaltyLine = "Market rate. No loyalty change.";
@@ -411,7 +413,7 @@ function explainBackend(
   agencyProfit: number,
 ): void {
   const member = project.cast.find((item) => item.personId === row.personId);
-  if (!member || member.backend <= 0 || (member.backendStyle ?? "box_office") === "none") return;
+  if (!member || member.writtenOut || !member.active || member.backend <= 0 || (member.backendStyle ?? "box_office") === "none") return;
   const id = `in_backend_${project.id}_${row.personId}`;
   if (state.inbox.some((item) => item.id === id)) return;
   const commission = Math.round((row.backend * row.commissionRate) / 100);
@@ -435,6 +437,11 @@ function explainBackend(
 
 type WaterfallInput = Parameters<typeof runWaterfall>[0];
 
+/** Cut from the picture before it came out, so no share of it. */
+function dropped(member: CastMember): boolean {
+  return member.writtenOut || !member.active;
+}
+
 /** Everything the waterfall needs for a released film, built from the save as it stands. */
 function waterfallFor(state: GameState, project: Project): { production: Production | undefined; input: WaterfallInput } {
   lists(state);
@@ -456,11 +463,11 @@ function waterfallFor(state: GameState, project: Project): { production: Product
       personId: member.personId,
       name: member.name,
       upfront: member.fee,
-      style: member.backendStyle ?? (member.backend > 0 ? "box_office" : "none"),
-      points: member.backend,
-      bonuses: member.bonuses ?? [],
+      style: dropped(member) ? "none" : member.backendStyle ?? (member.backend > 0 ? "box_office" : "none"),
+      points: dropped(member) ? 0 : member.backend,
+      bonuses: dropped(member) ? [] : member.bonuses ?? [],
       isPlayerClient: member.isPlayerClient,
-      commissionRate: client?.contract?.commission ?? 10,
+      commissionRate: member.commissionRate ?? client?.contract?.commission ?? 10,
     };
   });
   const loanBalance = state.loans!.filter((loan) => loan.productionId === production?.id).reduce((sum, loan) => sum + loan.balance, 0);
@@ -602,7 +609,7 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
 }
 
 /** Backend, as a number: bump when the way backend is paid changes and old saves need re-running. */
-export const BACKEND_MODEL = 2;
+export const BACKEND_MODEL = 3;
 const MIGRATION_WEEKS = 104;
 
 /**
@@ -612,8 +619,16 @@ const MIGRATION_WEEKS = 104;
  * if the old rules paid more. Own-production profit and loan repayments are left alone.
  */
 export function migrateBackend(state: GameState): void {
-  if ((state.backendModel ?? 1) >= BACKEND_MODEL) return;
+  const from = state.backendModel ?? 1;
+  if (from >= BACKEND_MODEL) return;
   lists(state);
+  const rescued = repairBackendDeals(state);
+  // Model 2 saves already pay weekly. Only the rescued points need scheduling.
+  if (from >= 2) {
+    scheduleRescued(state, rescued);
+    state.backendModel = BACKEND_MODEL;
+    return;
+  }
   const earliest = addWeeks(state.date, -MIGRATION_WEEKS);
   let films = 0;
   let catchUp = 0;
@@ -686,6 +701,54 @@ export function migrateBackend(state: GameState): void {
     `Backend now pays week by week as a film earns, and box-office points pay on rentals. Films from the last two years were re-run. ${catchUp > 0 ? `Commission already owed, about $${catchUp.toLocaleString("en-US")}, lands next week. ` : ""}${scheduled > 0 ? `${scheduled} more weekly payment${scheduled === 1 ? "" : "s"} are scheduled.` : "Nothing more is scheduled."}`,
     "/finance",
   );
+}
+
+type Rescued = { project: Project; member: CastMember };
+
+/**
+ * Older saves could hold points a client had negotiated but that were marked "no backend", so they
+ * never paid. Those become net points. Also pins each signed job to the commission it was signed at.
+ */
+function repairBackendDeals(state: GameState): Rescued[] {
+  const rescued: Rescued[] = [];
+  for (const project of state.projects) {
+    if (project.kind !== "film" || project.cancelled || project.historical) continue;
+    for (const member of project.cast) {
+      if (!member.isPlayerClient) continue;
+      const signedAt = state.payouts!.find((row) => row.projectId === project.id && row.personId === member.personId)?.commissionRate;
+      member.commissionRate ??= signedAt ?? state.clients.find((row) => row.personId === member.personId && row.agency === "player")?.contract?.commission;
+      if (dropped(member) || member.backend <= 0 || member.backendStyle !== "none") continue;
+      member.backendStyle = "net";
+      rescued.push({ project, member });
+    }
+  }
+  return rescued;
+}
+
+function scheduleRescued(state: GameState, rescued: Rescued[]): void {
+  const earliest = addWeeks(state.date, -MIGRATION_WEEKS);
+  for (const { project, member } of rescued) {
+    if (cmpDate(project.release, state.date) > 0 || cmpDate(project.release, earliest) < 0) continue;
+    if (!project.totalGross && !project.domesticTotal) continue;
+    if (state.payouts!.some((row) => row.projectId === project.id && row.personId === member.personId && row.kind === "backend")) continue;
+    const { input } = waterfallFor(state, project);
+    const row = runWaterfall(input).talent.find((item) => item.personId === member.personId);
+    if (!row || row.backend <= 0) continue;
+    for (const step of planBackend(state, project, input, row, project.release, 0)) {
+      state.payouts!.push({
+        id: nextId(state, "pay"),
+        projectId: project.id,
+        personId: row.personId,
+        name: row.name,
+        kind: "backend",
+        amount: step.amount,
+        commissionRate: row.commissionRate,
+        due: step.due,
+        paid: false,
+      });
+    }
+    note(state, `Backend now paying on ${project.title}`, `${member.name}'s points were marked as paying nothing. They are net points and the money is scheduled.`, "/finance");
+  }
 }
 
 export function applySleeper(state: GameState, project: Project): void {
@@ -774,7 +837,7 @@ function awardBonuses(state: GameState): void {
   for (const project of state.projects) {
     for (const member of project.cast) {
       for (const bonus of member.bonuses ?? []) {
-        if ((bonus.kind ?? "gross") !== "awards" || bonus.paid) continue;
+        if (member.writtenOut || (bonus.kind ?? "gross") !== "awards" || bonus.paid) continue;
         const client = state.clients.find((row) => row.personId === member.personId);
         const won = client?.awards.some((award) => award.result === "won" && award.projectTitle === project.title);
         if (!won) continue;
@@ -786,7 +849,7 @@ function awardBonuses(state: GameState): void {
           name: member.name,
           kind: "bonus",
           amount: bonus.amount,
-          commissionRate: client?.contract?.commission ?? 10,
+          commissionRate: member.commissionRate ?? client?.contract?.commission ?? 10,
           due: { ...state.date },
           paid: false,
         });

@@ -4,7 +4,8 @@ import { emergencyLoanAction, libraryAction } from "@/lib/actions";
 import { Line } from "@/components/charts";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { cashWarning, formatDate, incomeTimeline, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
-import { money } from "@/lib/format";
+import { backendBook } from "@/lib/backend-money";
+import { backendLabel, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     const bucket = entry.bucket ?? "other";
     if (bucket in totals) totals[bucket as keyof typeof totals] += entry.amount;
   }
+  const book = backendBook(state);
   const pending = (state.payouts ?? []).filter((payout) => !payout.paid);
   const forecast = pending.reduce((sum, payout) => sum + (payout.kind === "profit" ? payout.amount : Math.round(payout.amount * payout.commissionRate / 100)), 0);
   return (
@@ -79,7 +81,20 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           </table>
         </div>
       </Card>
-      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Pending backend</h2>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Backend by client</h2>
+      <p className="mb-3 text-sm text-muted">Your commission on each client&apos;s points and bonuses.</p>
+      <ul className="space-y-2 text-sm">
+        {book.slice(0, 20).map((row) => (
+          <li key={`${row.projectId}-${row.personId}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 bg-white px-3 py-2">
+            <span><Link href={`/projects/${row.projectId}`} className="font-semibold hover:text-accent">{row.title}</Link> · {row.name} · {backendLabel(row.style, row.points)}</span>
+            <span className="text-muted">
+              {row.opens ? `Opens ${formatDate(row.opens)}` : row.toCome > 0 ? `${money(row.paid)} paid · ${money(row.toCome)} to come, next ${formatDate(row.nextDue!)}` : row.paid > 0 ? `${money(row.paid)} paid in full` : "Earned nothing"}
+            </span>
+          </li>
+        ))}
+        {book.length === 0 ? <li className="text-muted">No clients have points on a film yet.</li> : null}
+      </ul>
+      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Coming in</h2>
       <p className="mb-3 text-sm text-muted">Forecast still to collect: {money(forecast)}. This is commission and production profit, not the actor gross.</p>
       <ul className="space-y-2 text-sm">
         {pending.slice(0, 12).map((payout) => (

@@ -32,7 +32,7 @@ import {
   spawnSeries,
   tierForClient,
 } from "./generate";
-import { quotePackage } from "./money";
+import { quotePackage, canNegotiatePoints } from "./money";
 import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from "./productions";
 import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentPlan, agentHandles, resolveTalk } from "./v7";
 import { sameCountry } from "./rivals";
@@ -817,7 +817,11 @@ function dressOffer(state: GameState, offer: Offer, project: Project, client: Cl
     offer.earningsHigh = priced.high;
     offer.pay = "flat";
     offer.feeWhy = priced.why;
+    const lawyer = state.agency.staff.find((row) => row.role === "lawyer")?.level ?? 0;
+    offer.walkAwayBackend = canNegotiatePoints("film", role) ? priced.points + (lawyer > 0 ? 2 : 1) : 0;
   } else {
+    offer.backend = 0;
+    offer.walkAwayBackend = 0;
     const season = project.seasons[project.seasons.length - 1];
     if (!season) return;
     const rng = sideRng(state, offerSalt(project.id, client.personId));
@@ -886,7 +890,7 @@ function pushRenewal(state: GameState, project: Project, client: Client, member:
     character: member.character,
     fee: quote.total,
     billing: member.billing,
-    backend: member.backend,
+    backend: 0,
     prestige: project.prestige,
     risk: project.risk,
     feeWhy: `Renewal for season ${season.number}. $${quote.episodeFee.toLocaleString("en-US")} an episode.`,
@@ -896,7 +900,7 @@ function pushRenewal(state: GameState, project: Project, client: Client, member:
     expires,
     status: "pending",
     walkAwayFee: Math.round(quote.total * 1.35),
-    walkAwayBackend: member.backend,
+    walkAwayBackend: 0,
     minBilling: member.billing,
     dateFlexible: false,
     perkAvailable: false,

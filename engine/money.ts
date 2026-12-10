@@ -56,6 +56,11 @@ export function upfrontFee(input: {
   return Math.max(5_000, roundMoney(fee / 1000) * 1000);
 }
 
+/** Points are a film perk for the people carrying the picture. Series never pay backend. */
+export function canNegotiatePoints(kind: "film" | "series", role: RoleType): boolean {
+  return kind === "film" && (role === "Lead" || role === "Co-lead");
+}
+
 export function quotePackage(input: {
   fame: FameTier;
   role: RoleType;

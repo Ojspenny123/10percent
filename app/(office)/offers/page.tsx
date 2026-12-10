@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/actions";
 import { Card, Empty, Explain, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
-import { formatDate, pendingConflictMessage } from "@/engine";
+import { canNegotiatePoints, formatDate, pendingConflictMessage } from "@/engine";
 import { backendLabel, billingLabel, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
 import { redirect } from "next/navigation";
@@ -27,6 +27,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   const selected = (params.offer ? active.state.offers.find((offer) => offer.id === params.offer) : undefined) ?? offers[0];
   const project = selected ? active.state.projects.find((item) => item.id === selected.projectId) : undefined;
   const client = selected ? active.state.clients.find((item) => item.personId === selected.personId) : undefined;
+  const canPoints = Boolean(selected && project && canNegotiatePoints(project.kind, selected.role));
   const conflict = selected && project && client ? pendingConflictMessage(active.state, client.personId, project, selected.blocks) : null;
   return (
     <main>
@@ -70,7 +71,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                 {selected.seasonNumber ? <div><dt className="text-muted">Season</dt><dd>{selected.seasonNumber}{selected.renewal ? " · renewal" : ""}</dd></div> : null}
                 {selected.deal ? <div className="col-span-2"><dt className="text-muted">Deal</dt><dd>{selected.deal.style} · {selected.deal.seasons} season{selected.deal.seasons === 1 ? "" : "s"} · {Math.round(selected.deal.annualBump * 100)}% a year</dd></div> : null}
                 <div><dt className="text-muted">Billing</dt><dd>{billingLabel(selected.billing)}</dd></div>
-                <div><dt className="text-muted">Backend</dt><dd>{backendLabel(selected.backendStyle, selected.backend)}</dd></div>
+                <div><dt className="text-muted">Backend</dt><dd>{backendLabel(selected.backendStyle, selected.backend)}{selected.backend > 0 && selected.backendStyle && selected.backendStyle !== "none" ? <span className="block text-xs text-muted">{BACKEND_HELP[selected.backendStyle]}</span> : null}</dd></div>
                 {selected.earningsLow != null ? <div className="col-span-2"><dt className="text-muted">Expected earnings</dt><dd>{money(selected.earningsLow)} upfront, up to {money(selected.earningsHigh ?? selected.earningsLow)} if the film hits. Commission is taken when each piece is paid, including backend months later.</dd></div> : null}
                 <div><dt className="text-muted">Prestige</dt><dd><Explain tip={selected.prestigeWhy}>{selected.prestige}</Explain></dd></div>
                 <div><dt className="text-muted">Risk</dt><dd><Explain tip={selected.riskWhy}>{selected.risk}</Explain></dd></div>
@@ -105,7 +106,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     <p className="text-sm font-black">Ask for more</p>
                     <p className="mb-2 text-xs text-muted">If the studio agrees, the deal is signed on the spot. Push too far and they walk.</p>
                     <div className="flex flex-wrap gap-2">
-                      {quickAsks(selected).map((ask) => (
+                      {quickAsks(selected, canPoints).map((ask) => (
                         <form key={ask.label} action={counterOfferAction}>
                           <input type="hidden" name="offerId" value={selected.id} />
                           <input type="hidden" name="fee" value={ask.fee} />
@@ -124,7 +125,9 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     {params.warn ? <input type="hidden" name="confirm" value="yes" /> : null}
                     <label>Fee<input name="fee" type="number" min={0} defaultValue={selected.fee} className="mt-1 w-full border border-line px-2 py-1" /></label>
                     <label>Billing (1 is top)<input name="billing" type="number" min={1} max={8} defaultValue={selected.billing} className="mt-1 w-full border border-line px-2 py-1" /></label>
-                    <label>Backend points<input name="backend" type="number" min={0} max={10} step="0.5" defaultValue={selected.backend} className="mt-1 w-full border border-line px-2 py-1" /></label>
+                    {canPoints ? (
+                      <label>Backend points<input name="backend" type="number" min={0} max={12} step="0.5" defaultValue={selected.backend} className="mt-1 w-full border border-line px-2 py-1" />{selected.backend <= 0 ? <span className="text-xs text-muted">Points won here are net points.</span> : null}</label>
+                    ) : null}
                     <label>Date shift (weeks){selected.dateFlexible ? "" : " · not flexible"}<input name="dateShift" type="number" min={-4} max={4} defaultValue={0} disabled={!selected.dateFlexible} className="mt-1 w-full border border-line px-2 py-1" /></label>
                     {selected.perkAvailable ? (
                       <label className="sm:col-span-2">Perk
@@ -150,12 +153,16 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
   );
 }
 
-function quickAsks(offer: { fee: number; billing: number; backend: number }) {
+const BACKEND_HELP = {
+  first_dollar: "A share of what the studio takes from cinemas, from the first ticket.",
+  box_office: "A share of cinema takings after the distributor's cut.",
+  net: "Only pays once the film is in profit.",
+} as const;
+
+function quickAsks(offer: { fee: number; billing: number; backend: number }, canPoints: boolean) {
   const same = { fee: offer.fee, billing: offer.billing, backend: offer.backend };
-  const asks = [
-    { ...same, label: `Fee +10% (${money(Math.round(offer.fee * 1.1))})`, fee: Math.round(offer.fee * 1.1) },
-    { ...same, label: "Backend +1 point", backend: Math.min(10, offer.backend + 1) },
-  ];
+  const asks = [{ ...same, label: `Fee +10% (${money(Math.round(offer.fee * 1.1))})`, fee: Math.round(offer.fee * 1.1) }];
+  if (canPoints) asks.push({ ...same, label: offer.backend > 0 ? "Backend +1 point" : "Add 1 net point", backend: offer.backend + 1 });
   if (offer.billing > 1) asks.push({ ...same, label: "Better billing", billing: offer.billing - 1 });
   return asks;
 }

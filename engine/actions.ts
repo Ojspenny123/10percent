@@ -1,3 +1,4 @@
+import { canNegotiatePoints } from "./money";
 import { reputationNeeded } from "./marquee";
 import { STAFF_INFO } from "./constants";
 import { castFromClient, nextId } from "./generate";
@@ -126,6 +127,7 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
     existing.billing = offer.billing;
     existing.backend = offer.backend;
     existing.backendStyle = offer.backendStyle;
+    existing.commissionRate = client.contract?.commission;
     existing.bonuses = offer.bonuses;
     existing.episodeFee = offer.episodeFee;
     existing.episodes = offer.episodes;
@@ -149,6 +151,7 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
     member.blocks = offer.blocks;
     member.seasonNumber = offer.seasonNumber ?? (project.kind === "series" ? project.seasons[project.seasons.length - 1]?.number : undefined);
     member.backendStyle = offer.backendStyle;
+    member.commissionRate = client.contract?.commission;
     member.bonuses = offer.bonuses;
     if (offer.deal && offer.episodeFee) {
       member.seriesDeal = {
@@ -303,7 +306,14 @@ export function counterOffer(
   const backend = counter.backend ?? offer.backend;
   const shift = counter.dateShiftWeeks ?? 0;
   const perk = counter.perk ?? null;
-  if (fee > offer.walkAwayFee || backend > offer.walkAwayBackend + 0.1 || billing < offer.minBilling) {
+  const offered = offer.backend;
+  const wantsMorePoints = backend > offered + 0.001;
+  if (wantsMorePoints && !canNegotiatePoints(project.kind, offer.role)) {
+    return { state: input, ok: false, message: "Backend points only come with a film lead or co-lead. Nothing was sent." };
+  }
+  // Asking for what is already on the table never breaks a deal, and one extra point is always in range.
+  const pointsTooFar = wantsMorePoints && backend > Math.max(offer.walkAwayBackend, offered + 1) + 0.1;
+  if (fee > offer.walkAwayFee || pointsTooFar || billing < offer.minBilling) {
     offer.status = "killed";
     closeInbox(state, offer.id);
     client.studioHeat ??= {};
@@ -323,10 +333,10 @@ export function counterOffer(
   }
   if (shift !== 0) {
     if (!offer.dateFlexible || Math.abs(shift) > 4) {
-      return { state, ok: false, message: "Those dates are not movable." };
+      return { state: input, ok: false, message: "Those dates are not movable." };
     }
     if (!tryShift(state, project, shift)) {
-      return { state, ok: false, message: "Those dates collide with someone already booked on the project." };
+      return { state: input, ok: false, message: "Those dates collide with someone already booked on the project." };
     }
     offer.dateShiftWeeks = shift;
   }
@@ -334,9 +344,11 @@ export function counterOffer(
   if (offer.pay === "episode" && offer.episodes) offer.episodeFee = Math.max(5_000, Math.round(fee / offer.episodes / 1000) * 1000);
   offer.billing = billing;
   offer.backend = Math.round(backend * 10) / 10;
+  // Points won on a deal that had none are net points: real money, once the film is in profit.
+  if (offer.backend > 0 && (offer.backendStyle === "none" || (!offer.backendStyle && offered === 0))) offer.backendStyle = "net";
   if (perk && offer.perkAvailable) offer.perk = perk;
   const conflict = scheduleConflict(state, client.personId, project.prepStart, shootEnd(project), project.id);
-  if (conflict) return { state, ok: false, message: conflict.message };
+  if (conflict) return { state: input, ok: false, message: conflict.message };
   const fit = actorFit(client, project, offer.fee, offer.billing, offer.role);
   const warning = fit.warning;
   if (warning && !confirm) return { state: input, ok: false, message: warning, warning };

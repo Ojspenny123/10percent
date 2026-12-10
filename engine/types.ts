@@ -177,6 +177,8 @@ export type Review = {
 };
 
 export type CastMember = {
+  /** The commission agreed when the job was signed. Backend uses it even if the client later leaves. */
+  commissionRate?: number;
   personId: number;
   name: string;
   profilePath: string | null;

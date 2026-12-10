@@ -246,7 +246,7 @@ describe("backend migration for existing saves", () => {
       { id: "old3", projectId: project.id, personId: 4, name: "Actor 4", kind: "backend", amount: 100_000, commissionRate: 10, due: addWeeks(state.date, 3), paid: false },
     ];
     migrateBackend(state);
-    expect(state.backendModel).toBe(2);
+    expect(state.backendModel).toBe(3);
     expect(state.payouts!.some((row) => row.id === "old3")).toBe(false);
     expect(state.payouts!.filter((row) => row.id === "old1" || row.id === "old2")).toHaveLength(2);
     const total = talentTotal(state, project.id);
