@@ -67,7 +67,8 @@ export function ProductionPlanner({ state, production, outsiders, find }: { stat
     const mine = onPicture.has(person.personId);
     const diaries = mine ? attached : [...attached, busy];
     const fits = clash ? (firstOpenStart(state, diaries, window.weeks, Math.max(now + SOONEST, start)) ?? firstOpenStart(state, diaries, window.weeks)) : null;
-    const market = marketFee(person.client, "Lead", production.tier, production.genre);
+    const rate = (role: "Lead" | "Co-lead" | "Supporting") => marketFee(person.client, role, production.tier, production.genre);
+    const market = rate("Lead");
     return (
       <li key={person.personId} className="border-b border-line py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
@@ -86,13 +87,13 @@ export function ProductionPlanner({ state, production, outsiders, find }: { stat
               <input type="hidden" name="personId" value={person.personId} />
               <label>Role
                 <select name="role" className="ml-1 border border-line px-2 py-1">
-                  <option>Lead</option>
-                  <option>Co-lead</option>
-                  <option>Supporting</option>
+                  {(production.cast.some((member) => member.role === "Lead") ? (["Co-lead", "Supporting"] as const) : (["Lead", "Co-lead", "Supporting"] as const)).map((role) => (
+                    <option key={role} value={role}>{role}, {money(rate(role))}</option>
+                  ))}
                 </select>
               </label>
-              <label>Fee
-                <input name="fee" type="number" min={5000} step={1000} defaultValue={market} className="ml-1 w-32 border border-line px-2 py-1" />
+              <label>Your offer
+                <input name="fee" type="number" min={5000} step={1000} placeholder="market rate" className="ml-1 w-36 border border-line px-2 py-1" />
               </label>
               <button className={buttonClass()}>Cast them</button>
             </form>
@@ -140,7 +141,7 @@ export function ProductionPlanner({ state, production, outsiders, find }: { stat
         )}
       </div>
 
-      <div className="bg-white p-4">
+      <div id="cast" className="scroll-mt-4 bg-white p-4">
         <h2 className="text-xl font-black tracking-tight">Who is free</h2>
         <ul className="mt-2 flex flex-wrap gap-3 text-xs">
           <li className="flex items-center gap-1.5"><span className="inline-block size-3 bg-brand" />Your shoot</li>

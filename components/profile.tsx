@@ -116,6 +116,13 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
             <tr>
               <th className={`${HEAD} ${STICKY}`}>Title</th>
               <th className={HEAD}>Role</th>
+              {tv ? (
+                <>
+                  <th className={HEAD}>Seasons</th>
+                  <th className={`${HEAD} text-right`}>Episodes</th>
+                  <th className={HEAD}>How it ended</th>
+                </>
+              ) : null}
               <th className={HEAD}>Genre</th>
               <th className={`${HEAD} text-right`}>Salary</th>
               <th className={`${HEAD} text-right`}>Backend</th>
@@ -135,6 +142,13 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
                   <span className="block whitespace-nowrap text-xs font-normal text-muted">{job.released}</span>
                 </th>
                 <td className={CELL}>{job.role}<span className="block text-muted">{job.character}</span></td>
+                {job.run ? (
+                  <>
+                    <td className={CELL}>{job.run.seasons}<span className="block text-muted">show has had {job.run.showSeasons}</span></td>
+                    <td className={`${CELL} text-right font-semibold`}>{job.run.episodes}<span className="block font-normal text-muted">{job.run.aired} aired</span></td>
+                    <td className={`${CELL} min-w-44 max-w-56 whitespace-normal ${job.run.over ? "" : "text-good"}`}>{job.run.why}</td>
+                  </>
+                ) : null}
                 <td className={CELL}>{job.genre}</td>
                 <td className={`${CELL} text-right font-semibold`}>{money(job.salary)}</td>
                 <td className={`${CELL} text-right`}>{job.points ? `${job.points} pts` : "—"}</td>

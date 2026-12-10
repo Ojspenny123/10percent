@@ -187,6 +187,8 @@ export type Review = {
 };
 
 export type CastMember = {
+  /** Loyalty gained or lost on the fee, so taking them off a picture undoes it. */
+  loyaltyDelta?: number;
   /** The commission agreed when the job was signed. Backend uses it even if the client later leaves. */
   commissionRate?: number;
   personId: number;
@@ -216,6 +218,8 @@ export type CastMember = {
   seasonNumber?: number;
   /** Seasons done on earlier deals, kept when a renewal replaces the terms. */
   prior?: { from: number; episodes: number; earnings: number };
+  /** Why they left a series. */
+  exit?: string;
   /** The last season they appeared in, once written out. */
   lastSeason?: number;
   bonuses?: BoxBonus[];
@@ -547,6 +551,9 @@ export type Production = {
   distributorFee: number;
   distribution: DistributionChoice;
   salePrice: number;
+  /** Put up by investors or a studio. */
+  funded?: number;
+  settlement?: { spent: number; back: number; loanRepaid: number; loanLeft: number; net: number };
   marketing: number;
   budget: number;
   events: ProductionEvent[];
@@ -760,6 +767,7 @@ export type GameState = {
   payouts?: TalentPayout[];
   /** 2 = weekly backend that follows the box office. Older saves are migrated once on load. */
   backendModel?: number;
+  productionModel?: number;
   /** Set when emergency financing cannot cover a long cash hole. */
   gameOver?: boolean;
   agents?: FirmAgent[];

@@ -1,6 +1,7 @@
 import { takings } from "@/engine/box-office";
 import { seriesHistory } from "@/engine/career";
 import { absWeek, formatDate, phaseAt } from "@/engine/schedule";
+import { seriesRun, type SeriesRun } from "@/engine/series-runs";
 import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
 import { backendBook } from "@/lib/backend-money";
 
@@ -27,6 +28,8 @@ export type JobRecord = {
   critics: number | null;
   audience: number | null;
   result: string | null;
+  /** Seasons, episodes and how it ended, for TV. */
+  run: SeriesRun | null;
 };
 
 function words(value: string): string {
@@ -77,6 +80,7 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
         budget: project.budget,
         gross: project.kind === "film" && project.totalGross ? takings(project, state.date).total : null,
         viewers: season ? Math.round(season.viewership.reduce((sum, value) => sum + value, 0) / season.viewership.length) : null,
+        run: project.kind === "series" ? seriesRun(state, project, member) : null,
         critics: project.criticScore ?? null,
         audience: project.audienceScore ?? null,
         result: project.kind === "film" ? filmResult(project, state) : season && season.renewal !== "pending" ? words(season.renewal) : null,

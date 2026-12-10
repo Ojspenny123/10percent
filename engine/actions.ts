@@ -300,6 +300,7 @@ function applyDecline(state: GameState, offer: Offer): void {
   const member = project.cast.find((row) => row.personId === offer.personId);
   if (member) {
     member.writtenOut = true;
+    member.exit = "Turned down the new deal";
     member.active = false;
     if (offer.seasonNumber) member.lastSeason = offer.seasonNumber - 1;
   }

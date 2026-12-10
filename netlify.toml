@@ -4,6 +4,8 @@ publish = ".next"
 
 [build.environment]
 NODE_VERSION = "22"
+# Keeps an open tab talking to the version it was loaded from while a new one goes live.
+NETLIFY_NEXT_SKEW_PROTECTION = "true"
 # The connection string is generated during the build and shipped only inside the server function.
 SECRETS_SCAN_SMART_DETECTION_ENABLED = "false"
 SECRETS_SCAN_OMIT_KEYS = "DATABASE_URL"

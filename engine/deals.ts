@@ -204,6 +204,7 @@ function retoolPilot(state: GameState, project: Project, rng: RngState): void {
     for (const member of [...project.cast]) {
       if (member.role !== "Lead" && member.role !== "Series Regular" && member.role !== "Co-lead") continue;
       member.writtenOut = true;
+      member.exit = "Recast when the pilot was retooled";
       member.active = false;
       if (member.isPlayerClient) {
         note(state, "offer", `${project.title} is being retooled`, `${member.name} was recast. The option is gone.`, `/actors/${member.personId}`);
@@ -238,6 +239,7 @@ function releaseOverlaps(state: GameState, personId: number, blocks: WorkBlock[]
     );
     if (!hit) continue;
     member.writtenOut = true;
+    member.exit = "Left because other work clashed";
     member.active = false;
     if (member.isPlayerClient) note(state, "system", `${member.name} dropped from ${other.title}`, body, `/projects/${other.id}`);
   }
