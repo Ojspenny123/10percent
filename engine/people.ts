@@ -52,7 +52,7 @@ export function isEligible(person: CatalogPerson, era: Era, startYear = ERA_STAR
   }
   const age = ageOn(person.birthday, { year: startYear, week: 26 });
   if (age == null) return false;
-  return age >= 16 && age <= 78;
+  return age >= 18 && age <= 78;
 }
 
 export function preferredGenres(mix: Record<string, number>): string[] {
@@ -89,13 +89,22 @@ const MAJOR_MARKETS = new Set([
   "Spain",
 ]);
 
+/** Listed stars open in a fixed tier. Everyone else is capped below A-list. */
+function openingStarPower(standing: CatalogPerson["standing"], base: number, tint: number): number {
+  if (standing === "icon") return clamp(95 + tint);
+  if (standing === "star") return clamp(81 + tint);
+  if (standing === "known") return clamp(64 + tint);
+  if (standing === "unlisted") return clamp(Math.min(62, base) + tint);
+  return clamp(base + tint);
+}
+
 export function seedStats(person: CatalogPerson): { stats: ActorStats; why: Record<keyof ActorStats, string> } {
   const genresUsed = Object.values(person.genreMix).filter((n) => n >= 2).length;
   const talentBase = (person.avgRating - 4.2) * 18 + Math.min(8, person.creditCount / 12);
   const talent = clamp(talentBase + jitter(person.id, 1));
   const pop = Math.max(0, person.popularity);
   const starBase = Math.log10(pop + 1) * 32 + Math.min(22, person.creditCount / 3);
-  const starPower = clamp(starBase + jitter(person.id, 2));
+  const starPower = openingStarPower(person.standing, starBase, jitter(person.id, 2));
   const marketBoost = MAJOR_MARKETS.has(person.nationality ?? "") ? 8 : 0;
   const marketability = clamp(starPower * 0.62 + marketBoost + Math.min(16, genresUsed * 3) + jitter(person.id, 3));
   const range = clamp(22 + genresUsed * 11 + jitter(person.id, 4));
@@ -105,7 +114,7 @@ export function seedStats(person: CatalogPerson): { stats: ActorStats; why: Reco
     stats: { talent, starPower, marketability, range, buzz, reputation },
     why: {
       talent: `Seeded from an average credit rating of ${person.avgRating.toFixed(1)} across ${person.creditCount} credits.`,
-      starPower: `Seeded from TMDB popularity ${pop.toFixed(1)} and ${person.creditCount} credits.`,
+      starPower: person.standing && person.standing !== "unlisted" ? "Set by their standing in the business when the game began." : `Seeded from popularity and ${person.creditCount} credits.`,
       marketability: `Seeded from popularity, credit breadth${marketBoost ? ", and a major production market" : ""}.`,
       range: `Seeded from ${genresUsed} genres they have worked in more than once.`,
       buzz: "Opening buzz, from how visible they are right now. It decays every week.",

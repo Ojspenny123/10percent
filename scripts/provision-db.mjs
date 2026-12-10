@@ -176,10 +176,27 @@ async function main() {
   const count = await personCount(url);
   if (count > 0) {
     console.log(`Catalog already has ${count} people.`);
+  } else {
+    console.log("Catalog is empty. Restoring actors, directors, and genres.");
+    await restoreCatalog(url);
+  }
+  topUpStars(url);
+}
+
+/** Adds well-known actors the catalog lacks. Optional: a failure never stops the build. */
+function topUpStars(url) {
+  if (!process.env.TMDB_READ_TOKEN) {
+    console.log("TMDB_READ_TOKEN is not set, so the star top-up is skipped.");
     return;
   }
-  console.log("Catalog is empty. Restoring actors, directors, and genres.");
-  await restoreCatalog(url);
+  const result = spawnSync("npx", ["tsx", "scripts/top-up.ts"], {
+    cwd: root,
+    env: { ...process.env, DATABASE_URL: url },
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  if (result.stdout) process.stdout.write(redact(result.stdout));
+  if (result.status !== 0) console.log("Star top-up did not finish. The next build tries again.");
 }
 
 main().catch((error) => {

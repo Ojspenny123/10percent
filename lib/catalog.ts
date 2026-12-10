@@ -1,4 +1,5 @@
 import type { Catalog, CatalogPerson, RealCredit } from "@/engine/types";
+import { cleanNationality, gamePopularity, standingFor } from "@/engine/marquee";
 import { prisma } from "@/lib/prisma";
 
 function credits(value: unknown): RealCredit[] {
@@ -47,7 +48,10 @@ export function toCatalogPerson(row: {
   movieCredits?: unknown;
   tvCredits?: unknown;
 }): CatalogPerson {
+  const acting = row.department !== "Directing";
+  const standing = acting ? standingFor(row.name) : undefined;
   return {
+    standing,
     id: row.tmdbId,
     name: row.name,
     department: row.department === "Directing" ? "Directing" : "Acting",
@@ -55,8 +59,8 @@ export function toCatalogPerson(row: {
     birthday: row.birthday,
     deathday: row.deathday,
     gender: row.gender,
-    popularity: row.popularity,
-    nationality: row.nationality,
+    popularity: standing ? gamePopularity(standing, row.popularity) : row.popularity,
+    nationality: cleanNationality(row.nationality),
     placeOfBirth: row.placeOfBirth,
     creditCount: row.creditCount,
     avgRating: row.avgRating,
