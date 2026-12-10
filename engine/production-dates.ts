@@ -1,4 +1,5 @@
 /** Who is free when for your own pictures, and moving the dates to fit them. */
+import { plannedRelease, releaseBoost } from "./studio";
 import { book } from "./actions";
 import { addWeeks, absWeek, formatDate, fromAbs, personBlocks } from "./schedule";
 import type { ActionResult, GameState, Production } from "./types";
@@ -111,7 +112,9 @@ export function setShootDates(input: GameState, productionId: string, start: num
     if (fee) book(state, -fee, `Reschedule · ${project.title}`, "production");
     project.shootStart = shootStart;
     project.prepStart = addWeeks(shootStart, -PREP);
-    project.release = addWeeks(project.release, shift);
+    // A chosen season stays chosen. Otherwise the opening moves with the shoot.
+    project.release = (production.slot ?? "asap") === "asap" ? addWeeks(project.release, shift) : plannedRelease({ ...production, shootWeeks: length }, shootStart);
+    if (project.releaseBoost != null) project.releaseBoost = releaseBoost(state, production, project.release);
   }
   production.shootStart = shootStart;
   production.shootWeeks = length;

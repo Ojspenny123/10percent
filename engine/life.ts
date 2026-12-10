@@ -1,4 +1,5 @@
 /** Scouts, casting calls, package deals, relationships and career plans. */
+import { assignDirector, directorRate, directorRatings } from "./directing";
 import { takings } from "./box-office";
 import { book } from "./actions";
 import { spawnFilm } from "./generate";
@@ -157,7 +158,8 @@ export function settlePackage(state: GameState, project: Project): void {
   if (!deal || deal.paid) return;
   deal.paid = true;
   book(state, deal.fee, `Packaging fee · ${project.directorName} · ${project.title}`, "film");
-  state.holds.push({ id: `hold_${++state.seq}`, personId: deal.directorId, start: { ...project.prepStart }, end: shootEnd(project), reason: `Directing ${project.title}`, kind: "personal" });
+  const director = state.clients.find((row) => row.personId === deal.directorId && row.agency === "player");
+  if (director) assignDirector(state, project, director, directorRate(project.budgetTier, directorRatings(director).acclaim));
 }
 
 // ---- Relationships ----

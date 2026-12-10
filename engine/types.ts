@@ -8,7 +8,9 @@ export type SeriesDealStyle = "single" | "guaranteed" | "option";
 export type PilotStatus = "shooting" | "awaiting" | "picked_up" | "passed" | "retooled";
 export type LedgerBucket = "film" | "series" | "pilot" | "bonus" | "backend" | "production" | "overhead" | "other";
 export type BackendStyle = "none" | "box_office" | "first_dollar" | "net";
-export type FinancePlan = "cash" | "loan" | "investors" | "studio";
+export type FinancePlan = "cash" | "loan" | "investors" | "studio" | "partner";
+export type MarketingPush = "lean" | "standard" | "event";
+export type ReleaseSlot = "asap" | "summer" | "halloween" | "holidays";
 export type DistributionChoice = "undecided" | "sale" | "theatrical";
 export type ProductionStage = "development" | "packaging" | "financed" | "released" | "abandoned";
 export type CareerStage = "Newcomer" | "Rising" | "Peak" | "Established" | "Declining" | "Comeback";
@@ -295,6 +297,12 @@ export type Project = {
   franchiseId?: string;
   /** First film of a franchise: a hit locks the lead in for sequels. */
   franchiseStarter?: boolean;
+  /** One of your clients is directing it. */
+  clientDirector?: { personId: number; fee: number; paid: boolean };
+  /** Own films: what the release window and the series name do to the opening. */
+  releaseBoost?: number;
+  /** Own films: the usual marketing spend, past which each extra dollar does less. */
+  marketingNorm?: number;
   /** Your director was sold in alongside your actor. */
   packaged?: { directorId: number; fee: number; paid: boolean };
   packageTried?: boolean;
@@ -562,6 +570,14 @@ export type Production = {
   waterfall?: { lines: WaterfallLine[]; agencyProfit: number };
   sleeper: boolean;
   librarySold: boolean;
+  push?: MarketingPush;
+  slot?: ReleaseSlot;
+  rewrites?: number;
+  /** The first film of the series this one follows. */
+  franchiseId?: string;
+  sequelNumber?: number;
+  /** Merchandise and licensing earned on top of the film. */
+  merch?: number;
 };
 
 export type Loan = {

@@ -71,6 +71,14 @@ function clientOf(state: GameState, personId: number): Client | undefined {
 
 function payFilmOrPilotLump(state: GameState, project: Project): void {
   if (cmpDate(project.shootStart, state.date) !== 0) return;
+  const directing = project.clientDirector;
+  const director = directing && !directing.paid ? clientOf(state, directing.personId) : undefined;
+  if (directing && director?.contract) {
+    const cut = Math.round(directing.fee * (director.contract.commission / 100));
+    book(state, cut, `Directing commission · ${director.name} · ${project.title}`, "film");
+    directing.paid = true;
+    state.lastTurn.push(`${director.name} started directing ${project.title}. Commission $${cut.toLocaleString("en-US")}.`);
+  }
   const pilot = project.origin === "pilot" || project.pilot?.status === "awaiting" || project.pilot?.status === "shooting";
   for (const member of project.cast) {
     if (!member.active || member.writtenOut || !member.isPlayerClient) continue;
@@ -340,6 +348,8 @@ export function payReleaseExtras(state: GameState, project: Project): void {
 }
 
 export function considerFranchise(state: GameState, project: Project): void {
+  // Your own series is yours to continue. No studio gets to lock anyone to it.
+  if (state.productions?.some((row) => row.projectId === project.id)) return;
   if (project.kind !== "film" || (project.budgetTier !== "tentpole" && !project.franchiseStarter)) return;
   if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") {
     const member = project.franchiseStarter ? project.cast.find((row) => row.isPlayerClient && row.active) : undefined;

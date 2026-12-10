@@ -1,9 +1,18 @@
 import { BUDGETS } from "./constants";
 import { packageCost, weeklyOverhead } from "./money";
-import type { FinancePlan, GameState, Production, WaterfallLine } from "./types";
+import type { BudgetTier, FinancePlan, GameState, MarketingPush, Production, WaterfallLine } from "./types";
 
 /** Bump when the way an own picture pays back changes, so saves are corrected once. */
 export const PRODUCTION_MODEL = 2;
+
+/** How much more an own film makes after cinemas than the studios' pictures are credited with. */
+export const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 1.7, indie: 2.1, mid: 2.7, studio: 2.7, tentpole: 3.2 };
+
+export const PUSH_SPEND: Record<MarketingPush, number> = { lean: 0.6, standard: 1, event: 1.6 };
+
+/** Studio partnership: the studio pays for everything, you get a fee now and a cut of the profit. */
+export const PARTNER_FEE = 0.05;
+export const PARTNER_CUT = 0.3;
 
 export type FinanceQuote = {
   plan: FinancePlan;
@@ -20,6 +29,8 @@ export type FinanceQuote = {
   /** Cash needed to take this plan, so rent survives the shoot. */
   needed: number;
   affordable: boolean;
+  /** Paid to you when the film is greenlit. */
+  producerFee: number;
 };
 
 export function filmCosts(state: GameState, production: Production): { negative: number; marketing: number; saved: number } {
@@ -27,7 +38,7 @@ export function filmCosts(state: GameState, production: Production): { negative:
   const cost = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: 0 });
   const full = cost.total;
   const negative = Math.round(full * (state.agency.upgrades?.includes("edit_bay") ? 0.92 : 1));
-  return { negative, marketing: Math.round(full * BUDGETS[production.tier].marketing), saved: full - negative };
+  return { negative, marketing: Math.round(full * BUDGETS[production.tier].marketing * PUSH_SPEND[production.push ?? "standard"]), saved: full - negative };
 }
 
 export function financeQuote(state: GameState, production: Production, plan: FinancePlan): FinanceQuote {
@@ -35,9 +46,14 @@ export function financeQuote(state: GameState, production: Production, plan: Fin
   const loan = plan === "loan" ? negative - Math.round(negative * 0.35) : 0;
   const funded = plan === "investors" ? negative - Math.round(negative * 0.4) : plan === "studio" ? Math.round(negative * 0.7) : 0;
   const investorShare = plan === "investors" ? 0.5 : plan === "studio" ? 0.4 : 0;
+  const rent = weeklyOverhead(state) * Math.max(8, production.shootWeeks);
+  if (plan === "partner") {
+    const producerFee = Math.round(negative * PARTNER_FEE);
+    return { plan, negative, marketing, upfront: 0, funded: negative, loan: 0, investorShare: 1 - PARTNER_CUT, needed: rent, affordable: production.tier !== "micro-indie" && production.tier !== "indie" && state.agency.cash >= 0, producerFee };
+  }
   const upfront = negative - loan - funded + marketing;
-  const needed = upfront + weeklyOverhead(state) * Math.max(8, production.shootWeeks);
-  return { plan, negative, marketing, upfront, funded, loan, investorShare, needed, affordable: state.agency.cash >= needed };
+  const needed = upfront + rent;
+  return { plan, negative, marketing, upfront, funded, loan, investorShare, needed, affordable: state.agency.cash >= needed, producerFee: 0 };
 }
 
 export type Settlement = {

@@ -44,7 +44,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
   const work = workStatus(state, personId);
   const jobs = jobRecords(state, personId);
   const directed = directedFilms(state, personId);
-  const projects = state.projects.filter((project) => project.cast.some((member) => member.personId === personId && !member.writtenOut) || project.openRole?.forPersonId === personId);
+  const projects = state.projects.filter((project) => project.clientDirector?.personId === personId || project.cast.some((member) => member.personId === personId && !member.writtenOut) || project.openRole?.forPersonId === personId);
   const age = ageOn(card.birthday, state.date);
   const wins = card.awards.filter((award) => award.result === "won").length;
   const line = [
@@ -282,7 +282,7 @@ function Schedule({ state, projects, personId }: { state: NonNullable<Awaited<Re
             <Link href={`/projects/${project.id}`} className="font-medium hover:text-accent">{project.title}</Link>
             <StatusBadge status={phase.status === "AVAILABLE" ? "AVAILABLE" : phase.status} />
           </div>
-          <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {project.cast.some((member) => member.personId === personId) ? phase.label : <Link href="/offers" className="font-semibold underline">Offer waiting for your answer</Link>}</p>
+          <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {project.clientDirector?.personId === personId ? `Directing. ${phase.label}` : project.cast.some((member) => member.personId === personId) ? phase.label : <Link href="/offers" className="font-semibold underline">Offer waiting for your answer</Link>}</p>
           <p className="text-sm">Prep {formatDate(project.prepStart)} · Shoot {formatDate(project.shootStart)} · {project.kind === "film" ? "Release" : "Premiere"} {formatDate(project.release)}</p>
           {project.cast.filter((member) => member.personId === personId).slice(0, 1).map((member) => <p key={member.personId} className="text-xs text-muted">{member.role} as {member.character}</p>)}
           {(project.cast.find((member) => member.personId === personId)?.blocks ?? []).map((block, index) => (

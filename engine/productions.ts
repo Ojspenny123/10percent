@@ -1,7 +1,9 @@
+import { canDirect, directorRate, directorRatings } from "./directing";
 import { livingCatalog } from "./careers";
 import { absWeek } from "./schedule";
 import { LATEST, actorBusy, clashAt, directorBusy, productionWindow } from "./production-dates";
-import { PRODUCTION_MODEL, filmCosts, financeQuote, settleFilm, settlementLines, type Settlement } from "./film-money";
+import { OWN_FILM_AFTERMARKET, PARTNER_CUT, PUSH_SPEND, PARTNER_FEE, PRODUCTION_MODEL, filmCosts, financeQuote, settleFilm, settlementLines, type Settlement } from "./film-money";
+import { merchandise, plannedRelease, releaseBoost, tierLock } from "./studio";
 import { logRoom } from "./rooms";
 import { book } from "./actions";
 import { sideRng } from "./career";
@@ -85,11 +87,6 @@ export function tierLabel(tier: BudgetTier): string {
   return tier[0]!.toUpperCase() + tier.slice(1);
 }
 
-function directorRate(tier: BudgetTier, acclaim: number): number {
-  const base = { "micro-indie": 20_000, indie: 120_000, mid: 750_000, studio: 2_000_000, tentpole: 5_000_000 }[tier];
-  return Math.max(5_000, Math.round((base * (0.7 + acclaim / 140)) / 1000) * 1000);
-}
-
 function findProduction(state: GameState, id: string): Production | undefined {
   return state.productions?.find((row) => row.id === id);
 }
@@ -100,19 +97,15 @@ export function developProduction(input: GameState, genre: string, tier: BudgetT
   if (state.gameOver) return fail(state, "The agency is closed.");
   if (!TIERS.includes(tier)) return fail(state, "Pick a budget tier.");
   const open = state.productions!.filter((row) => row.stage === "development" || row.stage === "packaging");
-  if (open.length >= 2) return fail(state, "Two pictures are already in development. Finish or abandon one.");
+  if (open.length >= 3) return fail(state, "Three pictures are already in development. Finish or abandon one.");
   const cost = 8_000;
   const cushion = weeklyOverhead(state) * 8;
   if (state.agency.cash < cost + cushion && tier !== "micro-indie") {
     return fail(state, "Development needs $8K plus eight weeks of rent and salaries still in the account.");
   }
   if (state.agency.cash < cost) return fail(state, "Development costs $8,000. Cash does not cover it.");
-  if ((tier === "studio" || tier === "tentpole") && state.agency.cash < 2_000_000) {
-    return fail(state, `${tierLabel(tier)} pictures need at least $2M in cash before development. Build reserves, or stay at micro and low.`);
-  }
-  if (tier === "mid" && state.agency.cash < 750_000) {
-    return fail(state, "Mid-budget development waits until cash is at least $750K.");
-  }
+  const locked = tierLock(state, tier);
+  if (locked) return fail(state, locked);
   book(state, -cost, `Development · ${genre}`, "production");
   const rng = sideRng(state, 410 + state.productions!.length + saltOf(genre));
   const used = new Set(state.usedTitles);
@@ -190,13 +183,15 @@ export function attachDirector(input: GameState, catalog: Catalog, productionId:
   const state = clone(input);
   const production = findProduction(state, productionId);
   if (!production || production.stage !== "packaging") return fail(state, "Attach a director while the picture is being packaged.");
-  const director = catalog.directors.find((row) => row.id === directorId);
+  const own = state.clients.find((row) => row.personId === directorId && row.agency === "player" && row.contract && canDirect(row));
+  const listed = catalog.directors.find((row) => row.id === directorId);
+  const director = own ? { id: own.personId, name: own.name } : listed;
   if (!director) return fail(state, "That director is not in the cache.");
   const dates = productionWindow(state, production);
   const booked = clashAt(directorBusy(state, directorId, production), absWeek(dates.shootStart), dates.weeks);
   if (booked) return fail(state, `${director.name} is on ${booked} for those dates. Move the shoot or pick someone else.`);
-  const acclaim = clamp(director.avgRating * 10, 1, 99);
-  const pull = clamp(20 + director.popularity, 1, 99);
+  const ratings = own ? directorRatings(own) : { acclaim: clamp(listed!.avgRating * 10, 1, 99), pull: clamp(20 + listed!.popularity, 1, 99) };
+  const { acclaim, pull } = ratings;
   production.directorId = director.id;
   production.directorName = director.name;
   production.directorAcclaim = acclaim;
@@ -269,10 +264,12 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   const quote = financeQuote(state, production, plan);
   const { negative, marketing, investorShare, loan: loanPrincipal, upfront: playerCash } = quote;
   if (plan === "studio") production.distributorFee = Math.max(production.distributorFee, 0.25);
+  if (plan === "partner" && (production.tier === "micro-indie" || production.tier === "indie")) return fail(state, "Studios only partner on mid-budget films and bigger.");
   if (!quote.affordable) {
     return fail(state, `This plan needs $${quote.needed.toLocaleString("en-US")} in cash so rent and salaries survive the shoot. You have $${state.agency.cash.toLocaleString("en-US")}.`);
   }
-  book(state, -playerCash, `Production spend · ${concept.title}`, "production");
+  if (playerCash > 0) book(state, -playerCash, `Production spend · ${concept.title}`, "production");
+  if (quote.producerFee > 0) book(state, quote.producerFee, `Producer fee · ${concept.title}`, "production");
   if (costs.saved > 0) logRoom(state, "edit_bay", costs.saved);
   if (plan === "loan") {
     state.loans!.push({
@@ -286,7 +283,7 @@ export function financeProduction(input: GameState, productionId: string, plan: 
     });
   }
   const window = productionWindow(state, production);
-  const release = addWeeks(window.shootStart, production.shootWeeks + (production.tier === "tentpole" || production.tier === "studio" ? 20 : 12));
+  const release = plannedRelease(production, window.shootStart);
   const project = blankProject(state, {
     kind: "film",
     title: concept.title,
@@ -312,8 +309,14 @@ export function financeProduction(input: GameState, productionId: string, plan: 
     risk: clamp(70 - concept.scriptQuality * 0.4, 1, 99),
     cast: production.cast.map((member) => ({ ...member })),
     playerInvolved: true,
+    franchiseId: production.franchiseId,
+    sequelNumber: production.sequelNumber ?? 1,
   });
+  project.marketingNorm = Math.round(marketing / (marketing && production.push === "event" ? 1.6 : production.push === "lean" ? 0.6 : 1));
+  project.releaseBoost = releaseBoost(state, production, release);
   state.projects.push(project);
+  const ownDirector = state.clients.find((row) => row.personId === production.directorId && row.agency === "player" && row.contract);
+  if (ownDirector) project.clientDirector = { personId: ownDirector.personId, fee: production.directorFee, paid: false };
   state.genreTallies[production.genre] = (state.genreTallies[production.genre] ?? 0) + 1;
   production.projectId = project.id;
   production.stage = "financed";
@@ -332,6 +335,7 @@ export function setMarketing(input: GameState, productionId: string, amount: num
   const production = findProduction(state, productionId);
   const project = production?.projectId ? state.projects.find((row) => row.id === production.projectId) : undefined;
   if (!production || !project || production.stage !== "financed") return fail(state, "Marketing is set on a financed picture that has not opened.");
+  if (production.plan === "partner") return fail(state, "The studio is paying for the marketing, so it sets the spend.");
   if (project.ended) return fail(state, "The film has already opened.");
   const next = Math.max(0, Math.round(amount / 1000) * 1000);
   const delta = next - project.marketing;
@@ -350,6 +354,7 @@ export function chooseDistribution(input: GameState, productionId: string, mode:
   const project = production?.projectId ? state.projects.find((row) => row.id === production.projectId) : undefined;
   if (!production || !project || production.stage !== "financed") return fail(state, "Distribution is chosen after the picture is financed.");
   if (project.ended) return fail(state, "Too late. The film already opened.");
+  if (mode === "sale" && production.plan === "partner") return fail(state, "The studio paid for this one, so it is not yours to sell.");
   production.distribution = mode;
   if (mode === "sale") {
     return ok(state, `${project.title} will be sold for about $${production.salePrice.toLocaleString("en-US")}. Upside is capped.`, `/productions/${production.id}`);
@@ -543,6 +548,14 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
     production.settlement = settlement;
     production.sleeper = Boolean(project.sleeper);
     production.stage = "released";
+    const merch = production.distribution === "sale" ? 0 : Math.round(merchandise(project) * (production.plan === "partner" ? PARTNER_CUT : 1));
+    if (merch > 0) {
+      production.merch = merch;
+      production.waterfall.lines.push({ label: "Merchandise and licensing", amount: merch, note: "Toys, games and tie-ins, paid over the next year on top of the film." });
+      splitAmount(merch, 3).forEach((amount, index) => {
+        if (amount > 0) pushProfit(state, project.id, amount, addWeeks(state.date, [8, 26, 52][index]!));
+      });
+    }
   }
   for (const row of waterfall.talent) {
     if (!row.isPlayerClient) continue;
@@ -587,6 +600,11 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
 function settlementFor(state: GameState, project: Project, production: Production, surplus: number, budget: number): Settlement {
   const loans = state.loans!.filter((loan) => loan.productionId === production.id);
   const sold = production.distribution === "sale";
+  // The studio carries any loss. The fee was paid when the film was greenlit.
+  if (production.plan === "partner") {
+    const back = Math.max(0, Math.round(surplus));
+    return { spent: 0, back, loanRepaid: 0, loanLeft: 0, net: back + Math.round(budget * PARTNER_FEE) };
+  }
   // Pictures financed before this was recorded: work it out from the plan.
   const funded = production.funded ?? Math.round(budget * (production.plan === "investors" ? 0.6 : production.plan === "studio" ? 0.7 : 0));
   return settleFilm({
@@ -649,9 +667,6 @@ export function migrateProductions(state: GameState): void {
     note(state, `$${owedTotal.toLocaleString("en-US")} owed to you on your own films`, `The payout on ${films === 1 ? "your film" : `${films} of your films`} took the budget and marketing off twice. It has been worked out again and the money lands next week.`, "/finance");
   }
 }
-
-/** How much more an own film makes after cinemas than the studios' pictures are credited with. */
-const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 1.7, indie: 2.1, mid: 2.7, studio: 2.7, tentpole: 3.2 };
 
 /** Backend, as a number: bump when the way backend is paid changes and old saves need re-running. */
 export const BACKEND_MODEL = 3;
@@ -923,8 +938,8 @@ function tickProduction(state: GameState, production: Production): void {
         const extra = Math.max(5_000, Math.round(project.budget * 0.06));
         project.budget += extra;
         production.budget += extra;
-        book(state, -extra, `Overrun · ${project.title}`, "production");
-        production.events.push({ date: { ...state.date }, title: "Overrun", body: `The shoot spent an extra $${extra.toLocaleString("en-US")}.` });
+        if (production.plan !== "partner") book(state, -extra, `Overrun · ${project.title}`, "production");
+        production.events.push({ date: { ...state.date }, title: "Overrun", body: `The shoot spent an extra $${extra.toLocaleString("en-US")}${production.plan === "partner" ? ", which the studio covers" : ""}.` });
       } else if (kind === 2 && project.cast[0]) {
         const client = state.clients.find((row) => row.personId === project.cast[0]!.personId && row.agency === "player");
         if (client) client.loyalty = clamp(client.loyalty - 4, 1, 99);
@@ -1009,6 +1024,6 @@ export function previewCost(production: Production) {
   const cast = production.cast.reduce((sum, member) => sum + member.fee, 0);
   const estimate = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: 0 });
   const locked = production.stage === "financed" || production.stage === "released";
-  const marketing = locked ? production.marketing : Math.round(estimate.total * BUDGETS[production.tier].marketing);
+  const marketing = locked ? production.marketing : Math.round(estimate.total * BUDGETS[production.tier].marketing * PUSH_SPEND[production.push ?? "standard"]);
   return packageCost({ tier: production.tier, cast, director: production.directorFee, marketing });
 }

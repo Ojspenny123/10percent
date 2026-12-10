@@ -37,8 +37,17 @@ export function competingFilms(state: GameState, project: Project): Project[] {
   );
 }
 
-export function scoreFilm(state: GameState, project: Project): void {
-  const rng = state.rng;
+/** Spending past the usual level still helps, but less and less. */
+function marketingReach(project: Project): number {
+  const norm = project.marketingNorm;
+  if (!norm || project.marketing <= norm) return project.marketing;
+  return norm * (1 + 0.6 * (1 - Math.exp(-(project.marketing - norm) / norm)));
+}
+
+type Luck = { opening: number; critic: number; audience: number; overseas: number };
+
+/** The takings a film would do with a given run of luck. Release day and the forecast both use it. */
+export function filmNumbers(state: GameState, project: Project, luck: Luck) {
   const lead = project.cast.filter((c) => c.active && !c.writtenOut).sort((a, b) => a.billing - b.billing).slice(0, 2);
   const star = lead.length ? lead.reduce((sum, c) => sum + c.starPower, 0) / lead.length : 35;
   const buzz = lead.length ? lead.reduce((sum, c) => sum + c.buzz, 0) / lead.length : 30;
@@ -48,18 +57,19 @@ export function scoreFilm(state: GameState, project: Project): void {
   const trend = state.genreTrends[genre] ?? 1;
   const rivals = competingFilms(state, project);
   const competition = 1 / (1 + 0.16 * rivals.length);
-  const variance = float(rng, 0.82, 1.2);
   const starFactor = 0.5 + star / 90;
   const buzzFactor = 0.72 + buzz / 160;
   const directorFactor = 0.78 + project.directorPull / 180;
-  const base = project.budget * 0.2 + project.marketing * 0.38;
-  const opening = Math.max(50_000, base * starFactor * buzzFactor * trend * directorFactor * competition * variance);
+  // Your own films live or die on the script and the name on the poster.
+  const appeal = project.marketingNorm ? Math.max(0.65, Math.min(1.3, 1 + (project.scriptQuality * 0.6 + star * 0.4 - 68) / 90)) : 1;
+  const base = (project.budget * 0.2 + marketingReach(project) * 0.38) * appeal;
+  const opening = Math.max(50_000, base * starFactor * buzzFactor * trend * directorFactor * competition * luck.opening * (project.releaseBoost ?? 1));
   const critic = clamp(
-    project.scriptQuality * 0.46 + project.directorAcclaim * 0.3 + talent * 0.22 + genreFit(lead[0]?.genres ?? [], project.genres, 50) * 0.08 + float(rng, -7, 7),
+    project.scriptQuality * 0.46 + project.directorAcclaim * 0.3 + talent * 0.22 + genreFit(lead[0]?.genres ?? [], project.genres, 50) * 0.08 + luck.critic,
     8,
     98,
   );
-  const audience = clamp(critic * 0.55 + star * 0.18 + (PRESTIGE_FUN(genre) ) + float(rng, -8, 8), 8, 98);
+  const audience = clamp(critic * 0.55 + star * 0.18 + PRESTIGE_FUN(genre) + luck.audience, 8, 98);
   const legs = clampFloat(0.4 + critic / 280 + (audience - 50) / 220, 0.32, 0.72);
   const weekly: number[] = [];
   let weekGross = opening;
@@ -69,8 +79,17 @@ export function scoreFilm(state: GameState, project: Project): void {
   }
   const domestic = weekly.reduce((sum, n) => sum + n, 0);
   const intlFactor = (genre === "Action" || genre === "Superhero" || genre === "Animation" || genre === "Fantasy" ? 1.15 : 0.72) + market / 140;
-  const international = domestic * intlFactor * float(rng, 0.85, 1.15);
+  const international = domestic * intlFactor * luck.overseas;
   const total = domestic + international;
+  return { star, buzz, talent, genre, trend, rivals, opening, critic, audience, weekly, domestic, international, total };
+}
+
+export function scoreFilm(state: GameState, project: Project): void {
+  const rng = state.rng;
+  // A big film of your own is a bigger gamble.
+  const gamble = Boolean(project.marketingNorm) && (project.budgetTier === "studio" || project.budgetTier === "tentpole");
+  const luck = { opening: float(rng, gamble ? 0.62 : 0.82, gamble ? 1.28 : 1.2), critic: float(rng, -7, 7), audience: float(rng, -8, 8), overseas: float(rng, 0.85, 1.15) };
+  const { star, buzz, talent, genre, trend, rivals, opening, critic, audience, weekly, domestic, international, total } = filmNumbers(state, project, luck);
   const profit = profitLabelFor(total, project.budget, project.marketing);
   project.openingWeekend = Math.round(opening);
   project.weeklyGross = weekly;

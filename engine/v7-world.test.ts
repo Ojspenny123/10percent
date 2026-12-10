@@ -1,3 +1,4 @@
+import { settleDirector } from "./directing";
 import { describe, expect, it } from "vitest";
 import { applyEventChoice, signClient } from "./actions";
 import { migrateCareer } from "./career";
@@ -213,10 +214,12 @@ describe("v7 office, decisions, staff, bonuses", () => {
         { id: "direct_talk", label: "Talk", hint: "" },
       ],
     });
-    const backed = applyEventChoice(state, "evt_direct", "direct_back");
+    const backed = applyEventChoice(state, "evt_direct", "direct_back", catalog);
     expect(backed.ok).toBe(true);
     expect(backed.state.clients.find((row) => row.personId === 12)?.primaryFocus).toBe("Both");
-    expect(scheduleConflict(backed.state, 12, backed.state.date, addWeeks(backed.state.date, 2))).toBeTruthy();
+    const film = backed.state.projects.find((project) => project.clientDirector?.personId === 12)!;
+    expect(scheduleConflict(backed.state, 12, film.shootStart, addWeeks(film.shootStart, 1))).toBeTruthy();
+    backed.state.date = { ...film.shootStart };
     expect(talkBlock(backed.state, 12)).toBeTruthy();
   });
 });
@@ -364,7 +367,10 @@ describe("v7 publicity, executives, and unread mail", () => {
       expires: addWeeks(state.date, 2),
       choices: [{ id: "direct_back", label: "Back", hint: "" }],
     });
-    const backed = applyEventChoice(state, "evt_old_direct", "direct_back");
+    const backed = applyEventChoice(state, "evt_old_direct", "direct_back", catalog);
+    const film = backed.state.projects.find((project) => project.clientDirector?.personId === 16)!;
+    film.criticScore = 80;
+    settleDirector(backed.state, film);
     expect(backed.state.clients.find((row) => row.personId === 16)?.primaryFocus).toBe("Director");
     state.talkBookings = [{ id: "tb", personId: 4, showId: "kimmel", date: { ...state.date }, result: "fine" }];
     expect(talkBlock(state, 4)).toBe("Already on a show this week.");

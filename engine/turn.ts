@@ -1,3 +1,4 @@
+import { offerDirectingJobs, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
 import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
@@ -165,6 +166,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
       }
     }
   }
+  upgradeOldDebuts(state, catalog);
   payOverhead(state);
   advanceMoney(state);
   payShootCommissions(state);
@@ -177,6 +179,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   runCeremonies(state);
   generateWorld(state, catalog);
   generateOffers(state, catalog);
+  offerDirectingJobs(state, catalog);
   generateInbound(state, catalog);
   generateBrands(state);
   offerRegional(state, catalog);
@@ -340,6 +343,7 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
     scheduleTalentPay(state, project);
     considerFranchise(state, project);
     applyReleaseVerdict(state, project);
+    settleDirector(state, project);
     const opening = project.openingWeekend ?? 0;
     state.news.unshift({
       id: `news_${++state.seq}`,
@@ -355,6 +359,7 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
 function maybeSequel(state: GameState, catalog: Catalog, project: Project): void {
   // A franchise already books its own sequels.
   if (project.sequelNumber >= 3 || project.franchiseStarter) return;
+  if (state.productions?.some((row) => row.projectId === project.id)) return;
   if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") return;
   if (!project.playerInvolved || !chance(state.rng, 0.55)) return;
   const member = project.cast.find((c) => c.isPlayerClient && c.active && !c.writtenOut && (c.role === "Lead" || c.role === "Co-lead"));
@@ -760,6 +765,8 @@ function generateOffers(state: GameState, catalog: Catalog): void {
     if (client.agency !== "player" || !client.contract) continue;
     const pending = state.offers.filter((o) => o.personId === client.personId && o.status === "pending").length;
     if (pending >= 2) continue;
+    // A pure director is not sent acting parts. Their work comes as directing offers.
+    if (client.primaryFocus === "Director" && !catalog.actors.some((actor) => actor.id === client.personId)) continue;
     if (client.primaryFocus === "Director") {
       const side = sideRng(state, 990 + client.personId + state.date.week);
       if (!chance(side, 0.22)) continue;
