@@ -72,6 +72,19 @@ describe("sequel continuity", () => {
     expect(film.genres).toEqual(["Action"]);
     expect(film.directorName).toBe(start.original.directorName);
     expect(film.studio).toBe(start.original.studio);
+    expect(film.title).not.toBe("Protocol");
+    expect(film.title).not.toMatch(/Part \d|\bII\b/);
+  }, 30_000);
+
+  it("renames a numbered sequel that has not come out", () => {
+    const start = withOriginal();
+    const state = advanceWeeks(start.state, catalog, 1, { autoResolveEvents: true }).state;
+    const film = state.projects.find((project) => project.id === sequel(state, start.personId)!.projectId)!;
+    film.title = "Protocol: Part 2";
+    state.franchiseModel = 1;
+    migrateFranchises(state);
+    expect(film.title).not.toContain("Part 2");
+    expect(film.franchiseId).toBe("proto");
   }, 30_000);
 
   it("puts right a sequel already in a save", () => {
