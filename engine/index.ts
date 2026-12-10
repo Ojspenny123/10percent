@@ -29,3 +29,6 @@ export * from "./film-money";
 export * from "./series-runs";
 export * from "./franchise-meetings";
 export * from "./franchise-continuity";
+export * from "./studio";
+export * from "./studio-actions";
+export * from "./directing";

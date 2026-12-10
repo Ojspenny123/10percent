@@ -64,6 +64,7 @@ import {
   type Autonomy,
   type AgentTierName,
 } from "@/engine";
+import { rewriteScript, setReleasePlan, startSequel } from "@/engine/studio-actions";
 import { loadCatalog } from "@/lib/catalog";
 import { weeksUntilNextEvent, formatDate, markInformationalRead } from "@/engine";
 import { number, oneOf, optionalNumber, safePath } from "@/lib/forms";
@@ -282,7 +283,8 @@ export async function counterOfferAction(formData: FormData) {
 export async function eventAction(formData: FormData) {
   const id = String(formData.get("eventId") || "");
   const choice = String(formData.get("choice") || "");
-  await withSave("/dashboard", formData, (state) => resolveEvent(state, id, choice));
+  const catalog = await loadCatalog();
+  await withSave("/dashboard", formData, (state) => resolveEvent(state, id, choice, catalog));
 }
 
 export async function staffAction(formData: FormData) {
@@ -395,6 +397,25 @@ export async function castAction(formData: FormData) {
   await withSave(`/productions/${id}`, formData, (state) => attachCast(state, catalog, id, personId, role, fee));
 }
 
+export async function rewriteAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  await withSave(`/productions/${id}`, formData, (state) => rewriteScript(state, id));
+}
+
+export async function releasePlanAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const push = formData.get("push") ? oneOf(formData, "push", ["lean", "standard", "event"] as const, "standard") : undefined;
+  const slot = formData.get("slot") ? oneOf(formData, "slot", ["asap", "summer", "halloween", "holidays"] as const, "asap") : undefined;
+  await withSave(`/productions/${id}`, formData, (state) => setReleasePlan(state, id, { push, slot }));
+}
+
+export async function sequelAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const tier = oneOf(formData, "tier", ["micro-indie", "indie", "mid", "studio", "tentpole"] as const, "micro-indie");
+  const catalog = await loadCatalog();
+  await withSave(`/productions/${id}`, formData, (state) => startSequel(state, catalog, id, tier));
+}
+
 export async function fillCastAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const catalog = await loadCatalog();
@@ -416,7 +437,7 @@ export async function shootDatesAction(formData: FormData) {
 
 export async function financeAction(formData: FormData) {
   const id = String(formData.get("id") || "");
-  const plan = oneOf(formData, "plan", ["cash", "loan", "investors", "studio"] as const, "cash");
+  const plan = oneOf(formData, "plan", ["cash", "loan", "investors", "studio", "partner"] as const, "cash");
   await withSave(`/productions/${id}`, formData, (state) => financeProduction(state, id, plan));
 }
 

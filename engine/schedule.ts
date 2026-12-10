@@ -118,6 +118,7 @@ export function personBlocks(state: GameState, personId: number, ignoreProjectId
       if (project.origin === "pilot" || project.pilot) blocks.push(intervalWeeks(project.shootStart, 2, project.id));
       else blocks.push(...blockingIntervals(project));
     }
+    if (project.clientDirector?.personId === personId) blocks.push(...blockingIntervals(project));
     for (const member of project.cast) {
       if (member.personId !== personId || !member.active || member.writtenOut) continue;
       blocks.push(...memberShootIntervals(project, member));
@@ -380,8 +381,14 @@ export function describeAssignment(state: GameState, personId: number, date = st
   const views: PhaseView[] = [];
   for (const project of state.projects) {
     if (project.cancelled) continue;
+    const directing = project.clientDirector?.personId === personId;
     const member = project.cast.find((c) => c.personId === personId && c.active && !c.writtenOut);
-    if (!member) continue;
+    if (!member && !directing) continue;
+    if (!member) {
+      const view = phaseAt(project, date);
+      views.push(view);
+      continue;
+    }
     const partial = project.kind === "series" && (member.blocks?.length || member.role === "Recurring" || member.role === "Guest Star");
     if (partial) {
       const windows = memberShootIntervals(project, member);

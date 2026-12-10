@@ -1,5 +1,7 @@
 # Changelog
 
+- Your own studio: a box office forecast before you spend, release season and marketing choices, rewrites, studio partnerships for blockbusters, studio levels, sequels, franchises and merchandise.
+- Directing works: debuts and directing jobs are real films on the calendar and career, studios offer your directors work, and clients can direct your own films.
 - Awards page rebuilt: pick a show or year, with your nominations and wins in total, by show and by name.
 - Sequels get names of their own instead of "Part 2". Numbered ones not yet released are renamed.
 - Agents judge the offer itself instead of their own scores, handle offers on the middle setting, negotiate film fees, say why, and improve when promoted.

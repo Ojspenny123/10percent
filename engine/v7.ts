@@ -489,7 +489,7 @@ export function talkBlock(state: GameState, personId: number, when = state.date)
   for (const project of state.projects) {
     if (project.cancelled || project.ended) continue;
     const member = project.cast.find((row) => row.personId === personId && row.active && !row.writtenOut);
-    if (!member) continue;
+    if (!member && project.clientDirector?.personId !== personId) continue;
     const start = project.kind === "series" ? project.seasons[project.seasons.length - 1]?.shootStart ?? project.shootStart : project.shootStart;
     const end = project.kind === "series" ? shootEnd({ shootStart: start, shootWeeks: project.seasons[project.seasons.length - 1]?.shootWeeks ?? project.shootWeeks }) : shootEnd(project);
     if (cmpDate(when, start) >= 0 && cmpDate(when, end) <= 0) return `Shooting ${project.title} with no break that week.`;

@@ -23,7 +23,7 @@ function jobsByWeek(state: GameState, personId: number): Map<number, CalendarJob
       if (project) {
         const season = project.seasons.find((row) => absWeek(row.prepStart) <= abs && abs < absWeek(row.shootStart) + row.shootWeeks);
         const shoot = absWeek(season?.shootStart ?? project.shootStart);
-        const signed = project.cast.some((member) => member.personId === personId && member.active && !member.writtenOut);
+        const signed = project.clientDirector?.personId === personId || project.cast.some((member) => member.personId === personId && member.active && !member.writtenOut);
         job = { kind: !signed ? "offer" : abs < shoot ? "prep" : "shoot", title: project.title, projectId: project.id };
       } else {
         job = { kind: "hold", title: hold?.reason ?? "Hold", projectId: null };
@@ -43,7 +43,7 @@ function datesByWeek(state: GameState, personId: number): Map<number, string[]> 
   const byWeek = new Map<number, string[]>();
   const add = (abs: number, note: string) => byWeek.set(abs, [...(byWeek.get(abs) ?? []), note]);
   for (const project of state.projects) {
-    if (project.cancelled || !project.cast.some((member) => member.personId === personId && member.active && !member.writtenOut)) continue;
+    if (project.cancelled || (project.clientDirector?.personId !== personId && !project.cast.some((member) => member.personId === personId && member.active && !member.writtenOut))) continue;
     const season = project.seasons[project.seasons.length - 1];
     if (project.kind === "series" && season) add(absWeek(season.premiere), `${project.title} premieres`);
     else add(absWeek(project.release), `${project.title} is released`);

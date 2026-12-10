@@ -1,3 +1,4 @@
+import { answerDirectingJob, assignDirector, directingFilm } from "./directing";
 import { challengeBlocks } from "./records";
 import { bookFranchiseMeeting } from "./franchise-meetings";
 import { feelAboutCast, historyOn, settlePackage } from "./life";
@@ -869,13 +870,13 @@ export function resolveBrand(input: GameState, dealId: string, accept: boolean):
   return { state, ok: true, message: `${client.name} signed with ${deal.brand}. Commission ${commission.toLocaleString("en-US")}.` };
 }
 
-export function resolveEvent(input: GameState, eventId: string, choiceId: string): ActionResult {
+export function resolveEvent(input: GameState, eventId: string, choiceId: string, catalog?: Catalog): ActionResult {
   const state = clone(input);
-  const ok = applyEventChoice(state, eventId, choiceId);
+  const ok = applyEventChoice(state, eventId, choiceId, catalog && livingCatalog(state, catalog));
   return ok;
 }
 
-export function applyEventChoice(state: GameState, eventId: string, choiceId: string): ActionResult {
+export function applyEventChoice(state: GameState, eventId: string, choiceId: string, catalog?: Catalog): ActionResult {
   const event = state.events.find((e) => e.id === eventId);
   if (!event || event.resolved) return { state, ok: false, message: "That event is already settled." };
   const choice = event.choices.find((c) => c.id === choiceId) ?? event.choices[0];
@@ -1004,37 +1005,23 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     client.loyalty = clamp(client.loyalty - 12, 1, 99);
     client.mood = "Unhappy";
   } else if (client && (id === "direct_back" || id === "direct_small")) {
-    const weeks = id === "direct_back" ? 14 : 6;
     const cost = id === "direct_back" ? 80_000 : 20_000;
     if (state.agency.cash < cost) {
       outcome = `You cannot cover the $${cost.toLocaleString("en-US")}, so ${client.name}'s film did not happen.`;
+    } else if (!catalog) {
+      outcome = `${client.name}'s film could not be set up.`;
     } else {
-      // It goes in the first gap in their diary.
-      const start = firstFreeStart(state, client.personId, state.date, weeks);
-      book(state, -cost, `Directing development · ${client.name}`, "production");
-      const aptitude = client.directingAptitude ?? 40;
-      const result = aptitude >= 72 ? "strong" : aptitude >= 46 ? "mixed" : "flop";
-      const fee = id === "direct_back" ? 250_000 : 40_000;
-      const title = id === "direct_back" ? `Debut of ${client.name.split(" ")[0]}` : `Short film · ${client.name.split(" ")[0]}`;
-      client.directingCredits ??= [];
-      client.directingCredits.push({ title, year: state.date.year, result, fee });
-      client.directorAcclaim = clamp((client.directorAcclaim ?? aptitude) + (result === "strong" ? 8 : result === "flop" ? -6 : 2), 1, 99);
-      client.directorPull = clamp((client.directorPull ?? client.filmStar) + (result === "strong" ? 6 : -2), 1, 99);
-      client.directorReliability = clamp((client.directorReliability ?? 50) + (result === "flop" ? -8 : 4), 1, 99);
-      const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : 40;
-      client.primaryFocus = age >= 50 && result === "strong" ? "Director" : "Both";
-      const cut = client.contract ? Math.round(fee * client.contract.commission / 100) : 0;
-      if (cut > 0) book(state, cut, `Directing commission · ${client.name}`, "film");
-      state.holds.push({
-        id: `hold_${++state.seq}`,
-        personId: client.personId,
-        start: { ...start },
-        end: addWeeks(start, weeks),
-        reason: `Directing ${title}`,
-        kind: "personal",
-      });
-      outcome = `${client.name} is directing ${title} from ${formatDate(start)}. Word on it: ${result}.`;
+      const film = directingFilm(state, catalog, client, id === "direct_back" ? "indie" : "micro-indie");
+      if (!film) {
+        outcome = `There is no room in ${client.name}'s diary for it.`;
+      } else {
+        book(state, -cost, `Directing development · ${client.name}`, "production");
+        assignDirector(state, film, client, id === "direct_back" ? 250_000 : 40_000);
+        outcome = `${client.name} is directing ${film.title} from ${formatDate(film.shootStart)}. It is on their calendar and career.`;
+      }
     }
+  } else if (id === "directing_take" || id === "directing_pass") {
+    outcome = answerDirectingJob(state, client, project, id === "directing_take");
   } else if (id === "bid_match" && event.personId) {
     const target = state.clients.find((row) => row.personId === event.personId);
     // Your name, your lawyer and your office have to be worth as much as the actor's.
