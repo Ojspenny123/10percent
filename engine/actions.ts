@@ -1,4 +1,5 @@
 import { challengeBlocks } from "./records";
+import { bookFranchiseMeeting } from "./franchise-meetings";
 import { feelAboutCast, historyOn, settlePackage } from "./life";
 import { addToBooks, ensureBooks } from "./books";
 import { campaignWeight, logRoom } from "./rooms";
@@ -884,6 +885,7 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
   const client = event.personId ? state.clients.find((c) => c.personId === event.personId && c.agency === "player") : undefined;
   const project = event.projectId ? state.projects.find((p) => p.id === event.projectId) : undefined;
   const id = choice.id;
+  let outcome: string | null = null;
   if (client && id === "apologize") {
     client.stats.buzz = clamp(client.stats.buzz - 8, 1, 99);
     client.stats.reputation = clamp(client.stats.reputation + 2, 1, 99);
@@ -941,6 +943,7 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
   } else if (client && id === "encourage_franchise") {
     client.nextPreference = "commercial";
     client.stats.buzz = clamp(client.stats.buzz + 6, 1, 99);
+    outcome = bookFranchiseMeeting(state, client);
   } else if (client && id === "caution_franchise") {
     client.loyalty = clamp(client.loyalty + 2, 1, 99);
   } else if (client && id === "match_poach") {
@@ -1038,11 +1041,11 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     date: { ...state.date },
     kind: "event",
     title: event.title,
-    body: `You chose: ${choice.label}.`,
+    body: outcome ?? `You chose: ${choice.label}.`,
     read: false,
     resolved: false,
   });
-  return { state, ok: true, message: `${event.title}: ${choice.label}.` };
+  return { state, ok: true, message: outcome ?? `${event.title}: ${choice.label}.` };
 }
 
 function loseClient(state: GameState, client: Client, why: string): void {

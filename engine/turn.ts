@@ -1,4 +1,5 @@
 import { tickLife } from "./life";
+import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
 import { tickRecords } from "./records";
 import { closeRuns } from "./box-office";
 import { logRoom, tickRooms } from "./rooms";
@@ -333,7 +334,8 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
 }
 
 function maybeSequel(state: GameState, catalog: Catalog, project: Project): void {
-  if (project.sequelNumber >= 3) return;
+  // A franchise already books its own sequels.
+  if (project.sequelNumber >= 3 || project.franchiseStarter) return;
   if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") return;
   if (!project.playerInvolved || !chance(state.rng, 0.55)) return;
   const member = project.cast.find((c) => c.isPlayerClient && c.active && !c.writtenOut && (c.role === "Lead" || c.role === "Co-lead"));
@@ -754,6 +756,7 @@ function generateOffers(state: GameState, catalog: Catalog): void {
     }
   }
   materializeFranchises(state, catalog);
+  answerFranchiseMeetings(state, catalog);
 }
 
 function withSide<T>(state: GameState, salt: number, fn: () => T): T {
@@ -1034,6 +1037,55 @@ function stampWorldSeries(state: GameState, project: Project): void {
   };
 }
 
+/** Every franchise meeting ends in an answer: an offer for film one, or the reason there is none. */
+function answerFranchiseMeetings(state: GameState, catalog: Catalog): void {
+  const due = (state.franchiseMeetings ?? []).filter((meeting) => cmpDate(meeting.due, state.date) <= 0);
+  if (!due.length) return;
+  state.franchiseMeetings = state.franchiseMeetings!.filter((meeting) => !due.includes(meeting));
+  for (const meeting of due) {
+    const client = state.clients.find((row) => row.personId === meeting.personId && row.agency === "player" && row.contract);
+    if (!client) continue;
+    const read = franchiseRead(client);
+    const page = `/actors/${client.personId}`;
+    const tied = tiedToFranchise(client);
+    if (tied) {
+      inbox(state, "system", `No franchise for ${client.name}`, `They are already signed up for more ${tied} films, and the studio will not share them.`, page);
+      continue;
+    }
+    withSide(state, 4100 + client.personId + state.date.week, () => {
+      if (!chance(state.rng, read.odds)) {
+        inbox(state, "system", `The studio passed on ${client.name}`, passReason(read), page);
+        return;
+      }
+      const role: RoleType = read.draw >= 62 ? "Lead" : read.draw >= 48 ? "Co-lead" : "Supporting";
+      const billing = role === "Lead" ? 1 : role === "Co-lead" ? 2 : 3;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const film = spawnFilm(state, catalog, {
+          forceTier: read.draw >= 62 ? "tentpole" : "studio",
+          openFor: { client, role, billing },
+          windowFrom: addWeeks(state.date, attempt * 10),
+          excludePeople: new Set(playerIds(state)),
+        });
+        if (!film) continue;
+        if (scheduleConflict(state, client.personId, film.prepStart, shootEnd(film), film.id)) {
+          dropProject(state, film);
+          continue;
+        }
+        film.franchiseId = film.id;
+        film.franchiseStarter = true;
+        pushOffer(state, film, client, role, billing);
+        const offer = state.offers.find((row) => row.projectId === film.id);
+        if (!offer) continue;
+        offer.feeWhy = `Film one of a new franchise. If it is a hit, the studio locks ${client.name} in for the sequels at higher fees.`;
+        inbox(state, "offer", `They want ${client.name}: ${film.title}`, `The meeting worked. It is ${role.toLowerCase()} in film one of a franchise. A hit brings the sequels. The offer is waiting for your answer.`, `/offers?offer=${offer.id}`);
+        state.lastTurn.push(`Franchise offer for ${client.name}: ${film.title}.`);
+        return;
+      }
+      inbox(state, "system", `${client.name}'s franchise fell through on dates`, "The studio wanted them, but their diary has no room for the shoot. Keep a gap free and put them up again.", `${page}?tab=calendar`);
+    });
+  }
+}
+
 function materializeFranchises(state: GameState, catalog: Catalog): void {
   for (const client of state.clients) {
     if (client.agency !== "player" || !client.contract) continue;
@@ -1184,6 +1236,8 @@ function buildEvent(state: GameState, client: Client): GameState["events"][numbe
   const project = state.projects.find((p) => p.playerInvolved && p.cast.some((c) => c.personId === client.personId && c.active) && !p.ended && !p.cancelled);
   const types = ["scandal", "injury", "feud", "strike", "leave", "indie", "franchise", "viral", "director", "delay"];
   let type = pick(rng, types);
+  // Nobody gets courted twice at once, or while already signed to sequels.
+  if (type === "franchise" && (awaitingFranchise(state, client.personId) || tiedToFranchise(client))) type = "viral";
   if (type === "scandal" && hasUpgrade(state, "privacy") && state.date.week % 2 === 0) {
     logRoom(state, "privacy", 1);
     type = "viral";
@@ -1229,9 +1283,9 @@ function buildEvent(state: GameState, client: Client): GameState["events"][numbe
     ] };
   }
   if (type === "franchise") {
-    return { ...base, type, title: `A franchise is sniffing around ${client.name}`, body: "It would lock a character for years and pay like it. It would also define them.", choices: [
-      { id: "encourage_franchise", label: "Tell them to take the meeting", hint: "They'll chase commercial offers next." },
-      { id: "caution_franchise", label: "Walk them through the trap", hint: "Loyalty up if they trust your taste." },
+    return { ...base, type, title: `A franchise is sniffing around ${client.name}`, body: `It would lock a character for years and pay like it. It would also define them. Take the meeting and the studio answers in about ${FRANCHISE_ANSWER_WEEKS} weeks. ${franchiseRead(client).outlook}`, choices: [
+      { id: "encourage_franchise", label: "Tell them to take the meeting", hint: "An offer or a clear no follows. They lean commercial next." },
+      { id: "caution_franchise", label: "Walk them through the trap", hint: "No meeting. A little loyalty." },
     ] };
   }
   if (type === "viral") {

@@ -340,15 +340,19 @@ export function payReleaseExtras(state: GameState, project: Project): void {
 }
 
 export function considerFranchise(state: GameState, project: Project): void {
-  if (project.kind !== "film" || project.budgetTier !== "tentpole") return;
-  if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") return;
-  const lead = project.cast.find((member) => member.isPlayerClient && member.active && (member.role === "Lead" || member.role === "Co-lead"));
+  if (project.kind !== "film" || (project.budgetTier !== "tentpole" && !project.franchiseStarter)) return;
+  if (project.profitLabel !== "hit" && project.profitLabel !== "blockbuster") {
+    const member = project.franchiseStarter ? project.cast.find((row) => row.isPlayerClient && row.active) : undefined;
+    if (member) note(state, "news", `No sequel to ${project.title}`, `It did not do well enough, so the franchise stops at one. ${member.name} is not tied to anything.`, `/projects/${project.id}`);
+    return;
+  }
+  const lead = project.cast.find((member) => member.isPlayerClient && member.active && (project.franchiseStarter || member.role === "Lead" || member.role === "Co-lead"));
   if (!lead) return;
   const client = state.clients.find((row) => row.personId === lead.personId && row.agency === "player");
-  if (!client || (client.fame !== "A-list" && client.fame !== "Icon")) return;
+  if (!client || (!project.franchiseStarter && client.fame !== "A-list" && client.fame !== "Icon")) return;
   if (client.franchises.some((lock) => lock.id === (project.franchiseId ?? project.id))) return;
   const rng = sideRng(state, 77 + saltOf(project.id));
-  if (!chance(rng, 0.72)) return;
+  if (!project.franchiseStarter && !chance(rng, 0.72)) return;
   const count = int(rng, 2, 4);
   let fee = Math.max(lead.fee, Math.round(lead.fee * (1.1 + client.filmStar / 200)));
   const films = [];
