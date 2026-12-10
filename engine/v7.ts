@@ -664,6 +664,7 @@ function tickPeople(state: GameState, catalog: Catalog, autoResolve: boolean): v
     for (const client of state.clients) {
       if (client.agency !== "player") continue;
       client.stats.talent = Math.min(99, client.stats.talent + 1);
+      client.stats.range = Math.min(99, client.stats.range + 1);
     }
   }
   if (hasUpgrade(state, "podcast")) {

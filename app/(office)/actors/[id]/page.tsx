@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ClientCalendar } from "@/components/calendar";
 import { Portrait } from "@/components/portrait";
 import { Card, Explain, MediumMark, MoodDot, PageHeader, Progress, StatBar, StatusBadge, buttonClass } from "@/components/ui";
 import { ageOn, filmHistory, formatDate, homeMarket, personBlocks, phaseAt, seriesHistory, workStatus } from "@/engine";
@@ -8,12 +9,13 @@ import { genderLabel } from "@/engine/people";
 import { absWeek, contractEnd } from "@/engine/schedule";
 import { releaseAction, renewAction, signAction } from "@/lib/actions";
 import { loadCatalog } from "@/lib/catalog";
+import { clientCalendar } from "@/lib/calendar";
 import { clientWant } from "@/lib/desk";
 import { readSlot } from "@/lib/game";
 
 export const dynamic = "force-dynamic";
 
-export default async function ActorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; notice?: string; error?: string }> }) {
+export default async function ActorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; page?: string; notice?: string; error?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const personId = Number(id);
@@ -24,7 +26,8 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
   const client = active.state.clients.find((row) => row.personId === personId);
   if (!person && !client) notFound();
   const name = client?.name ?? person?.name ?? "Actor";
-  const tab = query.tab || "overview";
+  const tab = query.tab === "schedule" ? "calendar" : query.tab || "overview";
+  const page = Math.min(9, Math.max(0, Math.floor(Number(query.page) || 0)));
   const work = workStatus(active.state, personId);
   const projects = active.state.projects.filter((project) => project.cast.some((member) => member.personId === personId && !member.writtenOut) || project.openRole?.forPersonId === personId);
   const age = ageOn(client?.birthday ?? person?.birthday ?? null, active.state.date);
@@ -63,7 +66,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
             </Card>
           ) : <p className="mt-4 text-sm text-muted">No blocking job. They can take prep or a shoot.</p>}
           <nav className="mt-5 flex flex-wrap gap-4 border-b-2 border-brand pb-2 text-sm">
-            {["overview", "schedule", "verdicts", "credits", "contract", "awards"].map((item) => (
+            {["overview", "calendar", "verdicts", "credits", "contract", "awards"].map((item) => (
               <Link key={item} href={`/actors/${personId}?tab=${item}`} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
                 {item}
               </Link>
@@ -72,7 +75,12 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
           <div className="mt-5">
             {tab === "overview" && client ? <Overview client={client} state={active.state} /> : null}
             {tab === "overview" && (!client || client.agency !== "player") ? <div className="mt-4"><Unsigned personId={personId} name={name} /></div> : null}
-            {tab === "schedule" ? <Schedule state={active.state} projects={projects} personId={personId} /> : null}
+            {tab === "calendar" ? (
+              <div className="space-y-6">
+                <ClientCalendar months={clientCalendar(active.state, personId, page)} today={absWeek(active.state.date)} page={page} href={(next) => `/actors/${personId}?tab=calendar&page=${next}`} />
+                <Schedule state={active.state} projects={projects} personId={personId} />
+              </div>
+            ) : null}
             {tab === "verdicts" ? <Verdicts client={client} /> : null}
             {tab === "credits" ? <Credits client={client} person={person} projects={projects} personId={personId} /> : null}
             {tab === "contract" ? <Contract client={client} personId={personId} date={active.state.date} /> : null}
@@ -200,9 +208,9 @@ function Schedule({ state, projects, personId }: { state: NonNullable<Awaited<Re
             <Link href={`/projects/${project.id}`} className="font-medium hover:text-accent">{project.title}</Link>
             <StatusBadge status={phase.status === "AVAILABLE" ? "AVAILABLE" : phase.status} />
           </div>
-          <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {phase.label}</p>
+          <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {project.cast.some((member) => member.personId === personId) ? phase.label : <Link href="/offers" className="font-semibold underline">Offer waiting for your answer</Link>}</p>
           <p className="text-sm">Prep {formatDate(project.prepStart)} · Shoot {formatDate(project.shootStart)} · {project.kind === "film" ? "Release" : "Premiere"} {formatDate(project.release)}</p>
-          <p className="text-xs text-muted">{project.cast.find((member) => member.personId === personId)?.role} as {project.cast.find((member) => member.personId === personId)?.character}</p>
+          {project.cast.filter((member) => member.personId === personId).slice(0, 1).map((member) => <p key={member.personId} className="text-xs text-muted">{member.role} as {member.character}</p>)}
           {(project.cast.find((member) => member.personId === personId)?.blocks ?? []).map((block, index) => (
             <p key={index} className="text-xs text-muted">Block {formatDate(block.start)} · {block.weeks} weeks · {block.episodes} episodes</p>
           ))}
