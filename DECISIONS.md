@@ -45,3 +45,5 @@
 - Version 8: opening fame comes from the lists in `engine/marquee.ts`, not TMDB popularity. Unlisted actors cannot start above Known. A catalog actor's stronger medium equals their overall star power. Icons need agency reputation 40 to sign, stars 22. Walk-ins who approach the agency are not gated. The minimum age is 18.
 - Version 8: the shortlist is a browser cookie, and the season goal and client wishes are worked out from the save when the page loads. None of them add anything to `GameState` or the database.
 - Version 8: franchise holds and personal leave move to the first free weeks. A renewed series can still run into a franchise hold made before the renewal; that is not fixed yet.
+- Version 8: points won on a deal that had none are net points. Only film leads and co-leads can ask. One point above the studio's offer is always accepted (two with a lawyer). Backend model 3 converts older "no backend" points to net points.
+- Version 8: `prisma db push` runs without `--accept-data-loss`. A destructive schema change now fails the build and needs a person.

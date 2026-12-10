@@ -58,6 +58,7 @@ import {
 } from "@/engine";
 import { loadCatalog } from "@/lib/catalog";
 import { weeksUntilNextEvent, formatDate, markInformationalRead } from "@/engine";
+import { number, oneOf, optionalNumber, safePath } from "@/lib/forms";
 import { SLOT_COOKIE, slotCookieOptions } from "@/lib/game";
 import { SHORTLIST_COOKIE, parseShortlist, toggleShortlist } from "@/lib/shortlist";
 import { commitSlot, copySlot, deleteSlot, loadSlot, writeNewGame } from "@/lib/persist";
@@ -96,6 +97,7 @@ function saveFailurePath(path: string, error: unknown) {
 
 async function withSave(path: string, formData: FormData, run: (state: GameState) => Promise<{ state: GameState; ok: boolean; message: string; warning?: string; href?: string }> | { state: GameState; ok: boolean; message: string; warning?: string; href?: string }) {
   void formData;
+  path = safePath(path, "/dashboard");
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     const loaded = await requireSlot();
@@ -189,7 +191,9 @@ export async function advanceAction(formData: FormData) {
     } catch (error) {
       rethrowNavigation(error);
       lastError = error;
-      if (error instanceof SaveConflictError && attempt === 0) continue;
+      // Another tab saved first and no week of ours went in: run it again on the fresh save.
+      const clash = error instanceof SaveConflictError || (error instanceof PartialSaveError && error.kind === "conflict" && error.stepped === 0);
+      if (clash && attempt === 0) continue;
       if (error instanceof PartialSaveError || error instanceof SaveConflictError) redirect(saveFailurePath("/dashboard", error));
       const message = error instanceof Error && error.message ? error.message : "The week could not be saved. Nothing was kept from that attempt.";
       redirect(withParams("/dashboard", { error: message }));
@@ -200,8 +204,8 @@ export async function advanceAction(formData: FormData) {
 
 export async function signAction(formData: FormData) {
   const personId = Number(formData.get("personId"));
-  const commission = Number(formData.get("commission") || 10);
-  const years = Number(formData.get("years") || 2);
+  const commission = number(formData, "commission", 10, 5, 20);
+  const years = Math.round(number(formData, "years", 2, 1, 5));
   const exclusive = formData.get("exclusive") === "on" || formData.get("exclusive") === "yes";
   const exitClause = formData.get("exitClause") === "on" || formData.get("exitClause") === "yes";
   const back = String(formData.get("back") || "/talent");
@@ -211,8 +215,8 @@ export async function signAction(formData: FormData) {
 
 export async function renewAction(formData: FormData) {
   const personId = Number(formData.get("personId"));
-  const commission = Number(formData.get("commission") || 10);
-  const years = Number(formData.get("years") || 2);
+  const commission = number(formData, "commission", 10, 5, 20);
+  const years = Math.round(number(formData, "years", 2, 1, 5));
   const exclusive = formData.get("exclusive") === "on" || formData.get("exclusive") === "yes";
   const exitClause = formData.get("exitClause") === "on" || formData.get("exitClause") === "yes";
   await withSave(`/actors/${personId}?tab=contract`, formData, (state) => renewContract(state, personId, { commission, years, exclusive, exitClause }));
@@ -229,8 +233,8 @@ export async function meetingAction(formData: FormData) {
   const action = intent === "accept" || intent === "counter" ? intent : "decline";
   const catalog = await loadCatalog();
   const terms = {
-    commission: Number(formData.get("commission") || 10),
-    termYears: Number(formData.get("years") || 2),
+    commission: number(formData, "commission", 10, 5, 20),
+    termYears: Math.round(number(formData, "years", 2, 1, 5)),
     exclusive: formData.get("exclusive") === "yes",
     exitClause: formData.get("exitClause") === "yes",
   };
@@ -257,10 +261,10 @@ export async function dismissDecisionAction(formData: FormData) {
 export async function counterOfferAction(formData: FormData) {
   const id = String(formData.get("offerId") || "");
   const confirm = formData.get("confirm") === "yes";
-  const fee = Number(formData.get("fee"));
-  const billing = Number(formData.get("billing"));
-  const backend = Number(formData.get("backend"));
-  const dateShiftWeeks = Number(formData.get("dateShift") || 0);
+  const fee = optionalNumber(formData, "fee", 0, 1_000_000_000);
+  const billing = optionalNumber(formData, "billing", 1, 12);
+  const backend = optionalNumber(formData, "backend", 0, 25);
+  const dateShiftWeeks = number(formData, "dateShift", 0, -52, 52);
   const perk = String(formData.get("perk") || "") || null;
   await withSave(`/offers?offer=${id}`, formData, (state) => counterOffer(state, id, { fee, billing, backend, dateShiftWeeks, perk }, confirm));
 }
@@ -272,7 +276,7 @@ export async function eventAction(formData: FormData) {
 }
 
 export async function staffAction(formData: FormData) {
-  const role = String(formData.get("role") || "") as StaffRole;
+  const role = oneOf<StaffRole>(formData, "role", ["junior_agent", "scout", "publicist", "lawyer"], "junior_agent");
   await withSave("/agency", formData, (state) => hireOrUpgrade(state, role));
 }
 
@@ -284,7 +288,7 @@ export async function brandAction(formData: FormData) {
 
 export async function campaignAction(formData: FormData) {
   const projectId = String(formData.get("projectId") || "");
-  const amount = Number(formData.get("amount") || 0);
+  const amount = number(formData, "amount", 0, 0, 1_000_000_000);
   await withSave(`/projects/${projectId}`, formData, (state) => fundCampaign(state, projectId, amount));
 }
 
@@ -292,7 +296,7 @@ export async function festivalAction(formData: FormData) {
   const projectId = String(formData.get("projectId") || "");
   const festivalId = String(formData.get("festivalId") || "");
   const festival = String(formData.get("festival") || "");
-  const week = Number(formData.get("week") || 1);
+  const week = Math.round(number(formData, "week", 1, 1, 52));
   await withSave(`/projects/${projectId}`, formData, (state) => submitFestival(state, projectId, festivalId, festival, week));
 }
 
@@ -348,9 +352,9 @@ export async function deleteSlotAction(formData: FormData) {
 
 export async function developAction(formData: FormData) {
   const genre = String(formData.get("genre") || "Drama");
-  const tier = String(formData.get("tier") || "micro-indie") as "micro-indie";
-  const shootInWeeks = Number(formData.get("shootInWeeks") || 10);
-  const shootWeeks = Number(formData.get("shootWeeks") || 5);
+  const tier = oneOf(formData, "tier", ["micro-indie", "indie", "mid", "studio", "tentpole"] as const, "micro-indie");
+  const shootInWeeks = Math.round(number(formData, "shootInWeeks", 10, 1, 104));
+  const shootWeeks = Math.round(number(formData, "shootWeeks", 5, 1, 52));
   await withSave("/productions/new", formData, (state) => developProduction(state, genre, tier, shootInWeeks, shootWeeks));
 }
 
@@ -375,21 +379,21 @@ export async function directorAction(formData: FormData) {
 export async function castAction(formData: FormData) {
   const id = String(formData.get("id") || "");
   const personId = Number(formData.get("personId"));
-  const role = String(formData.get("role") || "Lead") as "Lead";
-  const fee = Number(formData.get("fee") || 0);
+  const role = oneOf(formData, "role", ["Lead", "Co-lead", "Supporting"] as const, "Lead");
+  const fee = number(formData, "fee", 0, 0, 1_000_000_000);
   const catalog = await loadCatalog();
   await withSave(`/productions/${id}`, formData, (state) => attachCast(state, catalog, id, personId, role, fee));
 }
 
 export async function financeAction(formData: FormData) {
   const id = String(formData.get("id") || "");
-  const plan = String(formData.get("plan") || "cash") as "cash";
+  const plan = oneOf(formData, "plan", ["cash", "loan", "investors", "studio"] as const, "cash");
   await withSave(`/productions/${id}`, formData, (state) => financeProduction(state, id, plan));
 }
 
 export async function marketingAction(formData: FormData) {
   const id = String(formData.get("id") || "");
-  const amount = Number(formData.get("amount") || 0);
+  const amount = number(formData, "amount", 0, 0, 1_000_000_000);
   await withSave(`/productions/${id}`, formData, (state) => setMarketing(state, id, amount));
 }
 
@@ -434,9 +438,9 @@ export async function hireAgentAction(formData: FormData) {
 
 export async function agentSettingsAction(formData: FormData) {
   const id = String(formData.get("id") || "");
-  const autonomy = String(formData.get("autonomy") || "") as Autonomy;
-  const tier = String(formData.get("tier") || "") as AgentTierName;
-  const feeThreshold = Number(formData.get("feeThreshold") || 0);
+  const autonomy = oneOf<Autonomy | "">(formData, "autonomy", ["full", "threshold", "important"], "");
+  const tier = oneOf<AgentTierName | "">(formData, "tier", ["Junior", "Agent", "Senior", "Partner"], "");
+  const feeThreshold = number(formData, "feeThreshold", 0, 0, 1_000_000_000);
   await withSave("/agents", formData, (state) => ({ state, ...setAgent(state, id, { autonomy: autonomy || undefined, tier: tier || undefined, feeThreshold: feeThreshold || undefined }) }));
 }
 
@@ -458,7 +462,7 @@ export async function assignAgentAction(formData: FormData) {
 }
 
 export async function hirePublicistAction(formData: FormData) {
-  const kind = String(formData.get("kind") || "General") as PublicistKind;
+  const kind = oneOf<PublicistKind>(formData, "kind", ["General", "Digital", "Social"], "General");
   await withSave("/publicists", formData, (state) => ({ state, ...hirePublicist(state, kind) }));
 }
 
@@ -469,20 +473,20 @@ export async function assignPublicistAction(formData: FormData) {
 }
 
 export async function publicityAction(formData: FormData) {
-  const kind = String(formData.get("kind") || "press") as CampaignKind;
+  const kind = oneOf<CampaignKind>(formData, "kind", ["press", "charity", "interviews", "social", "brand", "crisis", "fyc"], "press");
   const personId = Number(formData.get("personId"));
   const projectId = String(formData.get("projectId") || "");
   await withSave("/publicists", formData, (state) => ({ state, ...launchCampaign(state, kind, personId, projectId || undefined) }));
 }
 
 export async function hireExecAction(formData: FormData) {
-  const role = String(formData.get("role") || "CFO") as ExecRole;
+  const role = oneOf<ExecRole>(formData, "role", ["CFO", "COO", "CPO", "CCO", "CMO", "GC"], "CFO");
   await withSave("/executives", formData, (state) => ({ state, ...hireExecutive(state, role) }));
 }
 
 export async function execLimitsAction(formData: FormData) {
-  const budget = Number(formData.get("budget") || 0);
-  const risk = Number(formData.get("risk") || 40);
+  const budget = number(formData, "budget", 0, 0, 1_000_000_000);
+  const risk = number(formData, "risk", 40, 0, 100);
   await withSave("/executives", formData, (state) => {
     setExecLimits(state, budget, risk);
     return { state, ok: true, message: "Delegation limits updated." };
@@ -516,5 +520,5 @@ export async function shortlistAction(formData: FormData) {
   const jar = await cookies();
   const next = toggleShortlist(parseShortlist(jar.get(SHORTLIST_COOKIE)?.value), personId);
   jar.set(SHORTLIST_COOKIE, next.join("."), slotCookieOptions());
-  redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/talent");
+  redirect(safePath(back, "/talent"));
 }

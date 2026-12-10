@@ -91,7 +91,8 @@ async function provision() {
 }
 
 function pushSchema(url) {
-  const result = spawnSync("npx", ["prisma", "db", "push", "--skip-generate", "--accept-data-loss"], {
+  // No --accept-data-loss: a schema change that would delete data stops the build for a person to look at.
+  const result = spawnSync("npx", ["prisma", "db", "push", "--skip-generate"], {
     cwd: root,
     env: { ...process.env, DATABASE_URL: url },
     encoding: "utf8",

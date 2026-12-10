@@ -10,4 +10,5 @@ export const WHATS_NEW = [
   "Real stars now start as stars. Nobody under 18 can be signed.",
   "Scouting has one-tap filters and a shortlist.",
   "Offers have one-tap asks for more money, more backend, or top billing.",
+  "Backend fixed: points you negotiate now pay, and Finance shows what is still to come.",
 ];

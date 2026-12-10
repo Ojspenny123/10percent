@@ -9,6 +9,12 @@
 - Actors: stars start as stars, nobody under 18 is offered, birthplaces are tidied into countries.
 - Icons and stars need agency reputation before they will sign.
 - Fixed: franchise dates and personal leave could be booked over other work.
+- Fixed: asking for more money or billing on a deal with big backend points made the studio walk.
+- Fixed: backend points negotiated onto a deal with none never paid. They are now net points, and older saves start paying them.
+- Fixed: backend uses the commission agreed at signing, and actors cut from a film no longer collect it.
+- Points can only be negotiated by film leads and co-leads. Series offers carry none.
+- Finance shows each client's backend, paid and still to come.
+- Server: form input is checked, the actor catalog is cached, weekly saves write in bulk, and a build can no longer delete data to change the database layout.
 
 ## 7
 

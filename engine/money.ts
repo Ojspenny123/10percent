@@ -1,6 +1,6 @@
 import { BUDGETS, STAFF_INFO } from "./constants";
 import { expectedFee } from "./people";
-import { absWeek } from "./schedule";
+import { absWeek, formatDate, fromAbs } from "./schedule";
 import type { RngState } from "./rng";
 import { chance, next } from "./rng";
 import type {
@@ -408,6 +408,8 @@ export function incomeTimeline(state: GameState): { label: string; upfront: numb
     const key = Math.floor(absWeek(entry.date) / 4);
     const row = buckets.get(key) ?? { upfront: 0, backend: 0, bonus: 0, series: 0, production: 0 };
     const bucket = entry.bucket ?? "other";
+    // Rent and other spending is not income, so it must not open an empty period.
+    if (!["film", "backend", "bonus", "series", "pilot", "production"].includes(bucket)) continue;
     if (bucket === "film") row.upfront += entry.amount;
     else if (bucket === "backend") row.backend += entry.amount;
     else if (bucket === "bonus") row.bonus += entry.amount;
@@ -418,7 +420,7 @@ export function incomeTimeline(state: GameState): { label: string; upfront: numb
   return [...buckets.entries()]
     .sort((a, b) => a[0] - b[0])
     .slice(-8)
-    .map(([key, row]) => ({ label: `W${key * 4}`, ...row }));
+    .map(([key, row]) => ({ label: `From ${formatDate(fromAbs(key * 4))}`, ...row }));
 }
 
 export function packageCost(input: { tier: BudgetTier; cast: number; director: number; marketing: number }): {
