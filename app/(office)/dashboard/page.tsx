@@ -10,7 +10,7 @@ import { Portrait } from "@/components/portrait";
 import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
-import { absWeek, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, presentApproach } from "@/engine";
+import { absWeek, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
 import { recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
@@ -256,7 +256,7 @@ function Choose({ action, fields, label, className, title }: { action: (data: Fo
 /** Everything waiting on the player, in the order the week-blocking banner lists it. */
 function storiesFor(state: GameState): Story[] {
   const stories: Story[] = [];
-  for (const row of openDecisions(state)) {
+  for (const row of [...openDecisions(state), ...openInvitations(state)]) {
     const event = state.events.find((item) => item.id === row.id);
     if (event) continue;
     const offer = state.offers.find((item) => item.id === row.id);

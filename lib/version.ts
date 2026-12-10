@@ -1,14 +1,14 @@
-export const APP_VERSION = "8";
+export const APP_VERSION = "8.3";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
-  "A new trade-paper look with five sections: Desk, Clients, Talent, Deals, Agency.",
-  "The desk leads with whatever needs you, then shows what changed since last week.",
-  "Real stars now start as stars. Nobody under 18 can be signed.",
-  "Scouting has one-tap filters and a shortlist.",
-  "Offers have one-tap asks for more money, more backend, or top billing.",
-  "Backend fixed: points you negotiate now pay, and Finance shows what is still to come.",
+  "Meetings, invitations and brand deals no longer stop the week. Leave them and they lapse.",
+  "Franchises can run as long as they keep doing well.",
+  "Your own studio: forecasts, release plans, studio partnerships, sequels, franchises and merchandise.",
+  "Directing works: your clients direct real films, including yours.",
+  "Awards page with nominations and wins by show.",
+  "Sequels have their own names, and franchises are grouped on career screens.",
 ];

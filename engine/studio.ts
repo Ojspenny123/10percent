@@ -107,7 +107,8 @@ export function brandBoost(state: GameState, production: Production): { boost: n
     boost -= 0.12;
     notes.push(`Without ${star.name} the opening drops 12%.`);
   }
-  const tired = Math.max(0, (production.sequelNumber ?? 2) - 4) * 0.08;
+  // Long series cool a little, never enough on their own to sink a well-liked one.
+  const tired = Math.min(0.15, Math.max(0, (production.sequelNumber ?? 2) - 4) * 0.03);
   if (tired) {
     boost -= tired;
     notes.push(`Part ${production.sequelNumber} of a series: audiences are tiring.`);

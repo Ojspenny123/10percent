@@ -159,10 +159,13 @@ export function homeMarket(nationality: string | null, cityId: string | undefine
   return "international";
 }
 
-export function openDecisions(state: GameState): { id: string; title: string; href: string }[] {
-  const rows: { id: string; title: string; href: string }[] = [];
+type Waiting = { id: string; title: string; href: string };
+
+/** What has to be answered before the week can end. */
+export function openDecisions(state: GameState): Waiting[] {
+  const rows: Waiting[] = [];
   for (const event of state.events) {
-    if (event.resolved || !event.choices?.length) continue;
+    if (event.resolved || !event.choices?.length || event.type === "directing_job") continue;
     if (event.expires && cmpDate(event.expires, state.date) < 0) continue;
     rows.push({ id: event.id, title: event.title, href: `/dashboard#event-${event.id}` });
   }
@@ -174,6 +177,12 @@ export function openDecisions(state: GameState): { id: string; title: string; hr
     if (!client || !project) continue;
     rows.push({ id: offer.id, title: `${client.name}: ${project.title}`, href: `/offers?offer=${offer.id}` });
   }
+  return rows;
+}
+
+/** Meetings, invitations and brand deals. Take them or leave them: left alone, they lapse. */
+export function openInvitations(state: GameState): Waiting[] {
+  const rows: Waiting[] = [];
   for (const approach of state.approaches) {
     if (approach.status !== "pending") continue;
     if (approach.expires && cmpDate(approach.expires, state.date) < 0) continue;
