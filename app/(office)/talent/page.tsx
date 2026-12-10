@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Empty, Kicker, MediumMark, PageHeader, buttonClass } from "@/components/ui";
-import { ageOn, fameFromStar, homeMarket, isEligible, openingProfile, preferredGenres, seedStats } from "@/engine";
+import { ageOn, fameFromStar, homeMarket, isEligible, livingCatalog, openingProfile, preferredGenres, seedStats } from "@/engine";
 import { foldName, reputationNeeded } from "@/engine/marquee";
 import { genderLabel } from "@/engine/people";
 import { shortlistAction, signAction } from "@/lib/actions";
@@ -28,7 +28,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
   const ageMin = Number(params.ageMin || 0);
   const ageMax = Number(params.ageMax || 100);
 
-  const everyone = catalog.actors
+  const everyone = livingCatalog(state, catalog).actors
     .filter((actor) => isEligible(actor, state.era, state.date.year))
     .map((actor) => {
       const client = signed.get(actor.id);

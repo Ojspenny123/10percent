@@ -511,7 +511,18 @@ export function spawnSeries(
   return project;
 }
 
-export function roleForClient(rng: RngState, client: Client, kind: "film" | "series"): { role: RoleType; billing: number } {
+/** Age changes the parts that come in: leads thin out late on, and arrive slowly for the very young. */
+export function roleForClient(rng: RngState, client: Client, kind: "film" | "series", age: number | null = null): { role: RoleType; billing: number } {
+  const slot = roleByFame(rng, client, kind);
+  const lead = slot.role === "Lead" || slot.role === "Co-lead";
+  if (age == null || !lead || client.stats.starPower >= 75) return slot;
+  const older = age >= 65 ? 0.8 : age >= 55 ? 0.55 : age < 22 && client.stats.starPower < 60 ? 0.5 : 0;
+  // A fixed roll per person per year keeps the main dice sequence untouched.
+  const roll = ((Math.imul(client.personId + age, 2654435761) >>> 0) % 100) / 100;
+  return roll < older ? { role: "Supporting", billing: 3 } : slot;
+}
+
+function roleByFame(rng: RngState, client: Client, kind: "film" | "series"): { role: RoleType; billing: number } {
   if (kind === "series") {
     if (client.fame === "Icon" || client.fame === "A-list" || client.fame === "Known") return { role: "Series Regular", billing: 1 };
     if (chance(rng, 0.4)) return { role: "Recurring", billing: 3 };

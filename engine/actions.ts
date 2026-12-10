@@ -1,3 +1,4 @@
+import { livingCatalog } from "./careers";
 import { canNegotiatePoints } from "./money";
 import { reputationNeeded } from "./marquee";
 import { STAFF_INFO } from "./constants";
@@ -120,6 +121,17 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
   const character = project.openRole?.character ?? offer.character ?? "Lead";
   const existing = offer.renewal ? project.cast.find((member) => member.personId === client.personId) : undefined;
   if (existing) {
+    const first = existing.seasonNumber ?? 1;
+    const done = project.seasons.filter((season) => season.number >= first && season.number < (offer.seasonNumber ?? first));
+    if (done.length) {
+      // Keep what the old deal earned before the new one replaces it.
+      const episodes = done.reduce((sum, season) => sum + (existing.episodes ?? season.episodes), 0);
+      existing.prior = {
+        from: existing.prior?.from ?? first,
+        episodes: (existing.prior?.episodes ?? 0) + episodes,
+        earnings: (existing.prior?.earnings ?? 0) + (existing.episodeFee ?? 0) * episodes,
+      };
+    }
     existing.active = true;
     existing.writtenOut = false;
     existing.role = offer.role;
@@ -279,6 +291,7 @@ function applyDecline(state: GameState, offer: Offer): void {
   if (member) {
     member.writtenOut = true;
     member.active = false;
+    if (offer.seasonNumber) member.lastSeason = offer.seasonNumber - 1;
   }
 }
 
@@ -371,6 +384,8 @@ export function signClient(
   personId: number,
   terms: { commission: number; years: number; exclusive: boolean; exitClause: boolean },
 ): ActionResult {
+  catalog = livingCatalog(input, catalog);
+  if (input.retired?.includes(personId)) return { state: input, ok: false, message: "They have retired." };
   const state = clone(input);
   let existing = state.clients.find((c) => c.personId === personId);
   if (existing?.agency === "player" && existing.contract) {

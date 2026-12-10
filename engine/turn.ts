@@ -1,3 +1,4 @@
+import { applySeasonEffects, livingCatalog, markProgress, newYearForPeople } from "./careers";
 import { acceptOffer, applyEventChoice, book, bumpRep, closeApproachInbox, closeInbox, declineOffer, pushApproach, resolveBrand, tierBias } from "./actions";
 import {
   buildBlocks,
@@ -36,7 +37,7 @@ import { quotePackage, canNegotiatePoints } from "./money";
 import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from "./productions";
 import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentPlan, agentHandles, resolveTalk } from "./v7";
 import { sameCountry } from "./rivals";
-import { agencyTier, clamp, clientFromCatalog, expectedFee, fameFromStar, isEligible, traitHints } from "./people";
+import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, fameFromStar, isEligible, traitHints } from "./people";
 import { chance, float, int, pick } from "./rng";
 import {
   absWeek,
@@ -88,7 +89,7 @@ export function advanceWeeks(
   let stepped = 0;
   let note = "";
   for (let i = 0; i < max; i++) {
-    const paused = stepWeek(state, catalog, options);
+    const paused = stepWeek(state, livingCatalog(state, catalog), options);
     stepped += 1;
     if (paused && options.stopOnEvent) {
       note = "Paused for a decision in the inbox.";
@@ -110,6 +111,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   state.date = addWeeks(state.date, 1);
   state.lastTurn = [];
   if (state.date.week === 1) shiftTrends(state);
+  newYearForPeople(state, catalog);
   decayBuzz(state);
   const scout = state.agency.staff.find((member) => member.role === "scout")?.level ?? 0;
   if (scout > 0) {
@@ -142,6 +144,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   const paused = maybeEvent(state, options);
   writeNews(state);
   snapshotHistory(state);
+  markProgress(state);
   trim(state);
   tickV7(state, catalog, Boolean(options.autoResolveEvents));
   if (!options.autoResolveEvents) settleWithAgents(state);
@@ -344,6 +347,7 @@ function resolveSeries(state: GameState): void {
       rng: state.rng,
     });
     season.renewal = outcome;
+    applySeasonEffects(state, project, season);
     project.phase = outcome === "cancelled" ? "ended" : "hiatus";
     const avg = season.viewership.reduce((s, n) => s + n, 0) / Math.max(1, season.viewership.length);
     state.news.unshift({
@@ -406,6 +410,7 @@ function resolveSeries(state: GameState): void {
         }
         applyStay(state, project, member, nextSeason);
       }
+      for (const member of project.cast) if (member.writtenOut) member.lastSeason ??= season.number;
     } else {
       project.ended = true;
       for (const member of project.cast) {
@@ -700,7 +705,7 @@ function maybeSideOffer(state: GameState, catalog: Catalog, client: Client): voi
 function createPlayerOffer(state: GameState, catalog: Catalog, client: Client, forcedKind?: "film" | "series", regional = false): void {
   const rng = state.rng;
   const kind = forcedKind ?? (client.fame === "Icon" ? "film" : chance(rng, 0.24) ? "series" : "film");
-  const slot = roleForClient(rng, client, kind);
+  const slot = roleForClient(rng, client, kind, ageOn(client.birthday, state.date));
   for (let attempt = 0; attempt < 4; attempt++) {
     const total = genreTotal(state);
     let genre = preferredGenreOrBalance(state, client);

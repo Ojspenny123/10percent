@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClientCalendar } from "@/components/calendar";
+import { PendingOffers } from "@/components/offer-actions";
 import { Attributes, DirectedTable, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
 import { Card, Explain, MoodDot, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
-import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, personBlocks, phaseAt, workStatus } from "@/engine";
+import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, livingCatalog, personBlocks, phaseAt, workStatus } from "@/engine";
 import { money } from "@/lib/format";
 import { genderLabel } from "@/engine/people";
 import { absWeek, contractEnd } from "@/engine/schedule";
@@ -25,7 +26,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
   if (!active) redirect("/");
   const { state } = active;
   const catalog = await loadCatalog();
-  const asActor = catalog.actors.find((row) => row.id === personId);
+  const asActor = livingCatalog(state, catalog).actors.find((row) => row.id === personId) ?? catalog.actors.find((row) => row.id === personId);
   const asDirector = catalog.directors.find((row) => row.id === personId);
   const person = asActor ?? asDirector;
   const client = state.clients.find((row) => row.personId === personId);
@@ -74,7 +75,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
         figures={figures}
         badges={
           <>
-            <span className="bg-white px-2 py-0.5 text-xs font-semibold">{mine ? "Your client" : card.agency === "rival" ? "With a rival" : "Unsigned"}</span>
+            <span className="bg-white px-2 py-0.5 text-xs font-semibold">{card.retired ? "Retired" : mine ? "Your client" : card.agency === "rival" ? "With a rival" : "Unsigned"}</span>
             {directorOnly ? null : (
               <>
                 <span className="bg-white px-2 py-0.5 text-xs font-semibold">{card.fame}, {card.careerStage.toLowerCase()}</span>
@@ -98,6 +99,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
         {tab === "overview" ? <Overview card={card} person={person} state={state} directorOnly={directorOnly} directs={directs} /> : null}
         {tab === "calendar" ? (
           <div className="space-y-6">
+            <PendingOffers state={state} personId={personId} back={`/actors/${personId}?tab=calendar`} />
             <ClientCalendar months={clientCalendar(state, personId, page)} today={absWeek(state.date)} page={page} href={(next) => `/actors/${personId}?tab=calendar&page=${next}`} />
             <Schedule state={state} projects={projects} personId={personId} />
           </div>
@@ -174,7 +176,7 @@ function Overview({ card, person, state, directorOnly, directs }: { card: Client
           ) : null}
         </div>
       </div>
-      {mine ? null : <Unsigned personId={personId} name={card.name} />}
+      {mine || card.retired ? null : <Unsigned personId={personId} name={card.name} />}
       {directorOnly ? null : (
         <section>
           <SectionTitle>Jobs and results</SectionTitle>

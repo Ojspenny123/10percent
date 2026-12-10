@@ -356,9 +356,12 @@ export function seriesHistory(state: GameState, personId: number): {
     if (project.kind !== "series") continue;
     const member = project.cast.find((row) => row.personId === personId);
     if (!member) continue;
-    const worked = project.seasons.filter((season) => member.seasonNumber == null || season.number >= member.seasonNumber);
-    if (worked.length === 0) continue;
+    const worked = project.seasons.filter(
+      (season) => (member.seasonNumber == null || season.number >= member.seasonNumber) && (!member.writtenOut || member.lastSeason == null || season.number <= member.lastSeason),
+    );
+    if (worked.length === 0 && !member.prior) continue;
     const numbers = worked.map((season) => season.number);
+    if (member.prior) numbers.unshift(member.prior.from);
     const years = worked.flatMap((season) => [season.producedYear ?? season.shootStart.year, season.releasedYear ?? season.premiere.year]);
     const episodes = worked.reduce((sum, season) => sum + (member.episodes ?? season.episodes), 0);
     const earnings = worked.reduce((sum, season) => sum + (member.episodeFee ?? 0) * (member.episodes ?? season.episodes), 0);
@@ -368,8 +371,8 @@ export function seriesHistory(state: GameState, personId: number): {
       role: member.role,
       seasons: numbers.length === 1 ? `Season ${numbers[0]}` : `Seasons ${numbers[0]}-${numbers[numbers.length - 1]}`,
       years: years.length ? `${Math.min(...years)}-${Math.max(...years)}` : "",
-      episodes,
-      earnings: earnings || member.fee,
+      episodes: episodes + (member.prior?.episodes ?? 0),
+      earnings: (earnings || (worked.length ? member.fee : 0)) + (member.prior?.earnings ?? 0),
       network: project.network,
     });
   }

@@ -2,6 +2,11 @@
 
 ## 8
 
+- Actors age: the young improve, leads thin out late in life, and some retire. Unsigned actors rise and fall each year.
+- Television seasons now move TV star power, talent and fame.
+- Player cards show what has gone up or down.
+- Accept or decline offers from the calendar.
+- Series salary adds up across renewed deals.
 - Actor and director pages are now a player card: attributes, representation, form, and a table of every job with pay and results.
 - Director names open their page.
 - New "Who is doing what" screen under Clients: every client on one timeline, free ones first.
