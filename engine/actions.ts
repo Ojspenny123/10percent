@@ -895,8 +895,15 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     client.stats.reputation = clamp(client.stats.reputation - 6, 1, 99);
     client.mood = "Unhappy";
   } else if (client && id === "spin") {
-    client.stats.buzz = clamp(client.stats.buzz - 3, 1, 99);
-    client.loyalty = clamp(client.loyalty + 1, 1, 99);
+    if (staffLevel(state, "publicist") > 0) {
+      client.stats.buzz = clamp(client.stats.buzz - 1, 1, 99);
+      client.loyalty = clamp(client.loyalty + 2, 1, 99);
+      outcome = `Your publicist turned it round. ${client.name} came out almost untouched.`;
+    } else {
+      client.stats.buzz = clamp(client.stats.buzz - 5, 1, 99);
+      client.stats.reputation = clamp(client.stats.reputation - 3, 1, 99);
+      outcome = `With no publicist the reframe only half worked. ${client.name} took a knock to buzz and reputation.`;
+    }
   } else if (project && id === "delay" && cmpDate(state.date, shootEnd(project)) <= 0) {
     tryShift(state, project, 2);
   } else if (client && id === "push") {
@@ -984,6 +991,10 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
   } else if (client && id === "back_director") {
     client.loyalty = clamp(client.loyalty - 6, 1, 99);
     client.mood = "Unhappy";
+    if (project && !project.ended && !project.cancelled && project.totalGross == null) {
+      project.scriptQuality = clamp(project.scriptQuality + 5, 1, 99);
+      outcome = `${client.name} took the note. ${project.title} is better for it, though they have not enjoyed it.`;
+    }
   } else if (project && id === "accept_delay" && cmpDate(state.date, shootEnd(project)) <= 0) {
     tryShift(state, project, 2);
   } else if (id === "pay_overtime") {
@@ -994,10 +1005,13 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     client.mood = "Unhappy";
   } else if (client && (id === "direct_back" || id === "direct_small")) {
     const weeks = id === "direct_back" ? 14 : 6;
-    const busy = scheduleConflict(state, client.personId, state.date, addWeeks(state.date, weeks));
-    if (!busy) {
-      const cost = id === "direct_back" ? 80_000 : 20_000;
-      if (state.agency.cash >= cost) book(state, -cost, `Directing development · ${client.name}`, "production");
+    const cost = id === "direct_back" ? 80_000 : 20_000;
+    if (state.agency.cash < cost) {
+      outcome = `You cannot cover the $${cost.toLocaleString("en-US")}, so ${client.name}'s film did not happen.`;
+    } else {
+      // It goes in the first gap in their diary.
+      const start = firstFreeStart(state, client.personId, state.date, weeks);
+      book(state, -cost, `Directing development · ${client.name}`, "production");
       const aptitude = client.directingAptitude ?? 40;
       const result = aptitude >= 72 ? "strong" : aptitude >= 46 ? "mixed" : "flop";
       const fee = id === "direct_back" ? 250_000 : 40_000;
@@ -1014,15 +1028,27 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
       state.holds.push({
         id: `hold_${++state.seq}`,
         personId: client.personId,
-        start: { ...state.date },
-        end: addWeeks(state.date, weeks),
+        start: { ...start },
+        end: addWeeks(start, weeks),
         reason: `Directing ${title}`,
         kind: "personal",
       });
+      outcome = `${client.name} is directing ${title} from ${formatDate(start)}. Word on it: ${result}.`;
     }
   } else if (id === "bid_match" && event.personId) {
     const target = state.clients.find((row) => row.personId === event.personId);
-    if (target && target.agency !== "player" && !challengeBlocks(state, target)) {
+    // Your name, your lawyer and your office have to be worth as much as the actor's.
+    const pull = state.agency.reputation + staffLevel(state, "lawyer") * 8 + (state.agency.upgrades?.length ?? 0) * 2;
+    const needed = target ? { Unknown: 10, Working: 20, Known: 35, "A-list": 55, Icon: 70 }[target.fame] : 0;
+    if (target && target.agency !== "player" && challengeBlocks(state, target)) {
+      outcome = `Your challenge rules do not allow ${target.name}, so they did not sign.`;
+    } else if (target && target.agency !== "player" && pull < needed) {
+      target.agency = "rival";
+      target.rivalId = state.rivals[0]?.id ?? "meridian";
+      target.contract = { commission: 10, start: { ...state.date }, termYears: 2, exclusive: true, exitClause: false };
+      outcome = `${target.name} went to the rival anyway. A ${target.fame} name wants a bigger agency: build reputation, hire a lawyer or improve the office.`;
+    } else if (target && target.agency !== "player") {
+      outcome = `${target.name} signed with you at 8%.`;
       target.agency = "player";
       target.rivalId = null;
       target.contract = { commission: 8, start: { ...state.date }, termYears: 2, exclusive: true, exitClause: true };
