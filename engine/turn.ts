@@ -41,7 +41,7 @@ import {
 } from "./generate";
 import { quotePackage, canNegotiatePoints } from "./money";
 import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from "./productions";
-import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentPlan, agentHandles, resolveTalk, hasUpgrade } from "./v7";
+import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentVerdict, agentHandles, resolveTalk, hasUpgrade } from "./v7";
 import { sameCountry } from "./rivals";
 import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, fameFromStar, isEligible, traitHints } from "./people";
 import { chance, float, int, pick } from "./rng";
@@ -206,20 +206,37 @@ function settleWithAgents(state: GameState): void {
     state.agentNotes ??= [];
     state.agentNotes.unshift({ date: { ...state.date }, text });
   };
-  const pending = state.offers.filter((offer) => offer.status === "pending");
+  // Best-paid first, so a clash costs the lesser job.
+  const pending = state.offers.filter((offer) => offer.status === "pending").sort((x, y) => y.fee - x.fee);
   for (const offer of pending) {
-    const plan = agentPlan(state, offer);
+    const { plan, why } = agentVerdict(state, offer);
     if (plan === "escalate") continue;
+    const client = state.clients.find((row) => row.personId === offer.personId)!;
+    const agent = state.agents!.find((row) => row.id === client.agentId)!;
+    const title = state.projects.find((row) => row.id === offer.projectId)?.title ?? "a project";
+    const asked = offer.fee;
+    // A good negotiator gets a bit more before signing a film, up to what the studio would walk at.
+    if (plan === "accept" && (offer.pay ?? "flat") === "flat") {
+      state.offers.find((row) => row.id === offer.id)!.fee = Math.max(asked, Math.min(offer.walkAwayFee, Math.round((asked * (1 + agent.negotiation / 1000)) / 1000) * 1000));
+    }
     let result = plan === "accept" ? acceptOffer(state, offer.id, true) : declineOffer(state, offer.id);
-    if (!result.ok && plan === "accept") {
-      // The agent wanted the job but it cannot be taken (calendar clash etc.).
-      // They turn it down rather than hand a settled decision back to the player.
-      const declined = declineOffer(state, offer.id);
-      if (declined.ok) result = { ...declined, message: `${result.message} Turned down instead.` };
+    let text = "";
+    if (result.ok && plan === "accept") {
+      const taken = result.state.offers.find((row) => row.id === offer.id)!;
+      text = taken.status === "accepted"
+        ? `${agent.name} took ${title} for ${client.name} at $${taken.fee.toLocaleString("en-US")}${taken.fee > asked ? `, up from $${asked.toLocaleString("en-US")}` : ""}: ${why}.`
+        : `${agent.name} put ${title} to ${client.name}, who said no.`;
+    } else if (result.ok) {
+      text = `${agent.name} turned down ${title} for ${client.name}: ${why}.`;
+    } else if (plan === "accept") {
+      // They wanted it but it cannot be taken, so they close it off.
+      const reason = result.message;
+      result = declineOffer(state, offer.id);
+      text = `${agent.name} could not take ${title} for ${client.name}. ${reason}`;
     }
     if (!result.ok) continue;
     copyState(state, result.state);
-    note(result.message);
+    note(text);
   }
   // Brand deals: agents take them, subject to the same fee threshold rule.
   for (const deal of [...state.brandDeals]) {

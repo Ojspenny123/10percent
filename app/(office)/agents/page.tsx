@@ -15,7 +15,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
   const clients = state.clients.filter((client) => client.agency === "player");
   return (
     <main>
-      <PageHeader title="Agents" lede="Named agents run routine offers. Big fees, franchises, pilots, and unhappy clients still come to you.">
+      <PageHeader title="Agents" lede="An agent reads each offer for their clients: takes the ones that suit, turns down the poor ones and pushes film fees up. What they did, and why, is listed under Agent activity.">
         <form action={hireAgentAction}><button className={buttonClass()}>Hire a junior agent · $25K</button></form>
       </PageHeader>
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
@@ -31,12 +31,13 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
               </div>
               <p className="mt-1 text-sm">Negotiation {agent.negotiation} · network {agent.network} · judgement {agent.judgement} · loyalty {agent.loyalty}</p>
               <p className="text-sm text-muted">Salary {money(agent.salary)} a week · workload {roster.length}/{agent.capacity} · commission tracked {money(agent.earnings)}</p>
+              <p className="mt-2 text-xs text-muted">On &ldquo;Asks me about big or close calls&rdquo;, pilots, renewals, franchises, long deals and unhappy clients also come to you. A promotion raises judgement and negotiation.</p>
               <form action={agentSettingsAction} className="mt-3 flex flex-wrap gap-2 text-sm">
                 <input type="hidden" name="id" value={agent.id} />
                 <select name="autonomy" defaultValue={agent.autonomy} className="border border-line px-2 py-1" aria-label="Autonomy">
-                  <option value="full">Full autonomy</option>
-                  <option value="threshold">Ask me for big things</option>
-                  <option value="important">Ask me for everything important</option>
+                  <option value="full">Decides everything</option>
+                  <option value="threshold">Asks me about big or close calls</option>
+                  <option value="important">Asks me about every offer</option>
                 </select>
                 <select name="tier" defaultValue={agent.tier} className="border border-line px-2 py-1" aria-label="Tier">
                   <option>Junior</option>
@@ -44,7 +45,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
                   <option>Senior</option>
                   <option>Partner</option>
                 </select>
-                <input name="feeThreshold" type="number" defaultValue={agent.feeThreshold} className="w-36 border border-line px-2 py-1" aria-label="Fee threshold" />
+                <label className="flex items-center gap-1">Big means a fee of $<input name="feeThreshold" type="number" defaultValue={agent.feeThreshold} className="w-32 border border-line px-2 py-1" /> or more</label>
                 <button className={buttonClass("secondary")}>Save settings</button>
               </form>
               <div className="mt-3 flex gap-2">

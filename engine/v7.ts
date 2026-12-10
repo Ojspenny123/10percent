@@ -2,7 +2,8 @@ import { campaignWeight, logRoom } from "./rooms";
 import { GENRES } from "./constants";
 import { sideRng } from "./career";
 import { nextId } from "./generate";
-import { book } from "./actions";
+import { actorFit, book } from "./actions";
+import { expectedFee } from "./people";
 import { CITIES, cityById, keepBigOffer, type CityInfo } from "./places";
 import { ensureRivalField, sameCountry, tickRivals } from "./rivals";
 import { clientFromCatalog } from "./people";
@@ -346,6 +347,11 @@ export function setAgent(state: GameState, id: string, patch: Partial<Pick<FirmA
   if (patch.autonomy) agent.autonomy = patch.autonomy;
   if (patch.feeThreshold) agent.feeThreshold = patch.feeThreshold;
   if (patch.tier && patch.tier !== agent.tier) {
+    // A promotion buys a sharper agent, not just a bigger salary.
+    const rank = ["Junior", "Agent", "Senior", "Partner"];
+    const step = (rank.indexOf(patch.tier) - rank.indexOf(agent.tier)) * 10;
+    agent.judgement = Math.max(1, Math.min(99, agent.judgement + step));
+    agent.negotiation = Math.max(1, Math.min(99, agent.negotiation + step));
     agent.tier = patch.tier;
     agent.capacity = patch.tier === "Partner" ? 12 : patch.tier === "Senior" ? 8 : patch.tier === "Agent" ? 6 : 4;
     agent.salary = patch.tier === "Partner" ? 4200 : patch.tier === "Senior" ? 3200 : patch.tier === "Agent" ? 2400 : 1800;
@@ -582,24 +588,46 @@ export function agentHandles(state: GameState, personId: number, fee: number): b
   return true;
 }
 
-export function agentPlan(state: GameState, offer: Offer): "accept" | "decline" | "escalate" {
+export type AgentVerdict = { plan: "accept" | "decline" | "escalate"; why: string };
+
+/** What the client's agent makes of an offer, judged on the offer itself. */
+export function agentVerdict(state: GameState, offer: Offer): AgentVerdict {
+  const ask = (why: string): AgentVerdict => ({ plan: "escalate", why });
   const client = state.clients.find((row) => row.personId === offer.personId && row.agency === "player");
-  if (!client?.agentId) return "escalate";
+  if (!client?.agentId) return ask("No agent.");
   const agent = state.agents?.find((row) => row.id === client.agentId);
-  if (!agent) return "escalate";
   const project = state.projects.find((row) => row.id === offer.projectId);
-  const escalate =
+  if (!agent) return ask("No agent.");
+  const big =
     offer.fee >= agent.feeThreshold ||
     offer.pay === "pilot" ||
+    Boolean(offer.renewal) ||
     (offer.deal && offer.deal.seasons >= 3) ||
     Boolean(project?.franchiseId) ||
-    Boolean(project?.playerInvolved) ||
-    client.loyalty < 42 ||
-    agent.autonomy === "important";
-  if (escalate && agent.autonomy !== "full") return "escalate";
-  if (agent.autonomy === "threshold" && offer.fee >= agent.feeThreshold) return "escalate";
-  const fit = agent.judgement + (client.preferredGenres.includes(agent.genre) ? 15 : 0) + agent.negotiation / 5;
-  return fit >= 70 ? "accept" : "decline";
+    project?.cast.some((member) => member.isPlayerClient && member.personId !== offer.personId) ||
+    client.loyalty < 42;
+  if (agent.autonomy === "important" || (agent.autonomy === "threshold" && big)) return ask("This one is yours to decide.");
+  if (!project) return { plan: "decline", why: "the project has gone away" };
+
+  const clash = scheduleConflict(state, client.personId, project.prepStart, shootEnd(project), project.id);
+  if (clash) return { plan: "decline", why: "the dates clash with work they already have" };
+  if (project.kind !== "series" && (offer.pay ?? "flat") === "flat" && project.prestige < 60 && offer.fee < expectedFee(client.fame, offer.role, project.budgetTier) * 0.75) {
+    return { plan: "decline", why: "the money is well under their rate" };
+  }
+  // The better their judgement, the more weak scripts they spot.
+  if (project.scriptQuality < 30 + Math.round(agent.judgement / 5) && project.prestige < 60) return { plan: "decline", why: "the script is weak" };
+  const fit = actorFit(client, project, offer.fee, offer.billing, offer.role);
+  // An agent who knows the genre reads those scripts better, and good judgement finds more to like.
+  const score = fit.score + (project.genres.includes(agent.genre) ? 8 : 0) + Math.round((agent.judgement - 50) / 8);
+  const doubt = fit.warning?.split(". ")[1]?.replace(/\.$/, "") ?? "it does not suit them";
+  if (score >= 52) return { plan: "accept", why: "it suits them" };
+  if (score < 40) return { plan: "decline", why: doubt };
+  if (agent.autonomy === "full") return score >= 46 ? { plan: "accept", why: "a fair job, though not a perfect fit" } : { plan: "decline", why: doubt };
+  return ask("Too close to call.");
+}
+
+export function agentPlan(state: GameState, offer: Offer): AgentVerdict["plan"] {
+  return agentVerdict(state, offer).plan;
 }
 
 export function tickV7(state: GameState, catalog: Catalog, autoResolve: boolean): void {

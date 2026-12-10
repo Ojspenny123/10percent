@@ -1,5 +1,6 @@
 # Changelog
 
+- Agents judge the offer itself instead of their own scores, handle offers on the middle setting, negotiate film fees, say why, and improve when promoted.
 - Sequels keep the same character, part, genre, director, studio and returning co-stars, including ones already in a save. The career screen groups franchises.
 - Choices now do what they say: publicist spin, taking a director's note, bidding wars and directing jobs. Finished holds leave the list.
 - Franchise sequel holds now turn into offers on the held dates. Holds left stuck with no film are re-dated and offered.
