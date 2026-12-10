@@ -420,6 +420,7 @@ function resolveSeries(state: GameState): void {
       for (const member of project.cast) {
         if (!member.active || member.writtenOut) continue;
         if (shouldWriteOut(state.rng, member, project.format, outcome)) {
+          member.exit = "The show wrote the character out";
           member.writtenOut = true;
           member.active = false;
           const client = state.clients.find((c) => c.personId === member.personId && c.agency === "player");
@@ -444,6 +445,7 @@ function resolveSeries(state: GameState): void {
           project.id,
         );
         if (!clash) continue;
+        member.exit = "Could not return: other work clashed with the shoot";
         member.writtenOut = true;
         member.active = false;
         const client = state.clients.find((c) => c.personId === member.personId && c.agency === "player");
@@ -456,6 +458,7 @@ function resolveSeries(state: GameState): void {
         if (!member.active || member.writtenOut) continue;
         const move = renewalMove(state, member, nextSeason.number);
         if (move === "drop") {
+          member.exit = "The studio did not bring the role back";
           member.writtenOut = true;
           member.active = false;
           const client = state.clients.find((c) => c.personId === member.personId && c.agency === "player");

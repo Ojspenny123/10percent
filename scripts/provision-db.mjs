@@ -66,8 +66,9 @@ function runtimeUrl(url) {
   return withParam(patientUrl(url), "connection_limit", 1);
 }
 
-function writeRuntimeEnv(url) {
-  writeFileSync(resolve(root, ".env.production"), `DATABASE_URL=${JSON.stringify(url)}\n`, { mode: 0o600 });
+function writeRuntimeEnv(url, temporary) {
+  const flag = temporary ? "TENPERCENT_TEMP_DB=1\n" : "";
+  writeFileSync(resolve(root, ".env.production"), `DATABASE_URL=${JSON.stringify(url)}\n${flag}`, { mode: 0o600 });
 }
 
 function remember(url, claimUrl) {
@@ -187,7 +188,7 @@ async function main() {
   console.log(`Using database host ${new URL(url).host}.`);
   await waitUntilReady(url);
   process.env.DATABASE_URL = url;
-  writeRuntimeEnv(runtimeUrl(url));
+  writeRuntimeEnv(runtimeUrl(url), !hostUrl);
   remember(url, claimUrl);
   await pushSchema(url);
 

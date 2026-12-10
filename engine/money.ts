@@ -143,7 +143,6 @@ export type WaterfallResult = {
   streamingNet: number;
   pool: number;
   investorTake: number;
-  loanPay: number;
   talent: { personId: number; name: string; backend: number; bonuses: number; isPlayerClient: boolean; commissionRate: number }[];
   agencyProfit: number;
   multiple: number;
@@ -171,7 +170,6 @@ export function runWaterfall(input: {
   marketing: number;
   distributorRate: number;
   investorShare: number;
-  loanBalance: number;
   talent: WaterfallTalent[];
   /** A pre-sale ignores the exhibitor split and treats the price as rentals. */
   sale?: number;
@@ -203,7 +201,7 @@ export function runWaterfall(input: {
     note: `${Math.round(input.distributorRate * 100)}% of theatrical rentals. Streaming keeps a separate 20% platform fee.`,
   });
   if (streamingNet > 0) {
-    lines.push({ label: "Streaming and home entertainment", amount: streamingNet, note: "After the platform fee, from quality and genre." });
+    lines.push({ label: "Streaming, TV and home entertainment", amount: streamingNet, note: "After the platform fee, from quality and genre." });
   }
 
   let pot = theatricalRentals - distributorFee + streamingNet;
@@ -250,9 +248,7 @@ export function runWaterfall(input: {
   pot -= budget;
 
   const profitStart = pot;
-  const loanPay = profitStart > 0 ? Math.min(Math.max(0, input.loanBalance), roundMoney(profitStart)) : 0;
-  pot = profitStart - loanPay;
-  if (loanPay > 0) lines.push({ label: "Loan repayment", amount: -loanPay, note: "Principal still outstanding on this picture." });
+  pot = profitStart;
 
   const investorTake = pot > 0 ? roundMoney(pot * Math.max(0, Math.min(0.8, input.investorShare))) : 0;
   pot -= investorTake;
@@ -311,7 +307,6 @@ export function runWaterfall(input: {
     streamingNet,
     pool: Math.max(0, profitStart),
     investorTake,
-    loanPay,
     talent: talentPay,
     agencyProfit,
     multiple: gross / Math.max(1, cost),

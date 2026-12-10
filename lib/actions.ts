@@ -21,6 +21,8 @@ import {
   abandonProduction,
   attachCast,
   attachDirector,
+  fillCast,
+  removeCast,
   chooseConcept,
   chooseDistribution,
   developProduction,
@@ -391,6 +393,18 @@ export async function castAction(formData: FormData) {
   const fee = number(formData, "fee", 0, 0, 1_000_000_000);
   const catalog = await loadCatalog();
   await withSave(`/productions/${id}`, formData, (state) => attachCast(state, catalog, id, personId, role, fee));
+}
+
+export async function fillCastAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const catalog = await loadCatalog();
+  await withSave(`/productions/${id}`, formData, (state) => fillCast(state, catalog, id));
+}
+
+export async function removeCastAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const personId = Number(formData.get("personId"));
+  await withSave(`/productions/${id}`, formData, (state) => removeCast(state, id, personId));
 }
 
 export async function shootDatesAction(formData: FormData) {

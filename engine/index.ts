@@ -24,3 +24,6 @@ export * from "./newcomers";
 export * from "./records";
 export * from "./buzz";
 export * from "./box-office";
+export * from "./casting-fill";
+export * from "./film-money";
+export * from "./series-runs";

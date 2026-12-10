@@ -80,7 +80,6 @@ describe("waterfall", () => {
       marketing: 100,
       distributorRate: 0.2,
       investorShare: 0.5,
-      loanBalance: 0,
       talent: [{
         personId: 1,
         name: "A",
@@ -178,7 +177,6 @@ describe("weekly backend", () => {
       marketing: project.marketing,
       distributorRate: 0.22,
       investorShare: 0,
-      loanBalance: 0,
       talent: [{ personId: 4, name: "Actor 4", upfront: 2_000_000, style: "box_office", points: 5, bonuses: [], isPlayerClient: true, commissionRate: 10 }],
     });
     expect(Math.abs(total - result.talent[0]!.backend)).toBeLessThanOrEqual(2);
@@ -232,7 +230,6 @@ describe("backend migration for existing saves", () => {
       marketing: project.marketing,
       distributorRate: 0.22,
       investorShare: 0,
-      loanBalance: 0,
       talent: [{ personId: 4, name: "Actor 4", upfront: 2_000_000, style: "box_office", points: 5, bonuses: [], isPlayerClient: true, commissionRate: 10 }],
     }).talent[0]!.backend;
   const talentTotal = (state: ReturnType<typeof fresh>, projectId: string) =>

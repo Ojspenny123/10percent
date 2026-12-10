@@ -1,6 +1,7 @@
 import { livingCatalog } from "./careers";
 import { absWeek } from "./schedule";
-import { LATEST, actorBusy, clashAt, productionWindow } from "./production-dates";
+import { LATEST, actorBusy, clashAt, directorBusy, productionWindow } from "./production-dates";
+import { PRODUCTION_MODEL, filmCosts, financeQuote, settleFilm, settlementLines, type Settlement } from "./film-money";
 import { logRoom } from "./rooms";
 import { book } from "./actions";
 import { sideRng } from "./career";
@@ -191,6 +192,9 @@ export function attachDirector(input: GameState, catalog: Catalog, productionId:
   if (!production || production.stage !== "packaging") return fail(state, "Attach a director while the picture is being packaged.");
   const director = catalog.directors.find((row) => row.id === directorId);
   if (!director) return fail(state, "That director is not in the cache.");
+  const dates = productionWindow(state, production);
+  const booked = clashAt(directorBusy(state, directorId, production), absWeek(dates.shootStart), dates.weeks);
+  if (booked) return fail(state, `${director.name} is on ${booked} for those dates. Move the shoot or pick someone else.`);
   const acclaim = clamp(director.avgRating * 10, 1, 99);
   const pull = clamp(20 + director.popularity, 1, 99);
   production.directorId = director.id;
@@ -206,6 +210,7 @@ export function attachCast(input: GameState, catalog: Catalog, productionId: str
   const production = findProduction(state, productionId);
   if (!production || production.stage !== "packaging") return fail(state, "Cast is attached during packaging, before the money is locked.");
   if (production.cast.some((member) => member.personId === personId)) return fail(state, "They are already on this picture.");
+  if (role === "Lead" && production.cast.some((member) => member.role === "Lead")) return fail(state, "The picture already has a lead. Make them co-lead, or remove the lead first.");
   const client = personClient(state, catalog, personId);
   if (!client) return fail(state, "That actor is not available.");
   const quote = quotePackage({ fame: client.fame, role, tier: production.tier, filmStar: client.filmStar, genre: production.genre });
@@ -239,6 +244,7 @@ export function attachCast(input: GameState, catalog: Catalog, productionId: str
       if (loyalty.delta <= -6) live.mood = live.mood === "Furious" ? "Furious" : "Uneasy";
       if (loyalty.delta >= 8 && (live.mood === "Uneasy" || live.mood === "Content")) live.mood = "Thrilled";
     }
+    member.loyaltyDelta = loyalty.delta;
     loyaltyLine = loyalty.line;
   }
   return ok(state, `${client.name} is in as ${role} for $${offered.toLocaleString("en-US")}. ${loyaltyLine}`, `/productions/${production.id}`);
@@ -257,37 +263,17 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   const dates = productionWindow(state, production);
   const gone = production.cast.filter((member) => clashAt(actorBusy(state, member.personId, production), absWeek(dates.shootStart), production.shootWeeks));
   if (gone.length) return fail(state, `${gone.map((member) => member.name).join(" and ")} can no longer make these dates. Move the shoot first.`);
-  const marketingRate = BUDGETS[production.tier].marketing;
-  const cast = production.cast.reduce((sum, member) => sum + member.fee, 0);
-  const preview = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: 0 });
-  const marketing = Math.round((preview.cast + preview.director + preview.crew + preview.production + preview.contingency) * marketingRate);
-  const cost = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing });
-  const bay = state.agency.upgrades?.includes("edit_bay") ? 0.92 : 1;
-  const full = cost.cast + cost.director + cost.crew + cost.production + cost.contingency;
-  const negative = Math.round(full * bay);
-  let playerShare = negative;
-  let loanPrincipal = 0;
-  let investorShare = 0;
-  let presale = 0;
-  if (plan === "loan") {
-    playerShare = Math.round(negative * 0.35);
-    loanPrincipal = negative - playerShare;
-  } else if (plan === "investors") {
-    playerShare = Math.round(negative * 0.4);
-    investorShare = 0.5;
-  } else if (plan === "studio") {
-    presale = Math.round(negative * 0.7);
-    playerShare = negative - presale;
-    investorShare = 0.4;
-    production.distributorFee = Math.max(production.distributorFee, 0.25);
-  }
-  const cushion = weeklyOverhead(state) * Math.max(8, production.shootWeeks);
-  const playerCash = playerShare + marketing;
-  if (state.agency.cash < playerCash + cushion) {
-    return fail(state, `This plan needs $${(playerCash + cushion).toLocaleString("en-US")} in cash so rent and salaries survive the shoot. You have $${state.agency.cash.toLocaleString("en-US")}.`);
+  const directorClash = clashAt(directorBusy(state, production.directorId, production), absWeek(dates.shootStart), production.shootWeeks);
+  if (directorClash) return fail(state, `${production.directorName} is on ${directorClash} for those dates. Move the shoot or change director.`);
+  const costs = filmCosts(state, production);
+  const quote = financeQuote(state, production, plan);
+  const { negative, marketing, investorShare, loan: loanPrincipal, upfront: playerCash } = quote;
+  if (plan === "studio") production.distributorFee = Math.max(production.distributorFee, 0.25);
+  if (!quote.affordable) {
+    return fail(state, `This plan needs $${quote.needed.toLocaleString("en-US")} in cash so rent and salaries survive the shoot. You have $${state.agency.cash.toLocaleString("en-US")}.`);
   }
   book(state, -playerCash, `Production spend · ${concept.title}`, "production");
-  if (bay < 1) logRoom(state, "edit_bay", full - negative);
+  if (costs.saved > 0) logRoom(state, "edit_bay", costs.saved);
   if (plan === "loan") {
     state.loans!.push({
       id: nextId(state, "loan"),
@@ -335,7 +321,9 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   production.investorShare = investorShare;
   production.marketing = marketing;
   production.budget = negative;
-  production.salePrice = Math.round(negative * (0.9 + concept.scriptQuality / 250));
+  production.funded = quote.funded;
+  // A buyer pays about cost: more for a strong script, less for a weak one.
+  production.salePrice = Math.round(negative * (0.64 + concept.scriptQuality / 200));
   return ok(state, `${concept.title} is financed with ${plan}. It shoots ${formatDate(window.shootStart)}.`, `/productions/${production.id}`);
 }
 
@@ -453,7 +441,8 @@ function waterfallFor(state: GameState, project: Project): { production: Product
   const production = state.productions!.find((row) => row.projectId === project.id);
   if (project.streamingTotal == null && production?.distribution !== "sale") {
     const concept = production?.concepts[production.conceptIndex ?? -1];
-    project.streamingTotal = streamingIncome({
+    // Your own film also sells to TV, airlines and territories, which is where a modest hit gets into profit.
+    project.streamingTotal = (production ? OWN_FILM_AFTERMARKET[project.budgetTier] : 1) * streamingIncome({
       budget: project.budget,
       tier: project.budgetTier,
       genre: project.genres[0] ?? "Drama",
@@ -475,7 +464,6 @@ function waterfallFor(state: GameState, project: Project): { production: Product
       commissionRate: member.commissionRate ?? client?.contract?.commission ?? 10,
     };
   });
-  const loanBalance = state.loans!.filter((loan) => loan.productionId === production?.id).reduce((sum, loan) => sum + loan.balance, 0);
   return {
     production,
     input: {
@@ -483,10 +471,9 @@ function waterfallFor(state: GameState, project: Project): { production: Product
       international: project.internationalTotal ?? 0,
       streaming: project.streamingTotal ?? 0,
       budget: production?.budget || project.budget,
-      marketing: project.marketing,
+      marketing: production?.distribution === "sale" ? 0 : project.marketing,
       distributorRate: production?.distributorFee ?? 0.22,
       investorShare: production?.investorShare ?? 0,
-      loanBalance,
       talent,
       sale: production?.distribution === "sale" ? production.salePrice : undefined,
     },
@@ -550,8 +537,10 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
   if (state.payouts!.some((row) => row.projectId === project.id)) return;
   const { production, input } = waterfallFor(state, project);
   const waterfall = runWaterfall(input);
-  if (production) {
-    production.waterfall = { lines: waterfall.lines, agencyProfit: waterfall.agencyProfit };
+  const settlement = production ? settlementFor(state, project, production, waterfall.agencyProfit, input.budget) : null;
+  if (production && settlement) {
+    production.waterfall = { lines: [...waterfall.lines.filter((line) => line.label !== "Agency profit"), ...settlementLines(settlement)], agencyProfit: settlement.net };
+    production.settlement = settlement;
     production.sleeper = Boolean(project.sleeper);
     production.stage = "released";
   }
@@ -585,33 +574,84 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
       });
     }
   }
-  if (production && waterfall.agencyProfit !== 0) {
-    const chunks = splitAmount(Math.abs(waterfall.agencyProfit), 3);
-    const sign = waterfall.agencyProfit < 0 ? -1 : 1;
-    chunks.forEach((amount, index) => {
-      if (amount <= 0) return;
-      state.payouts!.push({
-        id: nextId(state, "pay"),
-        projectId: project.id,
-        personId: 0,
-        name: state.agency.name,
-        kind: "profit",
-        amount: amount * sign,
-        commissionRate: 0,
-        due: addWeeks(state.date, [1, 12, 30][index] ?? 12),
-        paid: false,
-      });
+  if (production && settlement) {
+    repayLoans(state, production, settlement.loanRepaid);
+    // A sale is one cheque. A cinema release pays out as the money is collected.
+    const instalments = production.distribution === "sale" ? 1 : 3;
+    splitAmount(settlement.back, instalments).forEach((amount, index) => {
+      if (amount > 0) pushProfit(state, project.id, amount, addWeeks(state.date, [1, 12, 30][index] ?? 12));
     });
   }
-  if (production?.plan === "loan") {
-    const owed = waterfall.loanPay;
-    for (const loan of state.loans!) {
-      if (loan.productionId !== production.id || owed <= 0) continue;
-      const pay = Math.min(loan.balance, owed);
-      loan.balance -= pay;
-    }
+}
+
+function settlementFor(state: GameState, project: Project, production: Production, surplus: number, budget: number): Settlement {
+  const loans = state.loans!.filter((loan) => loan.productionId === production.id);
+  const sold = production.distribution === "sale";
+  // Pictures financed before this was recorded: work it out from the plan.
+  const funded = production.funded ?? Math.round(budget * (production.plan === "investors" ? 0.6 : production.plan === "studio" ? 0.7 : 0));
+  return settleFilm({
+    surplus,
+    budget,
+    marketing: sold ? 0 : project.marketing,
+    unspent: sold ? project.marketing : 0,
+    funded,
+    loanPrincipal: loans.reduce((sum, loan) => sum + loan.principal, 0),
+    loanBalance: loans.reduce((sum, loan) => sum + loan.balance, 0),
+  });
+}
+
+function repayLoans(state: GameState, production: Production, amount: number): void {
+  let left = amount;
+  for (const loan of state.loans!) {
+    if (loan.productionId !== production.id || left <= 0) continue;
+    const pay = Math.min(loan.balance, left);
+    loan.balance -= pay;
+    left -= pay;
   }
 }
+
+function pushProfit(state: GameState, projectId: string, amount: number, due: GameDate): void {
+  state.payouts!.push({ id: nextId(state, "pay"), projectId, personId: 0, name: state.agency.name, kind: "profit", amount, commissionRate: 0, due, paid: false });
+}
+
+/**
+ * Own pictures used to take the budget and marketing off the takings a second time. Each released
+ * one is worked out again and the difference is paid to the agency.
+ */
+export function migrateProductions(state: GameState): void {
+  if ((state.productionModel ?? 1) >= PRODUCTION_MODEL) return;
+  lists(state);
+  let films = 0;
+  let owedTotal = 0;
+  for (const production of state.productions!) {
+    if (production.stage !== "released" || !production.projectId) continue;
+    const project = state.projects.find((row) => row.id === production.projectId);
+    if (!project) continue;
+    const { input } = waterfallFor(state, project);
+    const waterfall = runWaterfall(input);
+    const settlement = settlementFor(state, project, production, waterfall.agencyProfit, input.budget);
+    const old = state.payouts!.filter((row) => row.projectId === project.id && row.kind === "profit");
+    const received = old.filter((row) => row.paid).reduce((sum, row) => sum + row.amount, 0);
+    // The old rules had already sent part of the takings to the lender.
+    const lenderHad = -(production.waterfall?.lines.find((line) => line.label === "Loan repayment")?.amount ?? 0);
+    const owed = Math.max(0, settlement.back - received - lenderHad);
+    state.payouts = state.payouts!.filter((row) => !(row.projectId === project.id && row.kind === "profit" && !row.paid));
+    repayLoans(state, production, settlement.loanRepaid);
+    if (owed > 0) pushProfit(state, project.id, owed, { ...state.date });
+    const net = settlement.net - lenderHad;
+    production.settlement = { ...settlement, back: received + owed, net };
+    production.waterfall = { lines: [...waterfall.lines.filter((line) => line.label !== "Agency profit"), ...settlementLines(production.settlement)], agencyProfit: net };
+    films += 1;
+    owedTotal += owed;
+  }
+  state.productionModel = PRODUCTION_MODEL;
+  if (owedTotal > 0) {
+    note(state, `$${owedTotal.toLocaleString("en-US")} owed to you on your own films`, `The payout on ${films === 1 ? "your film" : `${films} of your films`} took the budget and marketing off twice. It has been worked out again and the money lands next week.`, "/finance");
+  }
+}
+
+/** How much more an own film makes after cinemas than the studios' pictures are credited with. */
+const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 1.7, indie: 2.1, mid: 2.7, studio: 2.7, tentpole: 3.2 };
 
 /** Backend, as a number: bump when the way backend is paid changes and old saves need re-running. */
 export const BACKEND_MODEL = 3;
@@ -808,7 +848,7 @@ export function settlePayouts(state: GameState): void {
     const project = state.projects.find((row) => row.id === payout.projectId);
     const title = project?.title ?? "a film";
     if (payout.kind === "profit") {
-      book(state, payout.amount, `Own-production profit · ${title}`, "production");
+      book(state, payout.amount, `Own-production takings · ${title}`, "production");
     } else {
       const commission = Math.round(payout.amount * payout.commissionRate / 100);
       const bucket = payout.kind === "bonus" ? "bonus" : "backend";
@@ -967,6 +1007,8 @@ export function marketFee(client: Pick<Client, "fame" | "filmStar">, role: RoleT
 
 export function previewCost(production: Production) {
   const cast = production.cast.reduce((sum, member) => sum + member.fee, 0);
-  const marketing = production.marketing || Math.round(((BUDGETS[production.tier].min + BUDGETS[production.tier].max) / 2) * BUDGETS[production.tier].marketing);
-  return packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: production.stage === "financed" ? production.marketing : marketing });
+  const estimate = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: 0 });
+  const locked = production.stage === "financed" || production.stage === "released";
+  const marketing = locked ? production.marketing : Math.round(estimate.total * BUDGETS[production.tier].marketing);
+  return packageCost({ tier: production.tier, cast, director: production.directorFee, marketing });
 }
