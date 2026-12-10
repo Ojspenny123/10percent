@@ -22,7 +22,7 @@ export function Nav({ decisions, nextHref }: { decisions: number; nextHref: stri
   const current = sectionFor(pathname);
   return (
     <>
-      <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t-2 border-ink bg-white md:static md:flex md:items-center md:gap-7 md:border-b md:border-t-0">
+      <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t-2 border-brand bg-white md:static md:flex md:items-center md:gap-7 md:border-b md:border-t-0">
         {SECTIONS.map((section) => (
           <Link
             key={section.name}

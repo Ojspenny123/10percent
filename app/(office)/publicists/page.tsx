@@ -8,6 +8,17 @@ export const dynamic = "force-dynamic";
 
 const KINDS = ["press", "charity", "interviews", "social", "brand", "crisis", "fyc"] as const;
 
+/** Costs match launchCampaign in the engine. */
+const CAMPAIGNS: Record<(typeof KINDS)[number], string> = {
+  press: "Press push, $40K",
+  charity: "Charity work, $25K",
+  interviews: "Interviews, $15K",
+  social: "Social media, $12K",
+  brand: "Brand building, $8K",
+  crisis: "Crisis handling, $30K",
+  fyc: "Awards campaign, $50K",
+};
+
 export default async function PublicistsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const query = await searchParams;
   const active = await readSlot();
@@ -46,7 +57,7 @@ export default async function PublicistsPage({ searchParams }: { searchParams: P
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Launch a campaign</h2>
       <form action={publicityAction} className="flex flex-wrap gap-2 text-sm">
         <select name="kind" className="border border-line px-2 py-1" aria-label="Campaign">
-          {KINDS.map((kind) => <option key={kind}>{kind}</option>)}
+          {KINDS.map((kind) => <option key={kind} value={kind}>{CAMPAIGNS[kind]}</option>)}
         </select>
         <select name="personId" className="border border-line px-2 py-1" aria-label="Client">
           {clients.map((client) => <option key={client.personId} value={client.personId}>{client.name}</option>)}
@@ -55,7 +66,7 @@ export default async function PublicistsPage({ searchParams }: { searchParams: P
       </form>
       <ul className="mt-4 space-y-2 text-sm">
         {(state.campaigns ?? []).map((row) => (
-          <li key={row.id} className="bg-white px-3 py-2">{row.kind} · {money(row.cost)} · {row.weeksLeft} weeks left {row.note ? `· ${row.note}` : ""}</li>
+          <li key={row.id} className="bg-white px-3 py-2">{CAMPAIGNS[row.kind]} · {money(row.cost)} · {row.weeksLeft} weeks left {row.note ? `· ${row.note}` : ""}</li>
         ))}
       </ul>
     </main>

@@ -78,6 +78,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Agent activity</h2>
       <ul className="space-y-1 text-sm">
         {(state.agentNotes ?? []).slice(0, 12).map((note, index) => <li key={index}>{note.text}</li>)}
+        {(state.agentNotes ?? []).length === 0 ? <li className="text-muted">Nothing yet. Notes appear once an agent is working for you.</li> : null}
       </ul>
     </main>
   );

@@ -79,7 +79,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Scouting" lede={`${rows.length.toLocaleString("en-US")} actors. Tap a filter, then sign or shortlist.`} />
       <div className="mb-4 flex flex-wrap gap-2">
         {CHIPS.map(([id, label]) => (
-          <Link key={id} href={chip === id ? "/talent" : `/talent?chip=${id}`} aria-pressed={chip === id} className={`border px-3 py-1.5 text-sm font-semibold ${chip === id ? "border-ink bg-ink text-white" : "border-ink hover:bg-wash"}`}>
+          <Link key={id} href={chip === id ? "/talent" : `/talent?chip=${id}`} aria-pressed={chip === id} className={`border px-3 py-1.5 text-sm font-semibold ${chip === id ? "border-brand bg-brand text-white" : "border-brand hover:bg-wash"}`}>
             {label}
             {id === "shortlist" && shortlist.length ? ` (${shortlist.length})` : ""}
           </Link>
@@ -113,7 +113,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
 
       <div className={picked ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}>
         {picked ? (
-          <aside className="h-fit border-2 border-ink p-4 lg:sticky lg:top-4 lg:order-2">
+          <aside className="h-fit border-2 border-brand p-4 lg:sticky lg:top-4 lg:order-2">
             <Kicker>{picked.agency === "rival" ? "Poach" : "Offer representation"}</Kicker>
             <h2 className="mt-1 text-2xl font-black tracking-tight">{picked.actor.name}</h2>
             <p className="text-sm text-muted">
@@ -149,7 +149,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
         ) : (
           <ul className={`grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 ${picked ? "" : "xl:grid-cols-4"}`}>
             {slice.map((row) => (
-              <li key={row.id} className="flex flex-col border-t-2 border-ink pt-2">
+              <li key={row.id} className="flex flex-col border-t-2 border-brand pt-2">
                 <Link href={`/actors/${row.id}`} className="block aspect-[2/3] overflow-hidden bg-wash">
                   <Portrait path={row.actor.profilePath} name={row.actor.name} />
                 </Link>
@@ -169,7 +169,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
                   ) : state.agency.reputation < reputationNeeded(row.standing) ? (
                     <span className="text-xs font-semibold text-muted">Needs reputation {reputationNeeded(row.standing)}</span>
                   ) : (
-                    <Link href={href(params, { sign: String(row.id) })} className="border border-ink bg-ink px-3 py-1.5 font-semibold text-white">
+                    <Link href={href(params, { sign: String(row.id) })} className="border border-brand bg-brand px-3 py-1.5 font-semibold text-white">
                       {row.agency === "rival" ? "Poach" : "Sign"}
                     </Link>
                   )}

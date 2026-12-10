@@ -14,6 +14,10 @@
 - Fixed: backend uses the commission agreed at signing, and actors cut from a film no longer collect it.
 - Points can only be negotiated by film leads and co-leads. Series offers carry none.
 - Finance shows each client's backend, paid and still to come.
+- Loading screens when you start or continue a game and when weeks run, and page placeholders while sections load.
+- Teal and pink colour scheme in place of black and white.
+- New start page: your latest game up front, picture-style year and city choices.
+- Tidied talk shows, publicists, executives, agents, finance, rivals and series pages.
 - Server: form input is checked, the actor catalog is cached, weekly saves write in bulk, and a build can no longer delete data to change the database layout.
 
 ## 7

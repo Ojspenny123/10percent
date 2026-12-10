@@ -85,7 +85,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
 
           {rest.length > 0 ? (
-            <div className="grid gap-x-8 border-t border-ink sm:grid-cols-2">
+            <div className="grid gap-x-8 border-t border-brand sm:grid-cols-2">
               {rest.map((story) => (
                 <article key={story.id} id={story.anchor} className="scroll-mt-6 border-b border-line py-4">
                   <Kicker>{story.kicker}</Kicker>
@@ -121,7 +121,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           {notes.length > 0 ? (
             <section>
-              <div className="flex items-end justify-between border-b-2 border-ink pb-1">
+              <div className="flex items-end justify-between border-b-2 border-brand pb-1">
                 <h2 className="text-sm font-black uppercase tracking-widest">In brief</h2>
                 {informationalUnread(state) > 0 ? (
                   <form action={readInboxAction}>
@@ -163,7 +163,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
         </div>
 
-        <aside className="space-y-8 lg:border-l lg:border-ink lg:pl-6">
+        <aside className="space-y-8 self-start bg-wash p-4">
           <section>
             <SectionTitle>Season goal</SectionTitle>
             <p className="mt-2 font-black">{goal.title}</p>

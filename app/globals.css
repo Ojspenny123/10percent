@@ -1,16 +1,19 @@
 @import "tailwindcss";
 
-/* Ten Percent is styled as a trade paper: white page, black rules, one red. */
+/* A trade paper in backlot colours: teal masthead and headings, pink for what to notice. */
 @theme inline {
-  --color-ink: #111111;
-  --color-muted: #555555;
+  --color-ink: #0f2b2a;
+  --color-muted: #4c6361;
   --color-card: #ffffff;
-  --color-line: #d8d8d8;
-  --color-wash: #f4f3f0;
-  --color-accent: #c21f26;
-  --color-accent-soft: #d9585e;
-  --color-accent-dark: #93151b;
-  --color-alert: #fbeceb;
+  --color-line: #d3e2df;
+  --color-wash: #e3f5f2;
+  --color-brand: #0b6b66;
+  --color-brand-dark: #084f4b;
+  --color-pop: #ff5d8f;
+  --color-accent: #c2255c;
+  --color-accent-soft: #e0668f;
+  --color-accent-dark: #8f1842;
+  --color-alert: #fde8ef;
   --color-good: #1d6b3a;
   --color-warn: #7a5200;
   --color-warn-wash: #fbf3dc;
@@ -22,13 +25,19 @@ html {
 }
 
 body {
-  background: #ffffff;
+  background: #fbfefd;
   color: var(--color-ink);
   font-family: var(--font-sans);
   min-height: 100vh;
 }
 
 @layer base {
+  h1,
+  h2,
+  h3 {
+    color: var(--color-brand);
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
   select,
   textarea {
@@ -39,16 +48,67 @@ body {
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--color-ink);
+    accent-color: var(--color-brand);
   }
 }
 
 ::selection {
-  background: #f6d3d5;
+  background: #ffd3e0;
   color: var(--color-ink);
 }
 
 :focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* The wait screen: type sets itself column by column while a red rule runs. */
+.press-late {
+  animation: press-appear 120ms linear 250ms both;
+}
+
+.press-line {
+  animation: press-appear 1ms linear both;
+}
+
+.press-type {
+  transform-origin: left;
+  animation: press-set 3s ease-out infinite both;
+}
+
+.press-bar {
+  animation: press-run 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Placeholder blocks while a page loads. */
+.skeleton {
+  background: var(--color-wash);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes press-appear {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
+}
+
+@keyframes press-set {
+  0% { transform: scaleX(0); }
+  15%, 85% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.2; }
+}
+
+@keyframes press-run {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+@keyframes skeleton {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .press-type, .press-bar, .skeleton { animation: none; }
+  .press-bar { width: 100%; }
 }

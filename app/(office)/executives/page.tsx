@@ -32,7 +32,7 @@ export default async function ExecutivesPage({ searchParams }: { searchParams: P
         {ROLES.map((role) => (
           <form key={role} action={hireExecAction}>
             <input type="hidden" name="role" value={role} />
-            <button className={buttonClass()} disabled={state.executives?.some((row) => row.role === role)}>Hire {role}</button>
+            <button className={buttonClass()} disabled={!execsUnlocked(state) || state.executives?.some((row) => row.role === role)}>Hire {role}</button>
           </form>
         ))}
       </div>
@@ -57,6 +57,7 @@ export default async function ExecutivesPage({ searchParams }: { searchParams: P
       <p className="mt-2 text-sm text-muted">Anything over these limits escalates. The COO can buy rooms inside the cap. The CCO can greenlight inside it. High bonus rates make them more aggressive.</p>
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Year by year</h2>
       <ul className="space-y-1 text-sm">
+        {(state.profitYears ?? []).length === 0 && (state.execNotes ?? []).length === 0 ? <li className="text-muted">Your first full year has not closed yet.</li> : null}
         {(state.profitYears ?? []).map((row) => <li key={row.year}>{row.year}: profit {money(row.profit)} · bonuses {money(row.bonus)}</li>)}
         {(state.execNotes ?? []).slice(0, 8).map((note, index) => <li key={index} className="text-muted">{note.text}</li>)}
       </ul>

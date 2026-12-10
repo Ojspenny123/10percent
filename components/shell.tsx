@@ -6,6 +6,7 @@ import type { GameState } from "@/engine/types";
 import { openDecisions } from "@/engine";
 import { buttonClass } from "@/components/ui";
 import { Nav } from "@/components/nav";
+import { PressScreen, type PressKind } from "@/components/press";
 import { SaveStatus } from "@/components/save-status";
 
 /**
@@ -15,6 +16,12 @@ import { SaveStatus } from "@/components/save-status";
 const submitScript = (version: number) =>
   `document.addEventListener("submit",function(event){var form=event.target;if(!form||!form.querySelector)return;var live=window.__TEN_VERSION;var input=form.querySelector("[name=version]");if(!input){input=document.createElement("input");input.type="hidden";input.name="version";form.appendChild(input);}if(live)input.value=String(live);else if(!input.value)input.value=${JSON.stringify(String(version))};window.setTimeout(function(){var buttons=form.querySelectorAll("button");for(var i=0;i<buttons.length;i++){var button=buttons[i];if(button.disabled)continue;button.disabled=true;button.setAttribute("aria-busy","true");if(!button.dataset.label)button.dataset.label=button.textContent;button.textContent="Working…";}},0);},true);`;
 
+const HEADLINES: Record<Extract<PressKind, "week" | "month" | "event">, string> = {
+  week: "Next week's edition",
+  month: "A month goes to press",
+  event: "Chasing the next big story",
+};
+
 function Advance({ mode, label, className, version, disabled }: { mode: "week" | "month" | "event"; label: string; className: string; version: number; disabled: boolean }) {
   return (
     <form action={advanceAction}>
@@ -23,6 +30,7 @@ function Advance({ mode, label, className, version, disabled }: { mode: "week" |
       <button className={className} disabled={disabled}>
         {label}
       </button>
+      <PressScreen kind={mode} headline={HEADLINES[mode]} quick />
     </form>
   );
 }
@@ -35,7 +43,7 @@ export function Shell({ state, version, children }: { state: GameState; version:
   return (
     <div className="mx-auto min-h-screen max-w-6xl px-4 pb-24 sm:px-8 md:pb-10">
       <script dangerouslySetInnerHTML={{ __html: submitScript(version) }} />
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[6px] border-ink pb-2 pt-5">
+      <header className="-mx-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[6px] border-pop bg-brand px-4 pb-3 pt-5 text-white sm:-mx-5 sm:px-5">
         <Link href="/dashboard" className="text-4xl font-black uppercase leading-none tracking-tighter sm:text-5xl">
           Ten Percent
         </Link>
@@ -44,7 +52,7 @@ export function Shell({ state, version, children }: { state: GameState; version:
             {formatDate(state.date)} ·{" "}
             <span title="Agency cash. Commission lands when a client starts shooting. Rent and salaries leave every four weeks.">Cash {money(state.agency.cash)}</span>
           </p>
-          <p className="text-muted">
+          <p className="text-white/85">
             {state.agency.name} · {state.agency.tier} · reputation {state.agency.reputation}
           </p>
         </div>

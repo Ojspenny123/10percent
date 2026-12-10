@@ -16,7 +16,7 @@ export function PageHeader({ title, lede, children }: { title: string; lede?: st
 /** A story block: ruled off at the top rather than boxed. */
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={`border-t-2 border-ink py-4 ${className}`}>
+    <section id={id} className={`border-t-2 border-brand py-4 ${className}`}>
       {children}
     </section>
   );
@@ -28,7 +28,7 @@ export function Kicker({ children }: { children: ReactNode }) {
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="border-b-2 border-ink pb-1 text-sm font-black uppercase tracking-widest">{children}</h2>;
+  return <h2 className="border-b-2 border-brand pb-1 text-sm font-black uppercase tracking-widest">{children}</h2>;
 }
 
 export function Explain({ tip, children }: { tip: string; children: ReactNode }) {
@@ -48,7 +48,7 @@ export function StatBar({ label, value, tip }: { label: string; value: number; t
         <Explain tip={tip}>{value}</Explain>
       </div>
       <div className="h-2 overflow-hidden bg-line" aria-hidden>
-        <div className="h-full bg-ink" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
+        <div className="h-full bg-brand" style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function StatBar({ label, value, tip }: { label: string; value: number; t
 export function Progress({ value }: { value: number }) {
   return (
     <div className="h-1.5 overflow-hidden bg-line" aria-hidden>
-      <div className="h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <div className="h-full bg-pop" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
     </div>
   );
 }
@@ -67,7 +67,7 @@ const STATUS_STYLE: Record<WorkStatus, string> = {
   IN_PREP: "border-warn text-warn",
   SHOOTING: "border-accent text-accent",
   POST_PRODUCTION: "border-muted text-muted",
-  AIRING: "border-ink text-ink",
+  AIRING: "border-brand text-ink",
 };
 
 export const STATUS_LABEL: Record<WorkStatus, string> = {
@@ -82,7 +82,7 @@ export function MediumMark({ medium, film, tv }: { medium?: string; film?: numbe
   if (!medium) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-xs">
-      <span className="bg-ink px-1.5 py-0.5 font-semibold text-white">{medium}</span>
+      <span className="bg-brand px-1.5 py-0.5 font-semibold text-white">{medium}</span>
       {film != null ? <span className="text-muted">Film {film}</span> : null}
       {tv != null ? <span className="text-muted">TV {tv}</span> : null}
     </span>
@@ -126,7 +126,7 @@ export function Empty({ title, body, href, action }: { title: string; body: stri
 
 export function FlashBanner({ notice, error, warn }: { notice?: string; error?: string; warn?: string }) {
   if (!notice && !error && !warn) return null;
-  const tone = warn ? "border-warn bg-warn-wash" : error ? "border-accent bg-alert" : "border-ink bg-wash";
+  const tone = warn ? "border-warn bg-warn-wash" : error ? "border-accent bg-alert" : "border-brand bg-wash";
   return (
     <div className={`mb-5 border-l-4 px-4 py-3 text-sm ${tone}`} role="status">
       {warn || error || notice}
@@ -136,7 +136,7 @@ export function FlashBanner({ notice, error, warn }: { notice?: string; error?: 
 
 export function buttonClass(kind: "primary" | "secondary" | "danger" = "primary"): string {
   const base = "inline-flex min-h-10 items-center justify-center border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
-  if (kind === "secondary") return `${base} border-ink bg-white text-ink hover:bg-wash`;
+  if (kind === "secondary") return `${base} border-brand bg-white text-ink hover:bg-wash`;
   if (kind === "danger") return `${base} border-accent bg-white text-accent hover:bg-alert`;
-  return `${base} border-ink bg-ink text-white hover:bg-black`;
+  return `${base} border-brand bg-brand text-white hover:bg-brand-dark`;
 }
