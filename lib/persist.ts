@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { GameState } from "@/engine/types";
 import { parseState } from "@/lib/parse-state";
+import { retryRead } from "@/lib/db-retry";
 import { prisma } from "@/lib/prisma";
 import {
   chunkKey,
@@ -131,13 +132,13 @@ function toLoaded(row: SlotRow): LoadedSlot {
 }
 
 export async function loadSlot(id: string): Promise<LoadedSlot | null> {
-  const row = await prisma.saveSlot.findUnique({ where: { id }, include: { chunks: true } });
+  const row = await retryRead(() => prisma.saveSlot.findUnique({ where: { id }, include: { chunks: true } }));
   if (!row) return null;
   return toLoaded(await ensureModern(row));
 }
 
 export async function listSlots(): Promise<LoadedSlot[]> {
-  const rows = await prisma.saveSlot.findMany({ include: { chunks: true }, orderBy: { slot: "asc" } });
+  const rows = await retryRead(() => prisma.saveSlot.findMany({ include: { chunks: true }, orderBy: { slot: "asc" } }));
   const loaded: LoadedSlot[] = [];
   for (const row of rows) loaded.push(toLoaded(await ensureModern(row)));
   return loaded;

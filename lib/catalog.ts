@@ -1,6 +1,7 @@
 import type { Catalog, CatalogPerson, RealCredit } from "@/engine/types";
 import { cleanNationality, gamePopularity, standingFor } from "@/engine/marquee";
 import { cached } from "@/lib/cached";
+import { retryRead } from "@/lib/db-retry";
 import { prisma } from "@/lib/prisma";
 
 function credits(value: unknown): RealCredit[] {
@@ -97,10 +98,10 @@ function side(value: unknown) {
 }
 
 async function readCatalog(): Promise<Catalog> {
-  const [actors, directors] = await Promise.all([
+  const [actors, directors] = await retryRead(() => Promise.all([
     prisma.person.findMany({ where: { department: "Acting", hydrated: true }, orderBy: { popularity: "desc" } }),
     prisma.person.findMany({ where: { department: "Directing", hydrated: true }, orderBy: { popularity: "desc" } }),
-  ]);
+  ]));
   return { actors: actors.map(toCatalogPerson), directors: directors.map(toCatalogPerson) };
 }
 

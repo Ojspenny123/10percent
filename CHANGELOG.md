@@ -2,6 +2,7 @@
 
 ## 8
 
+- Fewer "Something in the office broke" pages: open tabs survive updates and slow database reads are retried.
 - Fixed: film box office now builds week by week instead of showing the final total on opening day.
 - Watch awards ceremonies one envelope at a time.
 - New Hall of fame page with records, retired legends and achievements.

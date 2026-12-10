@@ -32,6 +32,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <main className="mx-auto max-w-5xl px-4 pb-12 pt-8">
       <h1 className="border-b-[6px] border-pop bg-brand px-5 pb-3 pt-5 text-5xl font-black uppercase leading-none tracking-tighter text-white sm:text-7xl">Ten Percent</h1>
       <FlashBanner error={params.error} notice={params.notice} />
+      {process.env.TENPERCENT_TEMP_DB ? (
+        <FlashBanner warn="Your saves are in the automatic starter database. Unless it has been claimed, it is deleted a day after it is made. Set DATABASE_URL in Netlify to keep them." />
+      ) : null}
 
       {latest ? (
         <section className="flex flex-wrap items-end justify-between gap-4 border-b border-brand bg-wash px-5 py-6">
