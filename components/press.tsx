@@ -33,9 +33,9 @@ export function Edition({ kind, headline, quick = false }: { kind: PressKind; he
     // Short waits stay invisible: "quick" screens only appear after a quarter of a second.
     <div className={`press fixed inset-0 z-50 overflow-y-auto bg-white text-left text-ink ${quick ? "press-late" : ""}`} aria-busy="true">
       <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center px-5 py-10">
-        <p className="border-b-[6px] border-ink pb-2 text-2xl font-black uppercase leading-none tracking-tighter">Ten Percent</p>
-        <p className="mt-6 text-balance text-4xl font-black leading-[0.95] tracking-tighter sm:text-6xl">{headline}</p>
-        <div className="mt-6 grid grid-cols-2 gap-5 border-t border-ink pt-4 sm:grid-cols-3" aria-hidden="true">
+        <p className="border-b-[6px] border-pop bg-brand px-4 pb-3 pt-4 text-2xl font-black uppercase leading-none tracking-tighter text-white">Ten Percent</p>
+        <p className="mt-6 text-balance text-4xl font-black leading-[0.95] tracking-tighter text-brand sm:text-6xl">{headline}</p>
+        <div className="mt-6 grid grid-cols-2 gap-5 border-t border-brand pt-4 sm:grid-cols-3" aria-hidden="true">
           {COLUMNS.map((column, i) => (
             <div key={i} className={`space-y-2 ${i === 2 ? "hidden sm:block" : ""}`}>
               {column.map((width, j) => (
@@ -45,7 +45,7 @@ export function Edition({ kind, headline, quick = false }: { kind: PressKind; he
           ))}
         </div>
         <div className="mt-8 h-1 overflow-hidden bg-wash" aria-hidden="true">
-          <span className="press-bar block h-full w-1/3 bg-accent" />
+          <span className="press-bar block h-full w-1/3 bg-pop" />
         </div>
         <p className="sr-only" role="status">{headline}. Working.</p>
         {/* Each line lands on top of the last one and the final line stays. */}

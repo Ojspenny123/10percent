@@ -101,7 +101,7 @@ export default async function RosterPage({ searchParams }: { searchParams: Promi
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {clients.map(({ client, work, flags }) => (
             <li key={client.personId}>
-              <Link href={`/actors/${client.personId}`} className="block h-full border-t-2 border-ink pt-2 hover:text-accent">
+              <Link href={`/actors/${client.personId}`} className="block h-full border-t-2 border-brand pt-2 hover:text-accent">
                 <div className="aspect-[2/3] bg-alert">
                   <Portrait path={client.profilePath} name={client.name} />
                 </div>

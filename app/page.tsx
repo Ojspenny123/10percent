@@ -14,7 +14,7 @@ const ERAS = [
   ["today", "2026", "Whoever is working now"],
 ] as const;
 
-const CHOICE = "group block cursor-pointer border border-line p-3 text-sm has-[:checked]:border-ink has-[:checked]:bg-wash has-[:checked]:ring-1 has-[:checked]:ring-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent";
+const CHOICE = "group block cursor-pointer border border-line p-3 text-sm has-[:checked]:border-pop has-[:checked]:bg-wash has-[:checked]:ring-1 has-[:checked]:ring-pop has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const params = await searchParams;
@@ -30,11 +30,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-12 pt-8">
-      <h1 className="border-b-[6px] border-ink pb-2 text-5xl font-black uppercase leading-none tracking-tighter sm:text-7xl">Ten Percent</h1>
+      <h1 className="border-b-[6px] border-pop bg-brand px-5 pb-3 pt-5 text-5xl font-black uppercase leading-none tracking-tighter text-white sm:text-7xl">Ten Percent</h1>
       <FlashBanner error={params.error} notice={params.notice} />
 
       {latest ? (
-        <section className="flex flex-wrap items-end justify-between gap-4 border-b border-ink py-6">
+        <section className="flex flex-wrap items-end justify-between gap-4 border-b border-brand bg-wash px-5 py-6">
           <div>
             <h2 className="text-balance text-4xl font-black leading-none tracking-tighter sm:text-5xl">{latest.agencyName} is waiting</h2>
             <p className="mt-2 text-muted">{summary(latest)}</p>
@@ -47,14 +47,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </form>
         </section>
       ) : (
-        <section className="border-b border-ink py-6">
+        <section className="border-b border-brand bg-wash px-5 py-6">
           <h2 className="max-w-3xl text-balance text-4xl font-black leading-none tracking-tighter sm:text-5xl">Sign real actors. Book them into films nobody has made yet.</h2>
           <p className="mt-3 text-lg text-muted">Take ten percent, and try not to lose them.</p>
         </section>
       )}
 
       {others.length ? (
-        <ul className="divide-y divide-line border-b border-ink">
+        <ul className="divide-y divide-line border-b border-brand">
           {others.map((saved) => (
             <li key={saved.id} className="flex items-center justify-between gap-3 py-3">
               <div>

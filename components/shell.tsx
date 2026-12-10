@@ -43,7 +43,7 @@ export function Shell({ state, version, children }: { state: GameState; version:
   return (
     <div className="mx-auto min-h-screen max-w-6xl px-4 pb-24 sm:px-8 md:pb-10">
       <script dangerouslySetInnerHTML={{ __html: submitScript(version) }} />
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[6px] border-ink pb-2 pt-5">
+      <header className="-mx-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b-[6px] border-pop bg-brand px-4 pb-3 pt-5 text-white sm:-mx-5 sm:px-5">
         <Link href="/dashboard" className="text-4xl font-black uppercase leading-none tracking-tighter sm:text-5xl">
           Ten Percent
         </Link>
@@ -52,7 +52,7 @@ export function Shell({ state, version, children }: { state: GameState; version:
             {formatDate(state.date)} ·{" "}
             <span title="Agency cash. Commission lands when a client starts shooting. Rent and salaries leave every four weeks.">Cash {money(state.agency.cash)}</span>
           </p>
-          <p className="text-muted">
+          <p className="text-white/85">
             {state.agency.name} · {state.agency.tier} · reputation {state.agency.reputation}
           </p>
         </div>

@@ -41,7 +41,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
             {OFFICE_UPGRADES.filter((row) => row.group === group).map((row) => {
               const owned = hasUpgrade(state, row.id);
               return (
-                <Card key={row.id} className={owned ? "border-ink bg-wash" : ""}>
+                <Card key={row.id} className={owned ? "border-brand bg-wash" : ""}>
                   <div className="flex items-baseline justify-between gap-2">
                     <h3 className="font-black tracking-tight text-xl">{row.name}</h3>
                     <span className="text-xs uppercase tracking-wide text-muted">{owned ? "Owned" : "Available"}</span>

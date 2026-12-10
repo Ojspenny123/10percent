@@ -49,7 +49,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
           {client ? <p className="mt-2 text-sm">Primary: {client.primaryFocus ?? "Actor"} · Home market: {homeMarket(client.nationality, active.state.agency.cityId)}{client.agentId ? ` · Agent ${active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "assigned"}` : ""}{client.agency === "rival" ? " · Rival-represented" : ""}</p> : null}
           {client?.directingCredits?.length ? <p className="mt-1 text-sm text-muted">Directing: {client.directingCredits.map((credit) => `${credit.title} (${credit.result})`).join(", ")} · acclaim {client.directorAcclaim ?? "—"} · pull {client.directorPull ?? "—"}</p> : null}
           {client?.agency === "player" ? (
-            <p className="mt-3 border-l-4 border-ink pl-3 text-sm">
+            <p className="mt-3 border-l-4 border-brand pl-3 text-sm">
               <span className="font-black">What {client.name.split(" ")[0]} wants:</span> {clientWant(client)}
             </p>
           ) : null}
@@ -62,7 +62,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
               <Progress value={work.progress} />
             </Card>
           ) : <p className="mt-4 text-sm text-muted">No blocking job. They can take prep or a shoot.</p>}
-          <nav className="mt-5 flex flex-wrap gap-4 border-b-2 border-ink pb-2 text-sm">
+          <nav className="mt-5 flex flex-wrap gap-4 border-b-2 border-brand pb-2 text-sm">
             {["overview", "schedule", "verdicts", "credits", "contract", "awards"].map((item) => (
               <Link key={item} href={`/actors/${personId}?tab=${item}`} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
                 {item}
@@ -113,7 +113,7 @@ function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<ty
             <p className="mt-2 text-sm text-muted">The line starts once a few weeks have passed.</p>
           ) : (
             <svg viewBox="0 0 240 80" className="mt-3 h-24 w-full" role="img" aria-label="Fame score over time">
-              <polyline fill="none" stroke="#c21f26" strokeWidth="2" points={client.history.map((point, index) => `${(index / Math.max(1, client.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
+              <polyline fill="none" stroke="#c2255c" strokeWidth="2" points={client.history.map((point, index) => `${(index / Math.max(1, client.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
             </svg>
           )}
           <p className="text-xs text-muted">Preferred genres: {client.preferredGenres.join(", ") || "—"}. Loyalty {client.loyalty}, shown because it is the relationship, not a hidden trait.</p>

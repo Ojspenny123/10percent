@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${franklin.variable} flex min-h-screen flex-col bg-white font-sans text-ink antialiased`}>
+      <body className={`${franklin.variable} flex min-h-screen flex-col font-sans text-ink antialiased`}>
         <div className="flex-1">{children}</div>
         <Footer />
       </body>
