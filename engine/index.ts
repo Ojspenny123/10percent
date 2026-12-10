@@ -21,3 +21,6 @@ export * from "./rooms";
 export * from "./production-dates";
 export * from "./life";
 export * from "./newcomers";
+export * from "./records";
+export * from "./buzz";
+export * from "./box-office";

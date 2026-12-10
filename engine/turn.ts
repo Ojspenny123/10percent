@@ -1,4 +1,6 @@
 import { tickLife } from "./life";
+import { tickRecords } from "./records";
+import { closeRuns } from "./box-office";
 import { logRoom, tickRooms } from "./rooms";
 import { applySeasonEffects, livingCatalog, markProgress, newYearForPeople } from "./careers";
 import { acceptOffer, applyEventChoice, book, bumpRep, closeApproachInbox, closeInbox, declineOffer, pushApproach, resolveBrand, tierBias } from "./actions";
@@ -129,7 +131,7 @@ function recapSince(state: GameState, before: { date: GameState["date"]; cash: n
   const to = absWeek(state.date);
   const releases = state.projects
     .filter((project) => project.kind === "film" && project.playerInvolved && project.profitLabel && absWeek(project.release) > from && absWeek(project.release) <= to)
-    .map((project) => ({ projectId: project.id, title: project.title, result: project.profitLabel!, gross: Math.round(project.totalGross ?? project.openingWeekend ?? 0) }));
+    .map((project) => ({ projectId: project.id, title: project.title, result: project.profitLabel!, gross: Math.round(project.openingWeekend ?? 0) }));
   const moods = state.clients
     .filter((client) => client.agency === "player" && before.moods.has(client.personId) && before.moods.get(client.personId) !== client.mood)
     .map((client) => ({ personId: client.personId, name: client.name, from: before.moods.get(client.personId)!, to: client.mood }));
@@ -182,6 +184,8 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   markProgress(state);
   tickRooms(state, catalog);
   tickLife(state);
+  closeRuns(state);
+  tickRecords(state);
   trim(state);
   tickV7(state, catalog, Boolean(options.autoResolveEvents));
   if (!options.autoResolveEvents) settleWithAgents(state);
@@ -316,14 +320,14 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
     scheduleTalentPay(state, project);
     considerFranchise(state, project);
     applyReleaseVerdict(state, project);
-    const gross = project.totalGross ?? 0;
+    const opening = project.openingWeekend ?? 0;
     state.news.unshift({
       id: `news_${++state.seq}`,
       date: { ...state.date },
       headline: headline(state.rng, "release", project.title),
-      body: `${project.title} ${project.profitLabel ?? "opened"} with ${Math.round(gross).toLocaleString("en-US")} worldwide. Critics: ${project.criticScore}.`,
+      body: `${project.title} opens to ${Math.round(opening).toLocaleString("en-US")} at home. Critics: ${project.criticScore}.`,
     });
-    state.lastTurn.push(`${project.title} released (${project.profitLabel}).`);
+    state.lastTurn.push(`${project.title} is in cinemas.`);
     maybeSequel(state, catalog, project);
   }
 }
@@ -604,7 +608,7 @@ function handOut(state: GameState, ceremonyId: string, ceremony: string, categor
   }
   const playerNom = record.nominees.some((n) => n.personId && state.clients.some((c) => c.personId === n.personId && c.agency === "player"));
   if (playerNom) {
-    inbox(state, "award", `${ceremony}: ${category}`, `${winner.name} wins. ${record.nominees.map((n) => n.name).join(", ")} were nominated.`, "/awards");
+    inbox(state, "award", `${ceremony}: ${category}`, `${winner.name} wins. ${record.nominees.map((n) => n.name).join(", ")} were nominated.`, `/awards/night?c=${ceremonyId}&y=${state.date.year}`);
   }
   state.news.unshift({
     id: `news_${++state.seq}`,

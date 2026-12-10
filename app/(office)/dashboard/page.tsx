@@ -1,4 +1,6 @@
+import { takings } from "@/engine/box-office";
 import { clientGlance } from "@/lib/calendar";
+import { ChallengeLine } from "@/components/challenge-line";
 import { WeeklySummary } from "@/components/weekly-summary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -51,6 +53,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <h1 className="sr-only">This week</h1>
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
       {warning ? <FlashBanner error={warning} /> : null}
+      <ChallengeLine state={state} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-8">
           {lead ? (
@@ -204,7 +207,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <Link href={`/projects/${project.id}`} className="hover:text-accent">
                       {project.title}
                     </Link>
-                    <span className="tabular-nums">{money(project.totalGross ?? project.openingWeekend ?? 0)}</span>
+                    <span className="text-right tabular-nums">
+                      {money(takings(project, state.date).total)}
+                      <span className="block text-xs text-muted">
+                        {takings(project, state.date).running ? `Week ${takings(project, state.date).week}, +${money(takings(project, state.date).thisWeek)} at home` : "Run over"}
+                      </span>
+                    </span>
                   </li>
                 ))}
               </ol>

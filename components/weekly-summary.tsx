@@ -19,7 +19,7 @@ export function WeeklySummary({ recap }: { recap: Recap }) {
           <ul>
             {recap.releases.map((row) => (
               <li key={row.projectId}>
-                <Link href={`/projects/${row.projectId}`} className="underline">{row.title}</Link>: {row.result}, {money(row.gross)} worldwide
+                <Link href={`/projects/${row.projectId}`} className="underline">{row.title}</Link>: opened to {money(row.gross)}, on course to be a {row.result}
               </li>
             ))}
           </ul>

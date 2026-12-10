@@ -1,7 +1,7 @@
 import { createGameAction, loadSlotAction } from "@/lib/actions";
 import { PressScreen } from "@/components/press";
 import { buttonClass, FlashBanner } from "@/components/ui";
-import { CITIES } from "@/engine";
+import { CHALLENGES, CITIES } from "@/engine";
 import { formatDate, money } from "@/lib/format";
 import { listSlots } from "@/lib/game";
 import { savedLabel } from "@/lib/save-diff";
@@ -119,9 +119,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
         </fieldset>
 
+        <fieldset className="mt-5">
+          <legend className="text-sm font-semibold">Game type</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <label className={CHOICE}>
+              <input type="radio" name="challenge" value="" defaultChecked className="sr-only" />
+              <span className="block font-semibold">Standard</span>
+              <span className="block text-muted">Build an agency from nothing, your own way.</span>
+            </label>
+            {Object.entries(CHALLENGES).map(([id, challenge]) => (
+              <label key={id} className={CHOICE}>
+                <input type="radio" name="challenge" value={id} className="sr-only" />
+                <span className="block font-semibold">{challenge.label}</span>
+                <span className="block text-muted">{challenge.pitch} {challenge.goal}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button className={`${buttonClass()} px-8 text-base`}>Start the agency</button>
-          <p className="text-sm text-muted">You begin with $400,000 and no clients. Your rivals already have theirs.</p>
+          <p className="text-sm text-muted">A standard game begins with $400,000 and no clients. Your rivals already have theirs.</p>
         </div>
         <PressScreen kind="start" headline="{name} opens in {city}" cities={cityNames} />
       </form>

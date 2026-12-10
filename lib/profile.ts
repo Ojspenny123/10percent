@@ -1,3 +1,4 @@
+import { takings } from "@/engine/box-office";
 import { seriesHistory } from "@/engine/career";
 import { absWeek, formatDate, phaseAt } from "@/engine/schedule";
 import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
@@ -39,6 +40,11 @@ function releaseLine(project: Project, state: GameState): string {
   return absWeek(project.release) <= absWeek(state.date) ? `Released ${date}` : `Due ${date}`;
 }
 
+function filmResult(project: Project, state: GameState): string | null {
+  if (project.totalGross && takings(project, state.date).running) return "In cinemas";
+  return project.profitLabel ?? null;
+}
+
 export function jobRecords(state: GameState, personId: number): JobRecord[] {
   const client = state.clients.find((row) => row.personId === personId);
   const series = new Map(seriesHistory(state, personId).map((row) => [row.projectId, row]));
@@ -69,11 +75,11 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
         yourCut,
         status: project.cancelled ? "Cancelled" : member.writtenOut ? "Written out" : phaseAt(project, state.date).label,
         budget: project.budget,
-        gross: project.kind === "film" && project.totalGross ? project.totalGross : null,
+        gross: project.kind === "film" && project.totalGross ? takings(project, state.date).total : null,
         viewers: season ? Math.round(season.viewership.reduce((sum, value) => sum + value, 0) / season.viewership.length) : null,
         critics: project.criticScore ?? null,
         audience: project.audienceScore ?? null,
-        result: project.kind === "film" ? project.profitLabel ?? null : season && season.renewal !== "pending" ? words(season.renewal) : null,
+        result: project.kind === "film" ? filmResult(project, state) : season && season.renewal !== "pending" ? words(season.renewal) : null,
       },
     });
   }
@@ -93,9 +99,9 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
       released: releaseLine(project, state),
       genre: project.genres.slice(0, 2).join(", "),
       budget: project.budget,
-      gross: project.totalGross || null,
+      gross: project.totalGross ? takings(project, state.date).total : null,
       critics: project.criticScore ?? null,
-      result: project.profitLabel ?? null,
+      result: filmResult(project, state),
       stars: project.cast.filter((member) => !member.writtenOut).slice(0, 2).map((member) => member.name).join(", "),
     }));
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { takings } from "@/engine/box-office";
 import { notFound, redirect } from "next/navigation";
 import { Bars, Line } from "@/components/charts";
 import { Card, Explain, PageHeader, buttonClass } from "@/components/ui";
@@ -20,6 +21,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const phase = phaseAt(project, active.state.date);
   const season = project.seasons[project.seasons.length - 1];
   const festivals = CEREMONIES.filter((ceremony) => ceremony.kind === "festival");
+  const run = project.kind === "film" ? takings(project, active.state.date) : null;
   return (
     <main>
       <PageHeader
@@ -43,7 +45,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <div><dt className="text-muted">{project.kind === "film" ? "Release" : "Premiere"}</dt><dd>{formatDate(project.release)}</dd></div>
             {project.criticScore != null ? <div><dt className="text-muted">Critics</dt><dd><Explain tip={project.resultWhy?.critic ?? "Critic score"}>{project.criticScore}</Explain></dd></div> : null}
             {project.audienceScore != null ? <div><dt className="text-muted">Audience</dt><dd><Explain tip={project.resultWhy?.audience ?? "Audience score"}>{project.audienceScore}</Explain></dd></div> : null}
-            {project.profitLabel ? <div><dt className="text-muted">Result</dt><dd className="capitalize"><Explain tip={project.resultWhy?.profit ?? ""}>{project.sleeper ? "Sleeper hit · " : ""}{project.profitLabel}</Explain></dd></div> : null}
+            {project.profitLabel ? (
+              <div>
+                <dt className="text-muted">Result</dt>
+                {run?.running ? <dd>In cinemas, on course to be a {project.profitLabel}</dd> : <dd className="capitalize"><Explain tip={project.resultWhy?.profit ?? ""}>{project.sleeper ? "Sleeper hit · " : ""}{project.profitLabel}</Explain></dd>}
+              </div>
+            ) : null}
             {season ? <div><dt className="text-muted">Season</dt><dd>{season.number} · {season.renewal.replace("_", " ")} · {season.episodesAired}/{season.episodes} eps</dd></div> : null}
           </dl>
           <p className="mt-3 text-sm text-muted">{project.scriptNote}</p>
@@ -69,7 +76,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         if (!owned?.waterfall) return null;
         return (
           <Card className="mt-4">
-            <h2 className="font-black tracking-tight text-xl">Profit waterfall</h2>
+            <h2 className="font-black tracking-tight text-xl">Profit waterfall{run?.running ? ", forecast for the full run" : ""}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {owned.waterfall.lines.map((line) => (
                 <li key={line.label} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
@@ -82,11 +89,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </Card>
         );
       })()}
-      {project.kind === "film" && project.weeklyGross.length > 0 ? (
+      {run && project.weeklyGross.length > 0 ? (
         <Card className="mt-4">
-          <h2 className="font-black tracking-tight text-xl">Weekly domestic</h2>
-          <p className="text-sm text-muted">Opening <Explain tip={project.resultWhy?.opening ?? ""}>{money(project.openingWeekend ?? 0)}</Explain> · Domestic {money(project.domesticTotal ?? 0)} · International {money(project.internationalTotal ?? 0)}</p>
-          <Bars values={project.weeklyGross} format={(value) => money(value)} />
+          <h2 className="font-black tracking-tight text-xl">Box office: {money(run.total)}{run.running ? " so far" : ""}</h2>
+          <p className="text-sm text-muted">Opening <Explain tip={project.resultWhy?.opening ?? ""}>{money(project.openingWeekend ?? 0)}</Explain> · Domestic {money(run.domestic)} · International {money(run.international)}</p>
+          <p className="mb-3 text-sm font-semibold">{run.running ? `Week ${run.week} of ${run.weeks} in cinemas. Weekly takings at home:` : `Finished after ${run.weeks} weeks. Weekly takings at home:`}</p>
+          <Bars values={run.weekly} format={(value) => money(value)} />
         </Card>
       ) : null}
       {project.kind === "series" && project.seasons.length > 0 ? (

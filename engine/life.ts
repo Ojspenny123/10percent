@@ -1,4 +1,5 @@
 /** Scouts, casting calls, package deals, relationships and career plans. */
+import { takings } from "./box-office";
 import { book } from "./actions";
 import { spawnFilm } from "./generate";
 import { inventActor, INVENTED_FROM, SCOUT_PLACES } from "./newcomers";
@@ -241,7 +242,7 @@ function goalMet(state: GameState, client: Client): boolean {
     case "awards":
       return client.awards.some((award) => award.result === "won" && award.year >= goal.since.year);
     case "box_office":
-      return mine.some((project) => project.kind === "film" && (project.totalGross ?? 0) >= 200_000_000);
+      return mine.some((project) => project.kind === "film" && takings(project, state.date).total >= 200_000_000);
     case "prestige":
       return mine.some((project) => (project.criticScore ?? 0) >= 78 && absWeek(project.release) <= absWeek(state.date));
     case "tv":

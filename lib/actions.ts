@@ -140,9 +140,11 @@ export async function createGameAction(formData: FormData) {
   if (!["1990s", "2000s", "today"].includes(era)) redirect("/?error=Pick%20a%20start%20era.");
   if (slot < 1 || slot > 5) redirect("/?error=Pick%20a%20save%20slot.");
   const catalog = await loadCatalog();
+  const picked = String(formData.get("challenge") || "");
+  const challenge = picked === "rescue" || picked === "unknowns" ? picked : undefined;
   let state: GameState;
   try {
-    state = createGame({ agencyName: name, era, seed: Math.floor(Math.random() * 1_000_000_000) + 1, catalog, cityId: String(formData.get("city") || "los-angeles") });
+    state = createGame({ agencyName: name, era, seed: Math.floor(Math.random() * 1_000_000_000) + 1, catalog, cityId: String(formData.get("city") || "los-angeles"), challenge });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not start a game.";
     redirect(`/?error=${encodeURIComponent(message)}`);
