@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarKey, Timeline } from "@/components/calendar";
-import { Empty, MoodDot, PageHeader, buttonClass } from "@/components/ui";
+import { PendingOffers } from "@/components/offer-actions";
+import { Empty, FlashBanner, MoodDot, PageHeader, buttonClass } from "@/components/ui";
 import { absWeek } from "@/engine/schedule";
 import { clientGlance, monthHeadings } from "@/lib/calendar";
 import { readSlot } from "@/lib/game";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const WEEKS = 26;
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ page?: string; notice?: string; error?: string; warn?: string }> }) {
   const query = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
@@ -27,6 +28,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   return (
     <main>
       <PageHeader title="Who is doing what" lede={rows.length ? `${rows.length - free} busy, ${free} free this week. Free clients are listed first.` : "Your clients' diaries, side by side."} />
+      <FlashBanner notice={query.notice} error={query.error} warn={query.warn ? `${query.error ?? query.warn} Open Negotiate to confirm it.` : undefined} />
       {rows.length === 0 ? (
         <Empty title="Nobody on the books" body="Sign someone and their diary appears here." href="/talent" action="Search talent" />
       ) : (
@@ -58,6 +60,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     <div className="text-xs text-muted md:hidden" aria-hidden="true"><Months headings={headings} /></div>
                     <Timeline weeks={glance.weeks} today={today} />
                     {glance.notes.length ? <p className="mt-1 text-xs text-muted">{glance.notes.join(" · ")}</p> : null}
+                    <PendingOffers state={active.state} personId={client.personId} back="/calendar" />
                   </div>
                 </li>
               ))}

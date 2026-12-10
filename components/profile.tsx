@@ -48,7 +48,15 @@ export function Attributes({ group, rows }: { group: string; rows: Attribute[] }
         {rows.map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-2 py-1.5 text-sm" title={row.why}>
             <dt>{row.label}</dt>
-            <dd className={`w-10 text-center font-black tabular-nums ${band(row.value)}`}>{row.value}</dd>
+            <dd className="flex items-center gap-2 tabular-nums">
+              {row.change ? (
+                <span className={`text-xs font-semibold ${row.change > 0 ? "text-good" : "text-accent"}`}>
+                  <span aria-hidden="true">{row.change > 0 ? "▲" : "▼"} {Math.abs(row.change)}</span>
+                  <span className="sr-only">{row.change > 0 ? "up" : "down"} {Math.abs(row.change)}</span>
+                </span>
+              ) : null}
+              <span className={`w-10 text-center font-black ${band(row.value)}`}>{row.value}</span>
+            </dd>
           </div>
         ))}
       </dl>

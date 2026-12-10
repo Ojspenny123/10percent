@@ -93,7 +93,7 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
     }));
 }
 
-export type Attribute = { label: string; value: number; why: string };
+export type Attribute = { label: string; value: number; why: string; change?: number };
 
 const within = (value: number) => Math.round(Math.max(15, Math.min(96, value)));
 
@@ -110,7 +110,8 @@ export function directingAttributes(person: CatalogPerson | undefined, client: C
 
 export function actingAttributes(client: Client): { group: string; rows: Attribute[] }[] {
   const { stats, statWhy } = client;
-  return [
+  const then = client.marks?.[0]?.v;
+  const groups: { group: string; rows: Attribute[] }[] = [
     { group: "Craft", rows: [
       { label: "Talent", value: stats.talent, why: statWhy.talent },
       { label: "Range", value: stats.range, why: statWhy.range },
@@ -128,4 +129,6 @@ export function actingAttributes(client: Client): { group: string; rows: Attribu
       { label: "TV prestige", value: client.tvPrestige, why: "Standing in television." },
     ] },
   ];
+  if (!then) return groups;
+  return groups.map(({ group, rows }) => ({ group, rows: rows.map((row) => ({ ...row, change: then[row.label] == null ? 0 : row.value - then[row.label]! })) }));
 }

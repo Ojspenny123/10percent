@@ -57,6 +57,8 @@ export type CreditSide = {
 };
 
 export type CatalogPerson = {
+  /** Added per save by engine/careers: what years and fortune have changed. */
+  drift?: { talent: number; range: number; starPower: number; marketability: number; reputation: number; buzz: number };
   /** Set from engine/marquee when the catalog is loaded. Absent in tests and old fixtures. */
   standing?: "icon" | "star" | "known" | "unlisted";
   id: number;
@@ -166,6 +168,9 @@ export type Client = {
   directingCredits?: { title: string; year: number; result: "strong" | "mixed" | "flop"; fee: number }[];
   agentId?: string | null;
   socialReach?: number;
+  retired?: boolean;
+  /** Older and newer half-yearly snapshots of the player-card numbers. */
+  marks?: { at: number; v: Record<string, number> }[];
 };
 
 export type Review = {
@@ -204,6 +209,10 @@ export type CastMember = {
   blocks?: WorkBlock[];
   seriesDeal?: SeriesDeal;
   seasonNumber?: number;
+  /** Seasons done on earlier deals, kept when a renewal replaces the terms. */
+  prior?: { from: number; episodes: number; earnings: number };
+  /** The last season they appeared in, once written out. */
+  lastSeason?: number;
   bonuses?: BoxBonus[];
   backendStyle?: BackendStyle;
   /** Episodes already commissioned, so weekly series pay does not double-count. */
@@ -752,6 +761,10 @@ export type GameState = {
   agentNotes?: OfficeNote[];
   execNotes?: OfficeNote[];
   rivalNotes?: OfficeNote[];
+  /** Unsigned actors who have risen or fallen, and this year's names. */
+  world?: { year: number; movers: Record<number, { starPower: number; buzz: number; year: number }>; up: number[]; down: number[] };
+  /** People who have stopped working in this save. */
+  retired?: number[];
 };
 
 export type ActionResult = {

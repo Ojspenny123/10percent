@@ -110,8 +110,10 @@ export function seedStats(person: CatalogPerson): { stats: ActorStats; why: Reco
   const range = clamp(22 + genresUsed * 11 + jitter(person.id, 4));
   const buzz = clamp(18 + Math.log10(pop + 1) * 18 + jitter(person.id, 5), 5, 90);
   const reputation = clamp(58 + Math.min(18, person.creditCount / 6) - (pop > 120 ? 6 : 0) + jitter(person.id, 6));
+  const drift = person.drift;
+  const shift = (value: number, by: number | undefined) => (by ? clamp(value + by) : value);
   return {
-    stats: { talent, starPower, marketability, range, buzz, reputation },
+    stats: { talent: shift(talent, drift?.talent), starPower: shift(starPower, drift?.starPower), marketability: shift(marketability, drift?.marketability), range: shift(range, drift?.range), buzz: shift(buzz, drift?.buzz), reputation: shift(reputation, drift?.reputation) },
     why: {
       talent: `Seeded from an average credit rating of ${person.avgRating.toFixed(1)} across ${person.creditCount} credits.`,
       starPower: person.standing && person.standing !== "unlisted" ? "Set by their standing in the business when the game began." : `Seeded from popularity and ${person.creditCount} credits.`,

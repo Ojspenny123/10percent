@@ -244,12 +244,12 @@ export async function meetingAction(formData: FormData) {
 export async function acceptOfferAction(formData: FormData) {
   const id = String(formData.get("offerId") || "");
   const confirm = formData.get("confirm") === "yes";
-  await withSave(`/offers?offer=${id}`, formData, (state) => acceptOffer(state, id, confirm));
+  await withSave(safePath(formData.get("back"), `/offers?offer=${id}`), formData, (state) => acceptOffer(state, id, confirm));
 }
 
 export async function declineOfferAction(formData: FormData) {
   const id = String(formData.get("offerId") || "");
-  await withSave(`/offers?offer=${id}`, formData, (state) => declineOffer(state, id));
+  await withSave(safePath(formData.get("back"), `/offers?offer=${id}`), formData, (state) => declineOffer(state, id));
 }
 
 export async function dismissDecisionAction(formData: FormData) {
