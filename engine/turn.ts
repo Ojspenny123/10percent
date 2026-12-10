@@ -47,7 +47,6 @@ import { chance, float, int, pick } from "./rng";
 import {
   absWeek,
   addWeeks,
-  blocksConflict,
   cmpDate,
   formatDate,
   firstFreeStart,
@@ -80,6 +79,8 @@ import type {
   Project,
   RoleType,
   Season,
+  FranchiseFilm,
+  FranchiseLock,
 } from "./types";
 
 /** continueRecap adds these weeks to the summary already on the state. */
@@ -728,6 +729,8 @@ function generateWorld(state: GameState, catalog: Catalog): void {
 }
 
 function generateOffers(state: GameState, catalog: Catalog): void {
+  // Sequels were promised first, so they get the dates before any new work does.
+  materializeFranchises(state, catalog);
   const agent = state.agency.staff.find((s) => s.role === "junior_agent")?.level ?? 0;
   for (const client of state.clients) {
     if (client.agency !== "player" || !client.contract) continue;
@@ -755,7 +758,6 @@ function generateOffers(state: GameState, catalog: Catalog): void {
       });
     }
   }
-  materializeFranchises(state, catalog);
   answerFranchiseMeetings(state, catalog);
 }
 
@@ -1086,42 +1088,72 @@ function answerFranchiseMeetings(state: GameState, catalog: Catalog): void {
   }
 }
 
+/**
+ * Turns a franchise hold into the sequel offer, on the dates that were held. A hold that has
+ * already gone by is re-dated to the next gap, so nobody is left blocked with nothing to shoot.
+ */
 function materializeFranchises(state: GameState, catalog: Catalog): void {
+  // Holds for people who have left the agency block nothing of yours.
+  state.holds = state.holds.filter((hold) => hold.kind !== "franchise" || state.clients.some((row) => row.personId === hold.personId && row.agency === "player"));
   for (const client of state.clients) {
     if (client.agency !== "player" || !client.contract) continue;
     for (const lock of client.franchises) {
-      for (const film of lock.films) {
-        if (film.status !== "held") continue;
-        const weeksOut = absWeek(film.prep) - absWeek(state.date);
-        if (weeksOut > 16 || weeksOut < 1) continue;
-        withSide(state, 900 + client.personId + film.number, () => {
-          const project = spawnFilm(state, catalog, {
-            sequelTitle: `${lock.title}: Part ${film.number}`,
-            franchiseId: lock.id,
-            sequelNumber: film.number,
-            forceTier: "tentpole",
-            openFor: { client, role: "Lead", billing: 1 },
-            excludePeople: new Set(playerIds(state)),
-          });
-          if (!project) return;
-          if (blocksConflict(state, client.personId, [{ start: project.prepStart, weeks: Math.max(1, absWeek(shootEnd(project)) - absWeek(project.prepStart) + 1) }], project.id)) {
-            dropProject(state, project);
-            return;
-          }
-          film.status = "offered";
-          state.holds = state.holds.filter((hold) => !(hold.kind === "franchise" && hold.personId === client.personId && hold.projectId === `fr_${lock.id}_${film.number}`));
-          pushOffer(state, project, client, "Lead", 1);
-          const offer = state.offers.find((row) => row.projectId === project.id && row.status === "pending");
-          if (offer) {
-            offer.fee = film.fee;
-            offer.walkAwayFee = Math.round(film.fee * 1.2);
-            offer.pay = "flat";
-            offer.feeWhy = `Franchise film ${film.number}. The fee was agreed when ${lock.title} hit.`;
-          }
-        });
-      }
+      // One sequel at a time, in order.
+      const film = lock.films.find((row) => row.status === "held");
+      if (!film || absWeek(film.prep) - absWeek(state.date) > 16) continue;
+      const waiting = state.offers.some((offer) => offer.personId === client.personId && offer.status === "pending" && state.projects.find((row) => row.id === offer.projectId)?.franchiseId === lock.id);
+      if (waiting) continue;
+      withSide(state, 900 + client.personId + film.number, () => offerSequel(state, catalog, client, lock, film));
     }
   }
+}
+
+function offerSequel(state: GameState, catalog: Catalog, client: Client, lock: FranchiseLock, film: FranchiseFilm): void {
+  const holdId = `fr_${lock.id}_${film.number}`;
+  const own = (hold: GameState["holds"][number]) => hold.kind === "franchise" && hold.personId === client.personId && hold.projectId === holdId;
+  const held = state.holds.filter(own);
+  state.holds = state.holds.filter((hold) => !own(hold));
+  const project = spawnFilm(state, catalog, {
+    sequelTitle: `${lock.title}: Part ${film.number}`,
+    franchiseId: lock.id,
+    sequelNumber: film.number,
+    forceTier: "tentpole",
+    openFor: { client, role: "Lead", billing: 1 },
+    excludePeople: new Set(playerIds(state)),
+  });
+  if (!project) {
+    state.holds.push(...held);
+    return;
+  }
+  // The sequel shoots when it was pencilled in, or the first gap after that.
+  const earliest = absWeek(film.prep) >= absWeek(state.date) + 3 ? film.prep : addWeeks(state.date, 3);
+  const prepWeeks = Math.max(1, absWeek(project.shootStart) - absWeek(project.prepStart));
+  // The sequel itself already reserves a window for them, so it is left out of the search.
+  let prep = earliest;
+  for (let tries = 0; tries < 1040 && scheduleConflict(state, client.personId, prep, addWeeks(prep, prepWeeks + project.shootWeeks - 1), project.id); tries++) prep = addWeeks(prep, 1);
+  const moved = absWeek(prep) !== absWeek(film.prep);
+  project.prepStart = prep;
+  project.shootStart = addWeeks(prep, prepWeeks);
+  project.release = addWeeks(project.shootStart, project.shootWeeks + project.postWeeks);
+  pushOffer(state, project, client, "Lead", 1);
+  const offer = state.offers.find((row) => row.projectId === project.id && row.status === "pending");
+  if (!offer) {
+    state.holds.push(...held);
+    return;
+  }
+  film.status = "offered";
+  film.prep = prep;
+  offer.fee = film.fee;
+  offer.walkAwayFee = Math.round(film.fee * 1.2);
+  offer.pay = "flat";
+  offer.feeWhy = `Franchise film ${film.number}. The fee was agreed when ${lock.title} hit.`;
+  inbox(
+    state,
+    "offer",
+    `Sequel ready for ${client.name}: ${project.title}`,
+    `The offer is waiting for your answer. Prep starts ${formatDate(prep)}${moved ? ", moved from the held dates to fit the diary" : ""}. Accept it and it appears on their career.`,
+    `/offers?offer=${offer.id}`,
+  );
 }
 
 function generateInbound(state: GameState, catalog: Catalog): void {

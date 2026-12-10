@@ -124,7 +124,7 @@ function Overview({ card, person, state, directorOnly, directs }: { card: Client
   const form = jobs.filter((job) => job.result).slice(0, 5);
   const directing = directingAttributes(person, card.agency === "unsigned" && !card.directingCredits ? undefined : card);
   const pilot = state.projects.find((project) => project.pilot && (project.pilot.status === "awaiting" || project.pilot.status === "retooled" || project.pilot.status === "shooting") && project.cast.some((member) => member.personId === personId && member.active));
-  const holds = state.holds.filter((hold) => hold.personId === personId);
+  const holds = state.holds.filter((hold) => hold.personId === personId && absWeek(hold.until ?? hold.end) >= absWeek(state.date));
   const max = Math.max(...card.history.map((point) => point.score), 1);
   const rival = card.rivalId ? state.rivals.find((row) => row.id === card.rivalId) : undefined;
   return (

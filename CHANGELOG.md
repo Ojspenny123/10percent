@@ -1,5 +1,7 @@
 # Changelog
 
+- Choices now do what they say: publicist spin, taking a director's note, bidding wars and directing jobs. Finished holds leave the list.
+- Franchise sequel holds now turn into offers on the held dates. Holds left stuck with no film are re-dated and offered.
 - Franchise meetings now end in an answer about three weeks later: an offer for film one, or the reason the studio passed.
 - Own films now pay back properly. The budget and marketing were taken off the takings twice; released films in old saves are worked out again and the difference is paid.
 - Cinema release odds retuned so it is a real gamble against a sale.
