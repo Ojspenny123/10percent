@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Portrait } from "@/components/portrait";
 import { SectionTitle } from "@/components/ui";
 import { money } from "@/lib/format";
-import type { Attribute, DirectedFilm, JobRecord } from "@/lib/profile";
+import type { Attribute, DirectedFilm, FranchiseRecord, JobRecord } from "@/lib/profile";
 
 export type Fact = { label: string; value: ReactNode };
 
@@ -87,12 +87,13 @@ const CELL = "px-2 py-2 align-top";
 const STICKY = "sticky left-0 bg-white";
 
 /** Films and television are listed apart, each with its own totals. */
-export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
-  if (jobs.length === 0) return <p className="py-3 text-sm text-muted">No jobs in this game yet. Accept an offer and it appears here.</p>;
+export function JobsTable({ jobs, franchises = [] }: { jobs: JobRecord[]; franchises?: FranchiseRecord[] }) {
+  if (jobs.length === 0 && franchises.length === 0) return <p className="py-3 text-sm text-muted">No jobs in this game yet. Accept an offer and it appears here.</p>;
   const films = jobs.filter((job) => job.type === "Film");
   const shows = jobs.filter((job) => job.type !== "Film");
   return (
     <div className="space-y-5">
+      {franchises.length ? <Franchises rows={franchises} /> : null}
       <div>
         <h3 className="pt-3 text-lg font-black tracking-tight">Films</h3>
         {films.length ? <JobGroup jobs={films} tv={false} /> : <p className="py-2 text-sm text-muted">No films in this game yet.</p>}
@@ -100,6 +101,43 @@ export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
       <div>
         <h3 className="pt-3 text-lg font-black tracking-tight">TV shows</h3>
         {shows.length ? <JobGroup jobs={shows} tv /> : <p className="py-2 text-sm text-muted">No TV in this game yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function Franchises({ rows }: { rows: FranchiseRecord[] }) {
+  return (
+    <div>
+      <h3 className="pt-3 text-lg font-black tracking-tight">Franchises</h3>
+      <div className="mt-2 space-y-3">
+        {rows.map((row) => (
+          <section key={row.id} className="border-2 border-brand bg-white p-3">
+            <h4 className="font-black tracking-tight">{row.title}</h4>
+            <p className="text-xs text-muted">{row.character ? `Playing ${row.character}. ` : ""}{row.gross ? `${money(row.gross)} at the box office so far.` : "No takings yet."}</p>
+            <ol className="mt-2 divide-y divide-line text-sm">
+              {row.films.map((film) => (
+                <li key={film.projectId} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+                  <span>
+                    <span className="text-muted">{film.franchise!.number}. </span>
+                    <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>
+                    <span className="block text-xs text-muted">{film.released}, {film.role.toLowerCase()} as {film.character}</span>
+                  </span>
+                  <span className="text-right tabular-nums">
+                    <span className="font-semibold">{film.gross != null ? money(film.gross) : film.status}</span>
+                    <span className="block text-xs text-muted">{film.result ?? ""}{film.result ? ", " : ""}salary {money(film.salary)}</span>
+                  </span>
+                </li>
+              ))}
+              {row.held.map((film) => (
+                <li key={`held-${film.number}`} className="flex flex-wrap justify-between gap-x-4 py-2 text-muted">
+                  <span>{film.number}. Dates held from {film.prep}</span>
+                  <span className="tabular-nums">agreed fee {money(film.fee)}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
       </div>
     </div>
   );
@@ -140,6 +178,7 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
                 <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                   <Link href={`/projects/${job.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{job.title}</Link>
                   <span className="block whitespace-nowrap text-xs font-normal text-muted">{job.released}</span>
+                  {job.franchise ? <span className="block text-xs font-normal text-accent">{job.franchise.title} franchise, film {job.franchise.number}</span> : null}
                 </th>
                 <td className={CELL}>{job.role}<span className="block text-muted">{job.character}</span></td>
                 {job.run ? (

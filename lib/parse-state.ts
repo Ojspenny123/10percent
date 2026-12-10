@@ -1,5 +1,6 @@
 import { migrateCareer } from "@/engine/career";
 import { migrateBackend, migrateProductions } from "@/engine/productions";
+import { migrateFranchises } from "@/engine/franchise-continuity";
 import type { GameState } from "@/engine/types";
 
 export function parseState(value: unknown): GameState {
@@ -74,5 +75,6 @@ export function parseState(value: unknown): GameState {
   migrateCareer(state);
   migrateBackend(state);
   migrateProductions(state);
+  migrateFranchises(state);
   return state;
 }

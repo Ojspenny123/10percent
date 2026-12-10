@@ -770,6 +770,7 @@ export type GameState = {
   /** 2 = weekly backend that follows the box office. Older saves are migrated once on load. */
   backendModel?: number;
   productionModel?: number;
+  franchiseModel?: number;
   /** Franchise meetings waiting on a studio answer. */
   franchiseMeetings?: { personId: number; due: GameDate }[];
   /** Set when emergency financing cannot cover a long cash hole. */

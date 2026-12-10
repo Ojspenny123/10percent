@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signClient } from "./actions";
 import { createGame } from "./create";
+import { migrateFranchises } from "./franchise-continuity";
 import { fixtureCatalog } from "./fixture";
 import { absWeek, addWeeks } from "./schedule";
 import { advanceWeeks } from "./turn";
@@ -42,5 +43,48 @@ describe("a franchise hold", () => {
     const offer = sequel(state, start.personId)!;
     expect(absWeek(state.projects.find((project) => project.id === offer.projectId)!.prepStart)).toBeGreaterThan(absWeek(state.date));
     expect(state.holds.some((hold) => hold.id === "hold_x")).toBe(false);
+  }, 30_000);
+});
+
+describe("sequel continuity", () => {
+  function withOriginal() {
+    const start = locked(3, 14);
+    const base = start.state.projects.find((project) => project.kind === "film" && project.cast.length > 1)!;
+    const client = start.state.clients.find((row) => row.personId === start.personId)!;
+    const original = structuredClone(base);
+    original.id = "proto";
+    original.title = "Protocol";
+    original.genres = ["Action"];
+    original.sequelNumber = 1;
+    original.franchiseId = undefined;
+    original.cast.push({ ...original.cast[0]!, personId: client.personId, name: client.name, character: "Marcus Hart", role: "Co-lead", billing: 2, isPlayerClient: true, writtenOut: false, active: true });
+    start.state.projects.push(original);
+    return { ...start, original };
+  }
+
+  it("keeps the character, genre, director and part", () => {
+    const start = withOriginal();
+    const state = advanceWeeks(start.state, catalog, 1, { autoResolveEvents: true }).state;
+    const offer = sequel(state, start.personId)!;
+    const film = state.projects.find((project) => project.id === offer.projectId)!;
+    expect(offer.character).toBe("Marcus Hart");
+    expect(offer.role).toBe("Co-lead");
+    expect(film.genres).toEqual(["Action"]);
+    expect(film.directorName).toBe(start.original.directorName);
+    expect(film.studio).toBe(start.original.studio);
+  }, 30_000);
+
+  it("puts right a sequel already in a save", () => {
+    const start = withOriginal();
+    const state = advanceWeeks(start.state, catalog, 1, { autoResolveEvents: true }).state;
+    const offer = sequel(state, start.personId)!;
+    const film = state.projects.find((project) => project.id === offer.projectId)!;
+    offer.character = "Someone Else";
+    film.openRole!.character = "Someone Else";
+    film.genres = ["Romance"];
+    delete state.franchiseModel;
+    migrateFranchises(state);
+    expect(offer.character).toBe("Marcus Hart");
+    expect(film.genres).toEqual(["Action"]);
   }, 30_000);
 });
