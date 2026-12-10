@@ -293,6 +293,8 @@ export type Project = {
   profitLabel?: ProfitLabel;
   resultWhy?: { opening: string; critic: string; audience: string; profit: string };
   franchiseId?: string;
+  /** First film of a franchise: a hit locks the lead in for sequels. */
+  franchiseStarter?: boolean;
   /** Your director was sold in alongside your actor. */
   packaged?: { directorId: number; fee: number; paid: boolean };
   packageTried?: boolean;
@@ -768,6 +770,8 @@ export type GameState = {
   /** 2 = weekly backend that follows the box office. Older saves are migrated once on load. */
   backendModel?: number;
   productionModel?: number;
+  /** Franchise meetings waiting on a studio answer. */
+  franchiseMeetings?: { personId: number; due: GameDate }[];
   /** Set when emergency financing cannot cover a long cash hole. */
   gameOver?: boolean;
   agents?: FirmAgent[];

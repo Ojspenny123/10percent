@@ -1,5 +1,6 @@
 # Changelog
 
+- Franchise meetings now end in an answer about three weeks later: an offer for film one, or the reason the studio passed.
 - Own films now pay back properly. The budget and marketing were taken off the takings twice; released films in old saves are worked out again and the difference is paid.
 - Cinema release odds retuned so it is a real gamble against a sale.
 - Fill the rest of the cast once the lead is picked. Remove cast, shelve a film in packaging, search directors, see what each finance option costs, and fees that match the role.

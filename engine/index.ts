@@ -27,3 +27,4 @@ export * from "./box-office";
 export * from "./casting-fill";
 export * from "./film-money";
 export * from "./series-runs";
+export * from "./franchise-meetings";
