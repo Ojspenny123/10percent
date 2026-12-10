@@ -1,3 +1,5 @@
+import { absWeek } from "./schedule";
+import { LATEST, actorBusy, clashAt, productionWindow } from "./production-dates";
 import { logRoom } from "./rooms";
 import { book } from "./actions";
 import { sideRng } from "./career";
@@ -21,7 +23,7 @@ import {
 import { clamp, clientFromCatalog } from "./people";
 import { chance, int } from "./rng";
 import { profitLabelFor } from "./results";
-import { addWeeks, cmpDate, formatDate, scheduleConflict } from "./schedule";
+import { addWeeks, cmpDate, formatDate } from "./schedule";
 import type {
   CastMember,
   ActionResult,
@@ -134,7 +136,8 @@ export function developProduction(input: GameState, genre: string, tier: BudgetT
     directorPull: 40,
     directorAcclaim: 50,
     cast: [],
-    shootInWeeks: Math.max(6, Math.min(30, Math.round(shootInWeeks) || 10)),
+    shootInWeeks: Math.max(6, Math.min(LATEST, Math.round(shootInWeeks) || 10)),
+    shootStart: addWeeks(state.date, Math.max(6, Math.min(LATEST, Math.round(shootInWeeks) || 10))),
     shootWeeks: Math.max(3, Math.min(18, Math.round(shootWeeks) || 6)),
     plan: null,
     investorShare: 0,
@@ -170,13 +173,6 @@ export function abandonProduction(input: GameState, productionId: string): Actio
   if (production.stage === "financed" || production.stage === "released") return fail(state, "A financed picture has to play out or be sold.");
   production.stage = "abandoned";
   return ok(state, "Development is shelved. The $8,000 is spent.", "/productions");
-}
-
-function plannedWindow(state: GameState, production: Production) {
-  const shootStart = addWeeks(state.date, production.shootInWeeks);
-  const prepStart = addWeeks(shootStart, -2);
-  const finish = addWeeks(shootStart, production.shootWeeks);
-  return { prepStart, shootStart, finish };
 }
 
 function personClient(state: GameState, catalog: Catalog, personId: number): Client | null {
@@ -216,10 +212,10 @@ export function attachCast(input: GameState, catalog: Catalog, productionId: str
   if (client.agency !== "player" && offered < market * 0.9) {
     return fail(state, `${client.name} will not work below market ($${market.toLocaleString("en-US")}).`);
   }
-  const window = plannedWindow(state, production);
-  const alreadyPackaging = (state.productions ?? []).some((row) => row.id !== production.id && row.stage !== "abandoned" && row.cast.some((member) => member.personId === personId));
-  if (alreadyPackaging || scheduleConflict(state, personId, window.prepStart, window.finish)) {
-    return fail(state, `${client.name} is already booked across that shoot.`);
+  const window = productionWindow(state, production);
+  const clash = clashAt(actorBusy(state, personId, production), absWeek(window.shootStart), production.shootWeeks);
+  if (clash) {
+    return fail(state, `${client.name} is already booked across that shoot (${clash}). Move the dates to fit them.`);
   }
   const spec = BUDGETS[production.tier];
   const castSum = production.cast.reduce((sum, member) => sum + member.fee, 0) + offered + production.directorFee;
@@ -255,6 +251,10 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   if (!concept) return fail(state, "Choose a concept first.");
   if (!production.directorId) return fail(state, "Attach a director before financing.");
   if (!production.cast.some((member) => member.role === "Lead" || member.role === "Co-lead")) return fail(state, "The picture needs a lead.");
+  // Someone may have taken other work since they were attached.
+  const dates = productionWindow(state, production);
+  const gone = production.cast.filter((member) => clashAt(actorBusy(state, member.personId, production), absWeek(dates.shootStart), production.shootWeeks));
+  if (gone.length) return fail(state, `${gone.map((member) => member.name).join(" and ")} can no longer make these dates. Move the shoot first.`);
   const marketingRate = BUDGETS[production.tier].marketing;
   const cast = production.cast.reduce((sum, member) => sum + member.fee, 0);
   const preview = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing: 0 });
@@ -297,7 +297,7 @@ export function financeProduction(input: GameState, productionId: string, plan: 
       emergency: false,
     });
   }
-  const window = plannedWindow(state, production);
+  const window = productionWindow(state, production);
   const release = addWeeks(window.shootStart, production.shootWeeks + (production.tier === "tentpole" || production.tier === "studio" ? 20 : 12));
   const project = blankProject(state, {
     kind: "film",

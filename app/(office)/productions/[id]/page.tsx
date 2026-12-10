@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { abandonAction, castAction, conceptAction, directorAction, distributeAction, financeAction, marketingAction } from "@/lib/actions";
+import { abandonAction, conceptAction, directorAction, distributeAction, financeAction, marketingAction } from "@/lib/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
-import { formatDate, marketFee, previewCost, tierLabel } from "@/engine";
+import { ProductionPlanner } from "@/components/production-planner";
+import { absWeek, clashAt, clientFromCatalog, directorBusy, formatDate, previewCost, productionWindow, tierLabel } from "@/engine";
+import { foldName } from "@/engine/marquee";
 import { loadCatalog } from "@/lib/catalog";
 import { money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductionDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string }> }) {
+export default async function ProductionDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string; find?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const active = await readSlot();
@@ -20,8 +22,17 @@ export default async function ProductionDetailPage({ params, searchParams }: { p
   const catalog = await loadCatalog();
   const concept = production.conceptIndex == null ? undefined : production.concepts[production.conceptIndex];
   const cost = previewCost(production);
-  const clients = active.state.clients.filter((client) => client.agency === "player" && client.contract);
-  const outsiders = catalog.actors.filter((actor) => !active.state.clients.some((client) => client.personId === actor.id && client.agency === "player")).slice(0, 24);
+  const find = (query.find ?? "").trim();
+  const taken = new Set(active.state.clients.filter((client) => client.agency === "player").map((client) => client.personId));
+  const onPicture = new Set(production.cast.map((member) => member.personId));
+  const open = catalog.actors.filter((actor) => !taken.has(actor.id));
+  const matches = find ? open.filter((actor) => foldName(actor.name).includes(foldName(find))).slice(0, 8) : [...open].sort((a, b) => b.popularity - a.popularity).slice(0, 6);
+  const outsiders = [...new Map([...open.filter((actor) => onPicture.has(actor.id)), ...matches].map((actor) => [actor.id, actor])).values()].map((actor) => ({
+    personId: actor.id,
+    name: actor.name,
+    yours: false,
+    client: active.state.clients.find((client) => client.personId === actor.id) ?? clientFromCatalog(actor, "unsigned", active.state.date, null),
+  }));
   const directors = [...catalog.directors].sort((a, b) => b.popularity - a.popularity).slice(0, 24);
   return (
     <main>
@@ -64,79 +75,41 @@ export default async function ProductionDetailPage({ params, searchParams }: { p
               <div><dt className="text-muted">Contingency</dt><dd>{money(cost.contingency)}</dd></div>
               <div className="col-span-2"><dt className="text-muted">All-in</dt><dd className="font-medium">{money(cost.total)}{cost.inflated ? " · cast pushed the tier up" : ""}</dd></div>
             </dl>
-            {project ? <p className="mt-3 text-sm"><Link href={`/projects/${project.id}`} className="text-accent hover:underline">Slate file</Link> · shoots {formatDate(project.shootStart)} · opens {formatDate(project.release)}</p> : null}
+            {project ? <p className="mt-3 text-sm"><Link href={`/projects/${project.id}`} className="text-accent hover:underline">Project file</Link> · shoots {formatDate(project.shootStart)} · opens {formatDate(project.release)}</p> : null}
           </Card>
           {production.stage === "packaging" ? (
-            <>
-              <Card>
-                <h2 className="font-black tracking-tight text-xl">Director</h2>
-                <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
-                  <input type="hidden" name="id" value={production.id} />
-                  <select name="directorId" className="border border-line px-3 py-2 text-sm">
-                    {directors.map((director) => <option key={director.id} value={director.id}>{director.name}</option>)}
-                  </select>
-                  <button className={buttonClass()}>Attach</button>
-                </form>
-              </Card>
-              <Card>
-                <h2 className="font-black tracking-tight text-xl">Cast</h2>
-                <p className="mt-2 text-sm text-muted">Your clients follow normal availability. Paying under 75% of market costs loyalty. Paying well above market raises it. Unsigned and rival actors will not go below 90% of market.</p>
-                <div className="mt-4 space-y-3">
-                  {clients.map((client) => {
-                    const market = marketFee(client, "Lead", production.tier, production.genre);
-                    return (
-                      <form key={client.personId} action={castAction} className="flex flex-wrap items-end gap-2 text-sm">
-                        <input type="hidden" name="id" value={production.id} />
-                        <input type="hidden" name="personId" value={client.personId} />
-                        <p className="min-w-40 font-medium">{client.name}<span className="block text-xs text-muted">Client · market {money(market)} · loyalty {client.loyalty}</span></p>
-                        <label>Role
-                          <select name="role" className="mt-1 block border border-line px-2 py-1">
-                            <option>Lead</option>
-                            <option>Co-lead</option>
-                            <option>Supporting</option>
-                          </select>
-                        </label>
-                        <label>Fee
-                          <input name="fee" type="number" min={5000} step={1000} defaultValue={market} className="mt-1 block w-36 border border-line px-2 py-1" />
-                        </label>
-                        <button className={buttonClass("secondary")}>Offer</button>
-                      </form>
-                    );
+            <Card>
+              <h2 className="font-black tracking-tight text-xl">Director</h2>
+              <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
+                <input type="hidden" name="id" value={production.id} />
+                <select name="directorId" className="border border-line px-3 py-2 text-sm">
+                  {directors.map((director) => {
+                    const window = productionWindow(active.state, production);
+                    const clash = clashAt(directorBusy(active.state, director.id, production), absWeek(window.shootStart), window.weeks);
+                    return <option key={director.id} value={director.id}>{director.name}{clash ? ` (busy: ${clash})` : " (free)"}</option>;
                   })}
-                  <form action={castAction} className="flex flex-wrap items-end gap-2 text-sm">
+                </select>
+                <button className={buttonClass()}>Attach</button>
+              </form>
+            </Card>
+          ) : null}
+          {production.stage === "packaging" || (production.stage === "financed" && project && !project.ended) ? (
+            <ProductionPlanner state={active.state} production={production} outsiders={outsiders} find={find} />
+          ) : null}
+          {production.stage === "packaging" ? (
+            <Card>
+              <h2 className="font-black tracking-tight text-xl">Finance</h2>
+              <p className="mt-2 text-sm text-muted">Cash pays the whole negative cost. A loan covers 65% at 9%. Investors cover 60% and take half the profit. A studio pre-sale covers 70%, takes 40% of profit, and raises the distributor fee. Marketing is cash on top. Rent for the shoot has to stay covered.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["cash", "loan", "investors", "studio"] as const).map((plan) => (
+                  <form key={plan} action={financeAction}>
                     <input type="hidden" name="id" value={production.id} />
-                    <label>Outside actor
-                      <select name="personId" className="mt-1 block border border-line px-2 py-1">
-                        {outsiders.map((actor) => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
-                      </select>
-                    </label>
-                    <label>Role
-                      <select name="role" className="mt-1 block border border-line px-2 py-1">
-                        <option>Lead</option>
-                        <option>Supporting</option>
-                      </select>
-                    </label>
-                    <label>Fee
-                      <input name="fee" type="number" min={5000} step={1000} defaultValue={50000} className="mt-1 block w-36 border border-line px-2 py-1" />
-                    </label>
-                    <button className={buttonClass("secondary")}>Offer market or above</button>
+                    <input type="hidden" name="plan" value={plan} />
+                    <button className={buttonClass(plan === "cash" ? "primary" : "secondary")}>{plan}</button>
                   </form>
-                </div>
-              </Card>
-              <Card>
-                <h2 className="font-black tracking-tight text-xl">Finance</h2>
-                <p className="mt-2 text-sm text-muted">Cash pays the whole negative cost. A loan covers 65% at 9%. Investors cover 60% and take half the profit. A studio pre-sale covers 70%, takes 40% of profit, and raises the distributor fee. Marketing is cash on top. Rent for the shoot has to stay covered.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(["cash", "loan", "investors", "studio"] as const).map((plan) => (
-                    <form key={plan} action={financeAction}>
-                      <input type="hidden" name="id" value={production.id} />
-                      <input type="hidden" name="plan" value={plan} />
-                      <button className={buttonClass(plan === "cash" ? "primary" : "secondary")}>{plan}</button>
-                    </form>
-                  ))}
-                </div>
-              </Card>
-            </>
+                ))}
+              </div>
+            </Card>
           ) : null}
           {production.stage === "financed" && project && !project.ended ? (
             <Card>

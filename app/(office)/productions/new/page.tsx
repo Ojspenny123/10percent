@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { developAction } from "@/lib/actions";
 import { PageHeader, buttonClass } from "@/components/ui";
+import { absWeek, actorBusy, clashAt, formatDate, fromAbs } from "@/engine";
 import { GENRES } from "@/engine/constants";
 import { readSlot } from "@/lib/game";
 
@@ -10,6 +11,7 @@ export default async function NewProductionPage({ searchParams }: { searchParams
   const query = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
+  const diaries = active.state.clients.filter((client) => client.agency === "player" && client.contract).map((client) => actorBusy(active.state, client.personId));
   return (
     <main>
       <PageHeader title="Develop" lede="Three fictional concepts come back for $8,000. The hook score stays hidden until a test screening or the release." />
@@ -30,13 +32,15 @@ export default async function NewProductionPage({ searchParams }: { searchParams
             <option value="tentpole">Tentpole</option>
           </select>
         </label>
-        <label className="block text-sm">Shoot starts in
+        <label className="block text-sm">Shoot starts
           <select name="shootInWeeks" className="mt-1 w-full border border-line px-3 py-2" defaultValue="10">
-            <option value="6">6 weeks</option>
-            <option value="10">10 weeks</option>
-            <option value="16">16 weeks</option>
-            <option value="24">24 weeks</option>
+            {[6, 10, 14, 18, 22, 26, 30, 36, 42, 48, 56, 64, 78].map((weeks) => {
+              const start = absWeek(active.state.date) + weeks;
+              const free = diaries.filter((busy) => !clashAt(busy, start, 6)).length;
+              return <option key={weeks} value={weeks}>{formatDate(fromAbs(start))}{diaries.length ? ` (${free} of ${diaries.length} clients free)` : ""}</option>;
+            })}
           </select>
+          <span className="mt-1 block text-xs text-muted">You can move the dates later while you cast it.</span>
         </label>
         <label className="block text-sm">Shoot length
           <select name="shootWeeks" className="mt-1 w-full border border-line px-3 py-2" defaultValue="5">
