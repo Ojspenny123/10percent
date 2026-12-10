@@ -164,7 +164,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           ) : null}
         </div>
       ) : null}
-      <p className="mt-4 text-sm"><Link href="/slate" className="text-accent">Back to the slate</Link></p>
+      <p className="mt-4 text-sm"><Link href="/calendar" className="text-accent">Back to the calendar</Link></p>
     </main>
   );
 }

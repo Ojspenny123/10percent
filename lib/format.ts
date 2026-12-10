@@ -1,5 +1,4 @@
-import { MONTHS } from "@/engine/constants";
-import type { GameDate } from "@/engine/types";
+import { formatDate, shortDate } from "@/engine/schedule";
 
 export function money(value: number): string {
   const sign = value < 0 ? "-" : "";
@@ -17,10 +16,7 @@ export function viewers(value: number): string {
   return Math.round(value).toLocaleString("en-US");
 }
 
-export function formatDate(date: GameDate): string {
-  const month = MONTHS[Math.min(11, Math.floor(((date.week - 1) * 12) / 52))] ?? "January";
-  return `${month} ${date.year} · Week ${date.week}`;
-}
+export { formatDate, shortDate };
 
 export function billingLabel(billing: number): string {
   if (billing === 1) return "Top billing";

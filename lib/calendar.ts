@@ -1,17 +1,16 @@
-import { absWeek, contractEnd, fromAbs, personBlocks } from "@/engine/schedule";
+import { absWeek, calendarDay, contractEnd, fromAbs, personBlocks, shortDate } from "@/engine/schedule";
 import { MONTHS } from "@/engine/constants";
 import type { GameState } from "@/engine/types";
 
 /** "offer" is a role waiting for your answer. The engine holds the dates, but nothing is signed. */
 export type JobKind = "prep" | "shoot" | "hold" | "offer";
 export type CalendarJob = { kind: JobKind; title: string; projectId: string | null };
-export type CalendarWeek = { abs: number; week: number; job: CalendarJob | null; also: string[] };
+export type CalendarWeek = { abs: number; week: number; day: string; job: CalendarJob | null; also: string[] };
 export type CalendarMonth = { label: string; weeks: CalendarWeek[]; notes: string[] };
 
-/** The game's month for a week, matching formatDate. */
+/** The month a week begins in, matching formatDate. */
 function monthOf(abs: number): { year: number; month: number } {
-  const date = fromAbs(abs);
-  return { year: date.year, month: Math.min(11, Math.floor(((date.week - 1) * 12) / 52)) };
+  return calendarDay(fromAbs(abs));
 }
 
 function jobsByWeek(state: GameState, personId: number): Map<number, CalendarJob[]> {
@@ -73,8 +72,8 @@ export function clientCalendar(state: GameState, personId: number, page = 0): Ca
     for (let abs = year * 52; abs < year * 52 + 52; abs++) {
       if (monthOf(abs).month !== month) continue;
       const [job, ...others] = jobs.get(abs) ?? [];
-      weeks.push({ abs, week: fromAbs(abs).week, job: job ?? null, also: others.map((row) => row.title) });
-      for (const note of dates.get(abs) ?? []) notes.push(`${note} (week ${fromAbs(abs).week})`);
+      weeks.push({ abs, week: fromAbs(abs).week, day: shortDate(fromAbs(abs)), job: job ?? null, also: others.map((row) => row.title) });
+      for (const note of dates.get(abs) ?? []) notes.push(`${note} (${shortDate(fromAbs(abs))})`);
     }
     months.push({ label: `${MONTHS[month]} ${year}`, weeks, notes });
   }
@@ -104,7 +103,7 @@ export function clientGlance(state: GameState, personId: number, from: number, c
   const notes: string[] = [];
   for (let abs = from; abs < from + count; abs++) {
     const [job, ...others] = jobs.get(abs) ?? [];
-    weeks.push({ abs, week: fromAbs(abs).week, job: job ?? null, also: others.map((row) => row.title) });
+    weeks.push({ abs, week: fromAbs(abs).week, day: shortDate(fromAbs(abs)), job: job ?? null, also: others.map((row) => row.title) });
     for (const note of dates.get(abs) ?? []) notes.push(`${note}, ${monthName(abs)}`);
   }
   const today = absWeek(state.date);

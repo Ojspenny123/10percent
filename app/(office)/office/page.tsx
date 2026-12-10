@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { officeTierAction, relocateAction, satelliteAction, upgradeAction } from "@/lib/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
-import { CITIES, OFFICE_UPGRADES, cityOf, hasUpgrade, nextOfficeTier } from "@/engine";
+import { CITIES, OFFICE_UPGRADES, ROOM_TALLY, cityOf, formatDate, hasUpgrade, nextOfficeTier } from "@/engine";
+import type { GameState } from "@/engine/types";
 import { money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
 
@@ -48,6 +49,7 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
                   </div>
                   <p className="mt-1 text-sm">{row.effect}</p>
                   <p className="mt-2 text-sm text-muted">Cost {money(row.cost)} · upkeep {money(row.upkeep)} a week</p>
+                  {owned ? <p className="mt-2 border-t border-line pt-2 text-sm font-semibold">{tally(state, row.id)}</p> : null}
                   {owned ? null : (
                     <form action={upgradeAction} className="mt-3">
                       <input type="hidden" name="id" value={row.id} />
@@ -88,4 +90,13 @@ export default async function OfficePage({ searchParams }: { searchParams: Promi
       </div>
     </main>
   );
+}
+
+/** What this room has done so far. */
+function tally(state: GameState, id: string): string {
+  if (id === "desks") return ROOM_TALLY.desks!(0);
+  if (id === "analytics") return "Shows each studio's likely limit on the Offers page.";
+  const row = state.roomLog?.[id];
+  if (!row) return "Nothing to show yet.";
+  return `${ROOM_TALLY[id]?.(row.n) ?? row.n} since ${formatDate(row.since)}.`;
 }

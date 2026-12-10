@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { CompareActors } from "@/components/compare-actors";
 import { Portrait } from "@/components/portrait";
 import { Empty, Kicker, MediumMark, PageHeader, buttonClass } from "@/components/ui";
 import { ageOn, fameFromStar, homeMarket, isEligible, livingCatalog, openingProfile, preferredGenres, seedStats } from "@/engine";
@@ -25,6 +26,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
   const shortlist = parseShortlist((await cookies()).get(SHORTLIST_COOKIE)?.value);
   const signed = new Map(state.clients.map((client) => [client.personId, client]));
   const chip = params.chip || "";
+  const compared = (params.compare ?? "").split(",").map(Number).filter(Boolean).slice(0, 3);
   const ageMin = Number(params.ageMin || 0);
   const ageMax = Number(params.ageMax || 100);
 
@@ -79,7 +81,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Scouting" lede={`${rows.length.toLocaleString("en-US")} actors. Tap a filter, then sign or shortlist.`} />
       <div className="mb-4 flex flex-wrap gap-2">
         {CHIPS.map(([id, label]) => (
-          <Link key={id} href={chip === id ? "/talent" : `/talent?chip=${id}`} aria-pressed={chip === id} className={`border px-3 py-1.5 text-sm font-semibold ${chip === id ? "border-brand bg-brand text-white" : "border-brand hover:bg-wash"}`}>
+          <Link key={id} href={href({ compare: params.compare }, chip === id ? {} : { chip: id })} aria-pressed={chip === id} className={`border px-3 py-1.5 text-sm font-semibold ${chip === id ? "border-brand bg-brand text-white" : "border-brand hover:bg-wash"}`}>
             {label}
             {id === "shortlist" && shortlist.length ? ` (${shortlist.length})` : ""}
           </Link>
@@ -87,6 +89,7 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
       </div>
       <form className="mb-6 border-y border-line py-3 text-sm" action="/talent">
         {chip ? <input type="hidden" name="chip" value={chip} /> : null}
+        {params.compare ? <input type="hidden" name="compare" value={params.compare} /> : null}
         <div className="flex flex-wrap gap-2">
           <input name="q" defaultValue={params.q || ""} placeholder="Search by name" className="min-w-0 flex-1 px-3" aria-label="Search by name" />
           <select name="sort" defaultValue={params.sort || "popularity"} className="px-2" aria-label="Sort">
@@ -110,6 +113,11 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
           </div>
         </details>
       </form>
+
+      <CompareActors
+        rows={compared.map((id) => everyone.find((row) => row.id === id)).filter((row) => row !== undefined).map((row) => ({ id: row.id, name: row.actor.name, fame: row.fame, age: row.age, nationality: row.nationality, genres: row.genres, film: row.profile.filmStar, tv: row.profile.tvStar, stats: signed.get(row.id)?.stats ?? seedStats(row.actor).stats, need: reputationNeeded(row.standing), removeHref: href(params, { compare: compared.filter((id) => id !== row.id).join(",") }) }))}
+        clearHref={href(params, { compare: "" })}
+      />
 
       <div className={picked ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" : ""}>
         {picked ? (
@@ -173,6 +181,11 @@ export default async function TalentPage({ searchParams }: { searchParams: Promi
                       {row.agency === "rival" ? "Poach" : "Sign"}
                     </Link>
                   )}
+                  {compared.includes(row.id) ? (
+                    <Link href={href(params, { compare: compared.filter((id) => id !== row.id).join(",") })} className="font-semibold underline underline-offset-4" scroll={false}>✓ Comparing</Link>
+                  ) : compared.length < 3 ? (
+                    <Link href={href(params, { compare: [...compared, row.id].join(",") })} className="underline underline-offset-4" scroll={false}>Compare</Link>
+                  ) : null}
                   <form action={shortlistAction}>
                     <input type="hidden" name="personId" value={row.id} />
                     <input type="hidden" name="back" value={here} />

@@ -1,3 +1,4 @@
+import { logRoom, tickRooms } from "./rooms";
 import { applySeasonEffects, livingCatalog, markProgress, newYearForPeople } from "./careers";
 import { acceptOffer, applyEventChoice, book, bumpRep, closeApproachInbox, closeInbox, declineOffer, pushApproach, resolveBrand, tierBias } from "./actions";
 import {
@@ -35,7 +36,7 @@ import {
 } from "./generate";
 import { quotePackage, canNegotiatePoints } from "./money";
 import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from "./productions";
-import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentPlan, agentHandles, resolveTalk } from "./v7";
+import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentPlan, agentHandles, resolveTalk, hasUpgrade } from "./v7";
 import { sameCountry } from "./rivals";
 import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, fameFromStar, isEligible, traitHints } from "./people";
 import { chance, float, int, pick } from "./rng";
@@ -45,6 +46,7 @@ import {
   blocksConflict,
   cmpDate,
   formatDate,
+  firstFreeStart,
   sameDate,
   scheduleConflict,
   shootEnd,
@@ -76,7 +78,8 @@ import type {
   Season,
 } from "./types";
 
-export type AdvanceOptions = { stopOnEvent?: boolean; autoResolveEvents?: boolean };
+/** continueRecap adds these weeks to the summary already on the state. */
+export type AdvanceOptions = { stopOnEvent?: boolean; autoResolveEvents?: boolean; continueRecap?: boolean };
 
 export function advanceWeeks(
   input: GameState,
@@ -85,21 +88,52 @@ export function advanceWeeks(
   options: AdvanceOptions = {},
 ): { state: GameState; message: string } {
   const state = structuredClone(input);
+  let recap = options.continueRecap ? state.recap : undefined;
   const max = Math.max(1, Math.min(52, Math.round(weeks)));
   let stepped = 0;
   let note = "";
   for (let i = 0; i < max; i++) {
+    const before = { date: { ...state.date }, cash: state.agency.cash, offers: new Set(state.offers.map((offer) => offer.id)), moods: new Map(state.clients.map((client) => [client.personId, client.mood])) };
     const paused = stepWeek(state, livingCatalog(state, catalog), options);
+    recap = joinRecaps(recap, recapSince(state, before));
     stepped += 1;
     if (paused && options.stopOnEvent) {
       note = "Paused for a decision in the inbox.";
       break;
     }
   }
+  state.recap = recap;
   return {
     state,
     message: note || `Advanced ${stepped} week${stepped === 1 ? "" : "s"} to ${formatDate(state.date)}.`,
   };
+}
+
+function joinRecaps(earlier: GameState["recap"], later: NonNullable<GameState["recap"]>): NonNullable<GameState["recap"]> {
+  if (!earlier) return later;
+  const moods = new Map(earlier.moods.map((row) => [row.personId, row]));
+  for (const row of later.moods) moods.set(row.personId, { ...row, from: moods.get(row.personId)?.from ?? row.from });
+  return {
+    from: earlier.from,
+    to: later.to,
+    money: earlier.money + later.money,
+    releases: [...earlier.releases, ...later.releases],
+    moods: [...moods.values()].filter((row) => row.from !== row.to),
+    newOffers: earlier.newOffers + later.newOffers,
+  };
+}
+
+function recapSince(state: GameState, before: { date: GameState["date"]; cash: number; offers: Set<string>; moods: Map<number, string> }): NonNullable<GameState["recap"]> {
+  const from = absWeek(before.date);
+  const to = absWeek(state.date);
+  const releases = state.projects
+    .filter((project) => project.kind === "film" && project.playerInvolved && project.profitLabel && absWeek(project.release) > from && absWeek(project.release) <= to)
+    .map((project) => ({ projectId: project.id, title: project.title, result: project.profitLabel!, gross: Math.round(project.totalGross ?? project.openingWeekend ?? 0) }));
+  const moods = state.clients
+    .filter((client) => client.agency === "player" && before.moods.has(client.personId) && before.moods.get(client.personId) !== client.mood)
+    .map((client) => ({ personId: client.personId, name: client.name, from: before.moods.get(client.personId)!, to: client.mood }));
+  const newOffers = state.offers.filter((offer) => offer.status === "pending" && !before.offers.has(offer.id)).length;
+  return { from: before.date, to: { ...state.date }, money: state.agency.cash - before.cash, releases, moods, newOffers };
 }
 
 export function advanceUntilEvent(input: GameState, catalog: Catalog): { state: GameState; message: string } {
@@ -145,6 +179,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   writeNews(state);
   snapshotHistory(state);
   markProgress(state);
+  tickRooms(state, catalog);
   trim(state);
   tickV7(state, catalog, Boolean(options.autoResolveEvents));
   if (!options.autoResolveEvents) settleWithAgents(state);
@@ -319,6 +354,24 @@ function maybeSequel(state: GameState, catalog: Catalog, project: Project): void
   state.lastTurn.push(`Sequel offer: ${title} for ${client.name}.`);
 }
 
+/** Franchise holds are pencilled in, so they move when a returning season needs the dates. */
+export function moveFranchiseHolds(state: GameState, personId: number, season: Season): void {
+  const start = absWeek(season.prepStart);
+  const end = absWeek(season.shootStart) + Math.max(1, season.shootWeeks) - 1;
+  const inTheWay = state.holds.filter((hold) => hold.personId === personId && hold.kind === "franchise" && absWeek(hold.start) <= end && absWeek(hold.end) >= start);
+  for (const hold of inTheWay) {
+    const length = absWeek(hold.end) - absWeek(hold.start);
+    state.holds = state.holds.filter((row) => row.id !== hold.id);
+    const moved = firstFreeStart(state, personId, addWeeks(season.shootStart, Math.max(1, season.shootWeeks)), length);
+    state.holds.push({ ...hold, start: moved, end: addWeeks(moved, length) });
+    const client = state.clients.find((row) => row.personId === personId);
+    for (const lock of client?.franchises ?? []) {
+      for (const film of lock.films) if (hold.projectId === `fr_${lock.id}_${film.number}`) film.prep = moved;
+    }
+    if (client?.agency === "player") inbox(state, "system", `${client.name}'s franchise dates moved`, `${hold.reason} now starts ${formatDate(moved)} so the series can go ahead.`, `/actors/${personId}?tab=calendar`);
+  }
+}
+
 function resolveSeries(state: GameState): void {
   for (const project of state.projects) {
     if (project.kind !== "series" || project.cancelled) continue;
@@ -374,6 +427,7 @@ function resolveSeries(state: GameState): void {
       const players = project.cast.filter((c) => c.isPlayerClient && c.active && !c.writtenOut);
       if (players.length === 0) project.playerInvolved = false;
       const nextSeason = startNextSeason(state, project, outcome === "renewed_short");
+      for (const member of project.cast) if (member.active && !member.writtenOut) moveFranchiseHolds(state, member.personId, nextSeason);
       for (const member of project.cast) {
         if (!member.active || member.writtenOut) continue;
         const clash = scheduleConflict(
@@ -677,6 +731,18 @@ function generateOffers(state: GameState, catalog: Catalog): void {
     if (!chance(state.rng, p)) continue;
     createPlayerOffer(state, catalog, client);
     maybeSideOffer(state, catalog, client);
+  }
+  if (hasUpgrade(state, "casting")) {
+    for (const client of state.clients) {
+      if (client.agency !== "player" || !client.contract) continue;
+      if (state.offers.filter((offer) => offer.personId === client.personId && offer.status === "pending").length >= 2) continue;
+      withSide(state, 8800 + client.personId + state.date.week, () => {
+        if (!chance(state.rng, 0.04)) return;
+        const before = state.offers.length;
+        createPlayerOffer(state, catalog, client);
+        logRoom(state, "casting", state.offers.length - before);
+      });
+    }
   }
   materializeFranchises(state, catalog);
 }
@@ -1104,7 +1170,11 @@ function buildEvent(state: GameState, client: Client): GameState["events"][numbe
   const rng = state.rng;
   const project = state.projects.find((p) => p.playerInvolved && p.cast.some((c) => c.personId === client.personId && c.active) && !p.ended && !p.cancelled);
   const types = ["scandal", "injury", "feud", "strike", "leave", "indie", "franchise", "viral", "director", "delay"];
-  const type = pick(rng, types);
+  let type = pick(rng, types);
+  if (type === "scandal" && hasUpgrade(state, "privacy") && state.date.week % 2 === 0) {
+    logRoom(state, "privacy", 1);
+    type = "viral";
+  }
   const expires = addWeeks(state.date, 3);
   const base = { id: nextId(state, "evt"), personId: client.personId, projectId: project?.id, date: { ...state.date }, expires, resolved: undefined };
   if (type === "scandal") {

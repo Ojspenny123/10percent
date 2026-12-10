@@ -8,7 +8,7 @@ export const SECTIONS = [
   { name: "Desk", pages: [["/dashboard", "This week"], ["/news", "News"]], also: ["/meetings"] },
   { name: "Clients", pages: [["/calendar", "Who is doing what"], ["/roster", "Roster"], ["/contracts", "Contracts"], ["/agents", "Agents"], ["/publicists", "Publicity"], ["/talk", "Talk shows"]], also: ["/actors"] },
   { name: "Talent", pages: [["/talent", "Scouting"], ["/directors", "Directors"], ["/rivals", "Rivals"]], also: [] },
-  { name: "Deals", pages: [["/offers", "Offers"], ["/slate", "Slate"], ["/productions", "Productions"], ["/series", "Series"], ["/charts", "Charts"], ["/awards", "Awards"]], also: ["/projects"] },
+  { name: "Deals", pages: [["/offers", "Offers"], ["/productions", "Productions"], ["/series", "Series"], ["/charts", "Charts"], ["/awards", "Awards"]], also: ["/projects"] },
   { name: "Agency", pages: [["/agency", "Staff and brands"], ["/finance", "Money"], ["/office", "Office"], ["/executives", "Executives"], ["/game", "Saves"]], also: [] },
 ] as const;
 

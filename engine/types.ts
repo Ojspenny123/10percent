@@ -763,6 +763,12 @@ export type GameState = {
   rivalNotes?: OfficeNote[];
   /** Unsigned actors who have risen or fallen, and this year's names. */
   world?: { year: number; movers: Record<number, { starPower: number; buzz: number; year: number }>; up: number[]; down: number[] };
+  /** Money by year, and each client's share of it by year. */
+  books?: { years: Record<number, { income: number; costs: number }>; clients: Record<number, Record<number, number>> };
+  /** What each office room has done since you built it. */
+  roomLog?: Record<string, { since: GameDate; n: number }>;
+  /** What changed in the last advance, for the weekly summary. */
+  recap?: Recap;
   /** People who have stopped working in this save. */
   retired?: number[];
 };
@@ -773,4 +779,13 @@ export type ActionResult = {
   message: string;
   warning?: string;
   href?: string;
+};
+
+export type Recap = {
+  from: GameDate;
+  to: GameDate;
+  money: number;
+  releases: { projectId: string; title: string; result: string; gross: number }[];
+  moods: { personId: number; name: string; from: string; to: string }[];
+  newOffers: number;
 };
