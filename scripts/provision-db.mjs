@@ -185,6 +185,11 @@ async function main() {
 
 /** Adds well-known actors the catalog lacks. Optional: a failure never stops the build. */
 function topUpStars(url) {
+  // Netlify previews can share the live database, so only a production build adds to it.
+  if (process.env.CONTEXT && process.env.CONTEXT !== "production") {
+    console.log("Not a production build, so the star top-up is skipped.");
+    return;
+  }
   if (!process.env.TMDB_READ_TOKEN) {
     console.log("TMDB_READ_TOKEN is not set, so the star top-up is skipped.");
     return;
