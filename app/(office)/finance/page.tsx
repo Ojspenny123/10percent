@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emergencyLoanAction, libraryAction } from "@/lib/actions";
 import { Line } from "@/components/charts";
+import { ProfitTables } from "@/components/profit";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { cashWarning, formatDate, incomeTimeline, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
 import { backendBook } from "@/lib/backend-money";
@@ -81,6 +82,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
           </table>
         </div> : null}
       </Card>
+      <ProfitTables state={state} />
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Backend by client</h2>
       <p className="mb-3 text-sm text-muted">Your commission on each client&apos;s points and bonuses.</p>
       <ul className="space-y-2 text-sm">

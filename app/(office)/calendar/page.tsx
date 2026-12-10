@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarKey, Timeline } from "@/components/calendar";
+import { InTheWorks } from "@/components/in-the-works";
 import { PendingOffers } from "@/components/offer-actions";
 import { Empty, FlashBanner, MoodDot, PageHeader, buttonClass } from "@/components/ui";
 import { absWeek } from "@/engine/schedule";
@@ -68,6 +69,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </div>
         </>
       )}
+      <InTheWorks state={active.state} />
     </main>
   );
 }

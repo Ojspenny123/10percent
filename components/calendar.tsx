@@ -48,7 +48,7 @@ export function Timeline({ weeks, today }: { weeks: CalendarWeek[]; today: numbe
         const first = run.weeks[0]!;
         const last = run.weeks[run.weeks.length - 1]!;
         const title = run.job ? `${NAME[run.job.kind]}: ${run.job.title}` : "Free";
-        const label = `${title}, ${run.weeks.length === 1 ? `week ${first.week}` : `weeks ${first.week} to ${last.week}`}`;
+        const label = `${title}, ${run.weeks.length === 1 ? `week of ${first.day}` : `weeks of ${first.day} to ${last.day}`}`;
         const box = `block h-7 overflow-hidden whitespace-nowrap px-1 text-xs leading-7 ${run.job ? LOOK[run.job.kind] : "bg-wash"} ${run.weeks.some((week) => week.abs === today) ? "border-l-4 border-l-ink" : ""}`;
         const text = run.job && run.weeks.length > 3 ? run.job.title : "";
         return (
@@ -80,7 +80,7 @@ export function ClientCalendar({ months, today, page, href }: { months: Calendar
                 {runs(month.weeks).map((run) => {
                   const first = run.weeks[0]!;
                   const last = run.weeks[run.weeks.length - 1]!;
-                  const span = run.weeks.length === 1 ? `Week ${first.week}` : `Weeks ${first.week} to ${last.week}`;
+                  const span = run.weeks.length === 1 ? first.day : `${first.day} to ${last.day}`;
                   const also = [...new Set(run.weeks.flatMap((week) => week.also))];
                   const title = run.job ? [run.job.title, ...also].join(" + ") : "Free";
                   const now = run.weeks.some((week) => week.abs === today);

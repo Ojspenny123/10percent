@@ -125,13 +125,13 @@ describe("weekly autosave", () => {
     const record = openRecord(start);
     let cursor = start;
     for (let week = 0; week < 3; week++) {
-      const advanced = advanceWeeks(cursor, catalog, 1, { autoResolveEvents: false });
+      const advanced = advanceWeeks(cursor, catalog, 1, { autoResolveEvents: false, continueRecap: week > 0 });
       const planned = planCommit(record, record.saveVersion, advanced.state, savedAt);
       applyRecord(record, planned.record);
       cursor = advanced.state;
     }
     const loaded = joinState(record.head, record.chunks);
-    const afterLoad = advanceWeeks(loaded, catalog, 1, { autoResolveEvents: false });
+    const afterLoad = advanceWeeks(loaded, catalog, 1, { autoResolveEvents: false, continueRecap: true });
     const continuous = advanceWeeks(fresh(9), catalog, 4, { autoResolveEvents: false });
     expect(afterLoad.state.date).toEqual(continuous.state.date);
     expect(afterLoad.state.rng).toEqual(continuous.state.rng);

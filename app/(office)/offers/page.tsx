@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { CompareOffers } from "@/components/compare-offers";
 import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/actions";
 import { Card, Empty, Explain, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
-import { canNegotiatePoints, formatDate, pendingConflictMessage } from "@/engine";
+import { canNegotiatePoints, formatDate, hasUpgrade, pendingConflictMessage } from "@/engine";
 import { backendLabel, billingLabel, money } from "@/lib/format";
 import { readSlot } from "@/lib/game";
 import { redirect } from "next/navigation";
@@ -18,7 +19,7 @@ const STATUS_TABS = [
   ["all", "All"],
 ] as const;
 
-export default async function OffersPage({ searchParams }: { searchParams: Promise<{ offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string }> }) {
+export default async function OffersPage({ searchParams }: { searchParams: Promise<{ offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string; view?: string }> }) {
   const params = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
@@ -33,6 +34,12 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
     <main>
       <PageHeader title="Offers" lede="Studios send these about a specific client. A greedy counter can kill the deal. The actor can still say no." />
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
+      {active.state.offers.filter((offer) => offer.status === "pending").length > 1 ? (
+        <p className="mb-3">
+          <Link href={params.view === "compare" ? "/offers" : "/offers?view=compare"} className={buttonClass("secondary")}>{params.view === "compare" ? "Back to the list" : "Compare open offers"}</Link>
+        </p>
+      ) : null}
+      {params.view === "compare" ? <CompareOffers state={active.state} /> : <>
       <div className="mb-4 flex gap-4 overflow-x-auto text-sm">
         {STATUS_TABS.map(([item, label]) => (
           <Link key={item} href={`/offers?status=${item}`} className={`whitespace-nowrap ${status === item ? "font-semibold text-accent" : "text-muted"}`}>{label}</Link>
@@ -142,13 +149,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     <button className={buttonClass("secondary")}>Send counter</button>
                   </form>
                   </details>
-                  <p className="text-xs text-muted">You cannot see the studio&apos;s limit. Bad blood with {selected.studio}: {client.studioHeat?.[selected.studio] ?? 0}.</p>
+                  <p className="text-xs text-muted">{hasUpgrade(active.state, "analytics") ? `Your analytics room thinks they stop near ${money(Math.round(selected.walkAwayFee / 50_000) * 50_000 || selected.walkAwayFee)}.` : "You cannot see the studio's limit."} Bad blood with {selected.studio}: {client.studioHeat?.[selected.studio] ?? 0}.</p>
                 </div>
               ) : <p className="mt-4 text-sm">This offer is {selected.status.replaceAll("_", " ")}. Nothing left to sign on it.</p>}
             </Card>
           ) : null}
         </div>
       )}
+      </>}
     </main>
   );
 }

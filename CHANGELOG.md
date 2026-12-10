@@ -2,6 +2,13 @@
 
 ## 8
 
+- Films and TV shows are listed separately on the career screen.
+- Real dates everywhere in place of week numbers.
+- Compare open offers, and two or three actors, side by side.
+- Weekly summary on the desk, and profit by client and by year on Money.
+- Every office room now has a real effect and shows what it has done.
+- Returning series move franchise holds instead of dropping your client.
+- The slate is now part of the calendar.
 - Actors age: the young improve, leads thin out late in life, and some retire. Unsigned actors rise and fall each year.
 - Television seasons now move TV star power, talent and fame.
 - Player cards show what has gone up or down.

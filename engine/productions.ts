@@ -1,3 +1,4 @@
+import { logRoom } from "./rooms";
 import { book } from "./actions";
 import { sideRng } from "./career";
 import { BUDGETS, PRESTIGE_GENRE } from "./constants";
@@ -260,7 +261,8 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   const marketing = Math.round((preview.cast + preview.director + preview.crew + preview.production + preview.contingency) * marketingRate);
   const cost = packageCost({ tier: production.tier, cast, director: production.directorFee, marketing });
   const bay = state.agency.upgrades?.includes("edit_bay") ? 0.92 : 1;
-  const negative = Math.round((cost.cast + cost.director + cost.crew + cost.production + cost.contingency) * bay);
+  const full = cost.cast + cost.director + cost.crew + cost.production + cost.contingency;
+  const negative = Math.round(full * bay);
   let playerShare = negative;
   let loanPrincipal = 0;
   let investorShare = 0;
@@ -283,6 +285,7 @@ export function financeProduction(input: GameState, productionId: string, plan: 
     return fail(state, `This plan needs $${(playerCash + cushion).toLocaleString("en-US")} in cash so rent and salaries survive the shoot. You have $${state.agency.cash.toLocaleString("en-US")}.`);
   }
   book(state, -playerCash, `Production spend · ${concept.title}`, "production");
+  if (bay < 1) logRoom(state, "edit_bay", full - negative);
   if (plan === "loan") {
     state.loans!.push({
       id: nextId(state, "loan"),

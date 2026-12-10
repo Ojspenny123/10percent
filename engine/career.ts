@@ -17,6 +17,7 @@ import type {
   SeriesFormat,
   WorkBlock,
 } from "./types";
+import { ensureBooks } from "./books";
 import { ensureRivalField } from "./rivals";
 import { addWeeks, absWeek, cmpDate } from "./schedule";
 import { makeRng, next, int, chance } from "./rng";
@@ -433,6 +434,7 @@ export function migrateCareer(state: GameState): void {
   state.loans ??= [];
   state.payouts ??= [];
   state.gameOver ??= false;
+  ensureBooks(state);
   for (const client of state.clients) backfillClient(client, state.date.year);
   for (const hold of state.holds ?? []) hold.kind ??= "personal";
   for (const entry of state.ledger ?? []) entry.bucket ??= bucketFromLabel(entry.label);

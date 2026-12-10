@@ -86,13 +86,31 @@ const HEAD = "px-2 py-2 font-semibold";
 const CELL = "px-2 py-2 align-top";
 const STICKY = "sticky left-0 bg-white";
 
+/** Films and television are listed apart, each with its own totals. */
 export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
   if (jobs.length === 0) return <p className="py-3 text-sm text-muted">No jobs in this game yet. Accept an offer and it appears here.</p>;
+  const films = jobs.filter((job) => job.type === "Film");
+  const shows = jobs.filter((job) => job.type !== "Film");
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="pt-3 text-lg font-black tracking-tight">Films</h3>
+        {films.length ? <JobGroup jobs={films} tv={false} /> : <p className="py-2 text-sm text-muted">No films in this game yet.</p>}
+      </div>
+      <div>
+        <h3 className="pt-3 text-lg font-black tracking-tight">TV shows</h3>
+        {shows.length ? <JobGroup jobs={shows} tv /> : <p className="py-2 text-sm text-muted">No TV in this game yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
   const total = (pick: (job: JobRecord) => number | null) => jobs.reduce((sum, job) => sum + (pick(job) ?? 0), 0);
   const live = jobs.filter((job) => job.status !== "Cancelled" && job.status !== "Written out");
   return (
     <>
-      <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label="Jobs and results">
+      <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label={tv ? "TV shows and results" : "Films and results"}>
         <table className="w-full whitespace-nowrap text-left text-xs">
           <thead className="border-b border-brand text-muted">
             <tr>
@@ -104,7 +122,7 @@ export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
               <th className={`${HEAD} text-right`}>Your cut</th>
               <th className={HEAD}>Status</th>
               <th className={`${HEAD} text-right`}>Budget</th>
-              <th className={`${HEAD} text-right`}>Box office or viewers</th>
+              <th className={`${HEAD} text-right`}>{tv ? "Viewers" : "Box office"}</th>
               <th className={`${HEAD} text-right`}>Critics / audience</th>
               <th className={HEAD}>Result</th>
             </tr>
@@ -114,7 +132,7 @@ export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
               <tr key={job.projectId}>
                 <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                   <Link href={`/projects/${job.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{job.title}</Link>
-                  <span className="block text-xs font-normal text-muted">{job.type} {job.year}</span>
+                  <span className="block text-xs font-normal text-muted">{job.year}</span>
                 </th>
                 <td className={CELL}>{job.role}<span className="block text-muted">{job.character}</span></td>
                 <td className={CELL}>{job.genre}</td>
@@ -132,7 +150,7 @@ export function JobsTable({ jobs }: { jobs: JobRecord[] }) {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted">
-        Salary {money(live.reduce((sum, job) => sum + job.salary, 0))}, your cut {money(total((job) => job.yourCut))}, box office {money(total((job) => job.gross))}. Your cut is the agreed commission on salary plus backend commission paid so far.
+        Salary {money(live.reduce((sum, job) => sum + job.salary, 0))}, your cut {money(total((job) => job.yourCut))}{tv ? "" : `, box office ${money(total((job) => job.gross))}`}. Your cut is the agreed commission on salary plus backend commission paid so far.
       </p>
     </>
   );

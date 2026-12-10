@@ -1,3 +1,6 @@
+import { addToBooks, ensureBooks } from "./books";
+import { campaignWeight, logRoom } from "./rooms";
+import { hasUpgrade } from "./v7";
 import { livingCatalog } from "./careers";
 import { canNegotiatePoints } from "./money";
 import { reputationNeeded } from "./marquee";
@@ -14,6 +17,8 @@ function clone(state: GameState): GameState {
 }
 
 export function book(state: GameState, amount: number, label: string, bucket: LedgerBucket = "other"): void {
+  ensureBooks(state);
+  addToBooks(state, { date: state.date, label, amount: Math.round(amount) });
   state.agency.cash = Math.round(state.agency.cash + amount);
   state.ledger.unshift({
     date: { ...state.date },
@@ -329,7 +334,11 @@ export function counterOffer(
   }
   // Asking for what is already on the table never breaks a deal, and one extra point is always in range.
   const pointsTooFar = wantsMorePoints && backend > Math.max(offer.walkAwayBackend, offered + 1) + 0.1;
-  if (fee > offer.walkAwayFee || pointsTooFar || billing < offer.minBilling) {
+  // Meeting rooms buy a little more room before the studio walks.
+  const stretch = hasUpgrade(state, "meeting_rooms") ? 1.05 : 1;
+  const saved = fee > offer.walkAwayFee && fee <= offer.walkAwayFee * stretch && !pointsTooFar && billing >= offer.minBilling;
+  if (saved) logRoom(state, "meeting_rooms", 1);
+  if (fee > offer.walkAwayFee * stretch || pointsTooFar || billing < offer.minBilling) {
     offer.status = "killed";
     closeInbox(state, offer.id);
     client.studioHeat ??= {};
@@ -801,7 +810,7 @@ export function fundCampaign(input: GameState, projectId: string, amount: number
   if (state.agency.cash < amount) return { state, ok: false, message: "Not enough cash for that campaign." };
   book(state, -amount, `For your consideration: ${project.title}`);
   const publicist = staffLevel(state, "publicist");
-  project.fycSpend += Math.round(amount * (1 + publicist * 0.25));
+  project.fycSpend += campaignWeight(state, Math.round(amount * (1 + publicist * 0.25)));
   return { state, ok: true, message: `Put $${amount.toLocaleString("en-US")} behind ${project.title}.` };
 }
 

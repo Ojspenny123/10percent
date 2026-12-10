@@ -19,9 +19,21 @@ export function cmpDate(a: GameDate, b: GameDate): number {
   return absWeek(a) - absWeek(b);
 }
 
+/** The real day a game week begins on: week 1 is 1 January, and each week is seven days on. */
+export function calendarDay(date: GameDate): { day: number; month: number; year: number } {
+  const real = new Date(Date.UTC(date.year, 0, 1 + (date.week - 1) * 7));
+  return { day: real.getUTCDate(), month: real.getUTCMonth(), year: real.getUTCFullYear() };
+}
+
+/** "7 Dec" */
+export function shortDate(date: GameDate): string {
+  const { day, month } = calendarDay(date);
+  return `${day} ${MONTHS[month]!.slice(0, 3)}`;
+}
+
+/** "7 Dec 2026" */
 export function formatDate(date: GameDate): string {
-  const month = MONTHS[Math.min(11, Math.floor(((date.week - 1) * 12) / 52))] ?? "January";
-  return `${month} ${date.year} · Week ${date.week}`;
+  return `${shortDate(date)} ${date.year}`;
 }
 
 export function sameDate(a: GameDate, b: GameDate): boolean {

@@ -1,4 +1,5 @@
 import { clientGlance } from "@/lib/calendar";
+import { WeeklySummary } from "@/components/weekly-summary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -97,6 +98,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ))}
             </div>
           ) : null}
+
+          {state.recap ? <WeeklySummary recap={state.recap} /> : null}
 
           {happened.length > 0 || moves.length > 0 ? (
             <section>

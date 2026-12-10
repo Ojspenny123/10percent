@@ -1,3 +1,4 @@
+import { ensureBooks } from "./books";
 import { ERA_START, GENRES, RIVALS } from "./constants";
 import { scoreFilm } from "./results";
 import { agencyTier, clientFromCatalog, isEligible } from "./people";
@@ -61,6 +62,7 @@ export function createGame(input: { agencyName: string; era: Era; seed: number; 
   };
   state.agency.cityId = cityById(input.cityId)?.id ?? "los-angeles";
   state.ledger.push({ date: { ...state.date }, label: "Opening cash", amount: 400_000, balance: 400_000 });
+  ensureBooks(state);
   const ranked = [...eligible].sort((a, b) => b.popularity - a.popularity);
   ranked.slice(0, 36).forEach((person, index) => {
     const rival = state.rivals[index % state.rivals.length]!;

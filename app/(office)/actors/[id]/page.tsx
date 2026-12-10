@@ -337,16 +337,28 @@ function Career({ card, state, personId, directorOnly, directs }: { card: Client
       <section>
         <SectionTitle>Before the game</SectionTitle>
         <p className="pt-2 text-xs text-muted">Real credits from TMDB.</p>
-        <ul className="mt-2 divide-y divide-line text-sm">
-          {card.realCredits.map((credit) => (
-            <li key={`${credit.title}${credit.year}`} className="flex justify-between gap-3 py-1.5">
-              <span>{credit.year} · {credit.title}{credit.character ? ` as ${credit.character}` : ""}</span>
-              <Explain tip="TMDB vote average on that title.">{credit.rating.toFixed(1)}</Explain>
-            </li>
-          ))}
-          {card.realCredits.length === 0 ? <li className="py-1.5 text-muted">No cached credits.</li> : null}
-        </ul>
+        <div className="grid gap-x-8 md:grid-cols-2">
+          <RealCredits title="Films" credits={card.realCredits.filter((credit) => credit.mediaType !== "tv")} />
+          <RealCredits title="TV shows" credits={card.realCredits.filter((credit) => credit.mediaType === "tv")} />
+        </div>
       </section>
+    </div>
+  );
+}
+
+function RealCredits({ title, credits }: { title: string; credits: Client["realCredits"] }) {
+  return (
+    <div>
+      <h3 className="mt-3 text-lg font-black tracking-tight">{title}</h3>
+      <ul className="divide-y divide-line text-sm">
+        {credits.map((credit) => (
+          <li key={`${credit.title}${credit.year}`} className="flex justify-between gap-3 py-1.5">
+            <span>{credit.year} · {credit.title}{credit.character ? ` as ${credit.character}` : ""}</span>
+            <Explain tip="TMDB vote average on that title.">{credit.rating.toFixed(1)}</Explain>
+          </li>
+        ))}
+        {credits.length === 0 ? <li className="py-1.5 text-muted">No cached credits.</li> : null}
+      </ul>
     </div>
   );
 }

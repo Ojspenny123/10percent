@@ -32,13 +32,14 @@ export async function saveEachWeek(input: {
   commit: (expectedVersion: number, state: GameState) => Promise<{ saveVersion: number }>;
   advance?: (state: GameState) => { state: GameState; message: string };
 }): Promise<{ state: GameState; version: number; stepped: number; message: string }> {
+  let stepped = 0;
   const advance = input.advance ?? ((state: GameState) => advanceWeeks(state, input.catalog, 1, {
+    continueRecap: stepped > 0,
     stopOnEvent: input.stopOnEvent,
     autoResolveEvents: false,
   } satisfies AdvanceOptions));
   let state = input.state;
   let version = input.version;
-  let stepped = 0;
   let message = "";
   const max = Math.max(1, Math.min(52, Math.round(input.weeks)));
   for (let i = 0; i < max; i++) {

@@ -1,3 +1,4 @@
+import { campaignWeight, logRoom } from "./rooms";
 import { GENRES } from "./constants";
 import { sideRng } from "./career";
 import { nextId } from "./generate";
@@ -525,7 +526,10 @@ function finishTalk(state: GameState, client: Client, showId: string, projectId:
   const show = TALK_SHOWS.find((row) => row.id === showId)!;
   const rng = sideRng(state, 6100 + client.personId + state.date.week);
   let roll = next(rng) * 100 + client.stats.talent * 0.25 + client.stats.marketability * 0.2;
-  if (hasUpgrade(state, "green_room")) roll += 12;
+  if (hasUpgrade(state, "green_room")) {
+    roll += 12;
+    logRoom(state, "green_room", 1);
+  }
   if ((state.publicists ?? []).length) roll += 8;
   const result = roll > 78 ? "great" : roll > 48 ? "fine" : "gaffe";
   const note = result === "great" ? "A charming appearance." : result === "fine" ? "A perfectly fine appearance." : "An awkward moment.";
@@ -648,7 +652,7 @@ function tickCampaigns(state: GameState): void {
       client.stats.buzz = Math.max(1, client.stats.buzz - 1);
     } else if (campaign.kind === "fyc") {
       const project = state.projects.find((row) => row.id === campaign.projectId);
-      if (project) project.fycSpend += campaign.cost;
+      if (project) project.fycSpend += campaignWeight(state, campaign.cost);
     } else if (campaign.kind === "brand") {
       client.stats.marketability = Math.min(99, client.stats.marketability + 4);
     } else {
@@ -665,13 +669,22 @@ function tickPeople(state: GameState, catalog: Catalog, autoResolve: boolean): v
       if (client.agency !== "player") continue;
       client.stats.talent = Math.min(99, client.stats.talent + 1);
       client.stats.range = Math.min(99, client.stats.range + 1);
+      logRoom(state, "rehearsal", 2);
     }
   }
   if (hasUpgrade(state, "podcast")) {
-    for (const client of state.clients) if (client.agency === "player") client.socialReach = (client.socialReach ?? 10) + 1;
+    for (const client of state.clients) {
+      if (client.agency !== "player") continue;
+      client.socialReach = (client.socialReach ?? 10) + 1;
+      logRoom(state, "podcast", 1);
+    }
   }
   for (const agent of state.agents ?? []) {
-    if (hasUpgrade(state, "training_room") && chance(rng, 0.15)) agent.judgement = Math.min(95, agent.judgement + 1);
+    if (hasUpgrade(state, "training_room") && chance(rng, 0.15)) {
+      agent.judgement = Math.min(95, agent.judgement + 1);
+      logRoom(state, "training_room", 1);
+    }
+    if (hasUpgrade(state, "workspace")) logRoom(state, "workspace", 1);
     const quit = agent.loyalty < 30 && chance(rng, hasUpgrade(state, "workspace") ? 0.02 : 0.05);
     if (quit) {
       state.agentNotes ??= [];
