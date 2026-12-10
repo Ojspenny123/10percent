@@ -1,3 +1,4 @@
+import { livingCatalog } from "./careers";
 import { absWeek } from "./schedule";
 import { LATEST, actorBusy, clashAt, productionWindow } from "./production-dates";
 import { logRoom } from "./rooms";
@@ -175,7 +176,8 @@ export function abandonProduction(input: GameState, productionId: string): Actio
   return ok(state, "Development is shelved. The $8,000 is spent.", "/productions");
 }
 
-function personClient(state: GameState, catalog: Catalog, personId: number): Client | null {
+function personClient(state: GameState, source: Catalog, personId: number): Client | null {
+  const catalog = livingCatalog(state, source);
   const existing = state.clients.find((client) => client.personId === personId);
   if (existing) return existing;
   const actor = catalog.actors.find((row) => row.id === personId);

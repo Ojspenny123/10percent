@@ -1,3 +1,4 @@
+import { tickLife } from "./life";
 import { ensureBooks } from "./books";
 import { ERA_START, GENRES, RIVALS } from "./constants";
 import { scoreFilm } from "./results";
@@ -100,5 +101,6 @@ export function createGame(input: { agencyName: string; era: Era; seed: number; 
     resolved: false,
   });
   ensureV7(state, catalog);
+  tickLife(state);
   return state;
 }

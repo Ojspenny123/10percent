@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClientCalendar } from "@/components/calendar";
 import { PendingOffers } from "@/components/offer-actions";
+import { PlanAndPeople } from "@/components/plan-and-people";
 import { Attributes, DirectedTable, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
 import { Card, Explain, MoodDot, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
 import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, livingCatalog, personBlocks, phaseAt, workStatus } from "@/engine";
@@ -96,6 +97,7 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
         ))}
       </nav>
       <div className="mt-5">
+        {tab === "overview" ? <PlanAndPeople state={state} card={card} mine={mine} /> : null}
         {tab === "overview" ? <Overview card={card} person={person} state={state} directorOnly={directorOnly} directs={directs} /> : null}
         {tab === "calendar" ? (
           <div className="space-y-6">

@@ -1,5 +1,5 @@
 import { seriesHistory } from "@/engine/career";
-import { absWeek, phaseAt } from "@/engine/schedule";
+import { absWeek, formatDate, phaseAt } from "@/engine/schedule";
 import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
 import { backendBook } from "@/lib/backend-money";
 
@@ -7,7 +7,8 @@ import { backendBook } from "@/lib/backend-money";
 export type JobRecord = {
   projectId: string;
   title: string;
-  year: number;
+  /** "Released 5 Jun 2027", or when it is due. */
+  released: string;
   type: string;
   role: string;
   character: string;
@@ -32,6 +33,12 @@ function words(value: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+function releaseLine(project: Project, state: GameState): string {
+  const date = formatDate(project.release);
+  if (project.cancelled) return `Was due ${date}`;
+  return absWeek(project.release) <= absWeek(state.date) ? `Released ${date}` : `Due ${date}`;
+}
+
 export function jobRecords(state: GameState, personId: number): JobRecord[] {
   const client = state.clients.find((row) => row.personId === personId);
   const series = new Map(seriesHistory(state, personId).map((row) => [row.projectId, row]));
@@ -52,7 +59,7 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
       record: {
         projectId: project.id,
         title: project.title,
-        year: project.release.year,
+        released: releaseLine(project, state),
         type: project.kind === "film" ? "Film" : "Series",
         role: member.role,
         character: member.character,
@@ -73,7 +80,7 @@ export function jobRecords(state: GameState, personId: number): JobRecord[] {
   return rows.sort((a, b) => b.start - a.start).map((row) => row.record);
 }
 
-export type DirectedFilm = { projectId: string; title: string; year: number; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string };
+export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string };
 
 /** Films and series in this game that name them as director. */
 export function directedFilms(state: GameState, personId: number): DirectedFilm[] {
@@ -83,7 +90,7 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
     .map((project) => ({
       projectId: project.id,
       title: project.title,
-      year: project.release.year,
+      released: releaseLine(project, state),
       genre: project.genres.slice(0, 2).join(", "),
       budget: project.budget,
       gross: project.totalGross || null,

@@ -132,7 +132,7 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
               <tr key={job.projectId}>
                 <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                   <Link href={`/projects/${job.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{job.title}</Link>
-                  <span className="block text-xs font-normal text-muted">{job.year}</span>
+                  <span className="block whitespace-nowrap text-xs font-normal text-muted">{job.released}</span>
                 </th>
                 <td className={CELL}>{job.role}<span className="block text-muted">{job.character}</span></td>
                 <td className={CELL}>{job.genre}</td>
@@ -177,7 +177,7 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
             <tr key={film.projectId}>
               <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                 <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>
-                <span className="block text-xs font-normal text-muted">{film.year}</span>
+                <span className="block whitespace-nowrap text-xs font-normal text-muted">{film.released}</span>
               </th>
               <td className={CELL}>{film.genre}</td>
               <td className={CELL}>{film.stars || "—"}</td>
