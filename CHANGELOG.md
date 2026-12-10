@@ -2,6 +2,11 @@
 
 ## 8
 
+- Fixed: film box office now builds week by week instead of showing the final total on opening day.
+- Watch awards ceremonies one envelope at a time.
+- New Hall of fame page with records, retired legends and achievements.
+- New Buzz page: invented fan reaction to your clients' work.
+- Two challenge games: rescue a failing agency, or sign unknowns only.
 - The career screen shows each release date, not just the year.
 - Send scouts out to find unknowns, and new faces arrive each year.
 - Pitch clients for casting calls, and package your director with your actor.

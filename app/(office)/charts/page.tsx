@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { takings } from "@/engine/box-office";
 import { redirect } from "next/navigation";
 import { Bars } from "@/components/charts";
 import { Card, Explain, PageHeader } from "@/components/ui";
@@ -13,8 +14,9 @@ export default async function ChartsPage() {
   const year = active.state.date.year;
   const weekend = active.state.projects.filter((project) => project.kind === "film" && project.release.year === active.state.date.year && project.release.week === active.state.date.week && (project.openingWeekend ?? 0) > 0);
   const yearFilms = active.state.projects
-    .filter((project) => project.kind === "film" && project.release.year === year && (project.totalGross ?? 0) > 0)
-    .sort((a, b) => (b.totalGross ?? 0) - (a.totalGross ?? 0))
+    .filter((project) => project.kind === "film" && project.release.year === year && project.release.week <= active.state.date.week && (project.totalGross ?? 0) > 0)
+    .map((project) => ({ ...project, run: takings(project, active.state.date) }))
+    .sort((a, b) => b.run.total - a.run.total)
     .slice(0, 10);
   const series = active.state.projects
     .filter((project) => project.kind === "series" && project.seasons.some((season) => season.viewership.length))
@@ -45,10 +47,10 @@ export default async function ChartsPage() {
         <h2 className="font-black tracking-tight text-xl">Top films of {year}</h2>
         {yearFilms.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing has reported a gross yet this year.</p> : (
           <>
-            <Bars values={yearFilms.map((project) => project.totalGross ?? 0)} labels={yearFilms.map((project) => project.title.split(" ")[0] ?? "")} format={(value) => money(value)} />
+            <Bars values={yearFilms.map((project) => project.run.total)} labels={yearFilms.map((project) => project.title.split(" ")[0] ?? "")} format={(value) => money(value)} />
             <ol className="mt-3 space-y-1 text-sm">
               {yearFilms.map((project) => (
-                <li key={project.id}><Link href={`/projects/${project.id}`} className="hover:text-accent">{project.title}</Link> · {money(project.totalGross ?? 0)} · critics {project.criticScore}</li>
+                <li key={project.id}><Link href={`/projects/${project.id}`} className="hover:text-accent">{project.title}</Link> · {money(project.run.total)}{project.run.running ? ` so far (week ${project.run.week})` : ""} · critics {project.criticScore}</li>
               ))}
             </ol>
           </>

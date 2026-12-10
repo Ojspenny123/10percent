@@ -5,11 +5,27 @@ import { scoreFilm } from "./results";
 import { agencyTier, clientFromCatalog, isEligible } from "./people";
 import { makeRng } from "./rng";
 import { spawnFilm } from "./generate";
-import type { Catalog, Era, GameState } from "./types";
+import type { Catalog, CatalogPerson, ChallengeId, Era, GameState } from "./types";
 import { ensureV7 } from "./v7";
 import { cityById } from "./places";
 
-export function createGame(input: { agencyName: string; era: Era; seed: number; catalog: Catalog; cityId?: string }): GameState {
+function startChallenge(state: GameState, spare: CatalogPerson[], id: ChallengeId): void {
+  state.challenge = { id, started: { ...state.date } };
+  if (id !== "rescue") return;
+  state.agency.cash = 120_000;
+  state.agency.reputation = 12;
+  state.agency.tier = agencyTier(12);
+  state.ledger = [{ date: { ...state.date }, label: "Opening cash", amount: 120_000, balance: 120_000 }];
+  for (const person of spare) {
+    const client = clientFromCatalog(person, "player", state.date, null);
+    client.contract = { commission: 10, start: { ...state.date }, termYears: 1, exclusive: true, exitClause: true };
+    client.loyalty = 38;
+    client.mood = "Unhappy";
+    state.clients.push(client);
+  }
+}
+
+export function createGame(input: { agencyName: string; era: Era; seed: number; catalog: Catalog; cityId?: string; challenge?: ChallengeId }): GameState {
   const name = input.agencyName.trim();
   if (name.length < 2) throw new Error("Give the agency a name.");
   const startYear = ERA_START[input.era];
@@ -101,6 +117,7 @@ export function createGame(input: { agencyName: string; era: Era; seed: number; 
     resolved: false,
   });
   ensureV7(state, catalog);
+  if (input.challenge) startChallenge(state, ranked.slice(60, 63), input.challenge);
   tickLife(state);
   return state;
 }

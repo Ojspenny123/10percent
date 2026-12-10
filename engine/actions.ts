@@ -1,3 +1,4 @@
+import { challengeBlocks } from "./records";
 import { feelAboutCast, historyOn, settlePackage } from "./life";
 import { addToBooks, ensureBooks } from "./books";
 import { campaignWeight, logRoom } from "./rooms";
@@ -426,6 +427,9 @@ export function signClient(
   }
   const poach = existing?.agency === "rival";
   const client = existing ?? clientFromCatalog(person!, "player", state.date, null);
+  if (challengeBlocks(state, client)) {
+    return { state: input, ok: false, message: `Unknowns only: ${client.name} is already too famous to sign in this challenge.` };
+  }
   const needed = reputationNeeded(person?.standing);
   if (state.agency.reputation < needed) {
     return {
@@ -1014,7 +1018,7 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     }
   } else if (id === "bid_match" && event.personId) {
     const target = state.clients.find((row) => row.personId === event.personId);
-    if (target && target.agency !== "player") {
+    if (target && target.agency !== "player" && !challengeBlocks(state, target)) {
       target.agency = "player";
       target.rivalId = null;
       target.contract = { commission: 8, start: { ...state.date }, termYears: 2, exclusive: true, exitClause: true };

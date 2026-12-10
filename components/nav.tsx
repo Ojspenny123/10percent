@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 
 /** Five sections. Every office page sits under one of them. */
 export const SECTIONS = [
-  { name: "Desk", pages: [["/dashboard", "This week"], ["/news", "News"]], also: ["/meetings"] },
+  { name: "Desk", pages: [["/dashboard", "This week"], ["/news", "News"], ["/buzz", "Buzz"]], also: ["/meetings"] },
   { name: "Clients", pages: [["/calendar", "Who is doing what"], ["/roster", "Roster"], ["/contracts", "Contracts"], ["/agents", "Agents"], ["/publicists", "Publicity"], ["/talk", "Talk shows"]], also: ["/actors"] },
   { name: "Talent", pages: [["/talent", "Scouting"], ["/scouts", "Scouts"], ["/directors", "Directors"], ["/rivals", "Rivals"]], also: [] },
   { name: "Deals", pages: [["/offers", "Offers"], ["/pitch", "Pitch for roles"], ["/productions", "Productions"], ["/series", "Series"], ["/charts", "Charts"], ["/awards", "Awards"]], also: ["/projects"] },
-  { name: "Agency", pages: [["/agency", "Staff and brands"], ["/finance", "Money"], ["/office", "Office"], ["/executives", "Executives"], ["/game", "Saves"]], also: [] },
+  { name: "Agency", pages: [["/agency", "Staff and brands"], ["/finance", "Money"], ["/legacy", "Hall of fame"], ["/office", "Office"], ["/executives", "Executives"], ["/game", "Saves"]], also: [] },
 ] as const;
 
 function sectionFor(pathname: string) {

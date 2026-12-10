@@ -722,6 +722,8 @@ export type YearProfit = { year: number; profit: number; bonus: number };
 
 export type OfficeNote = { date: GameDate; text: string };
 
+export type ChallengeId = "rescue" | "unknowns";
+
 export type GameState = {
   version: 1;
   seed: number;
@@ -749,6 +751,8 @@ export type GameState = {
   lastTurn: string[];
   insolventWeeks: number;
   ceremoniesRun: string[];
+  achievements?: { id: string; date: GameDate }[];
+  challenge?: { id: ChallengeId; started: GameDate; done?: GameDate; failed?: GameDate };
   /** In-game date of the last weekly autosave or manual save. Action writes do not move it. */
   lastAutosave?: GameDate;
   productions?: Production[];

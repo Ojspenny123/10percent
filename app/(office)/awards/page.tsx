@@ -17,6 +17,7 @@ export default async function AwardsPage() {
     return { ...ceremony, year, when: formatDate({ year, week: ceremony.week }) };
   }).sort((a, b) => a.year - b.year || a.week - b.week);
   const yours = active.state.projects.filter((project) => project.playerInvolved && project.kind === "film" && project.ended && project.release.year >= active.state.date.year - 1);
+  const nights = [...new Map(active.state.awards.map((award) => [`${award.ceremonyId}${award.year}`, award])).values()].slice(0, 8);
   return (
     <main>
       <PageHeader title="Awards" lede="Real ceremonies, fictional nominees. Late-year releases and campaigns move the needle." />
@@ -49,6 +50,18 @@ export default async function AwardsPage() {
           ))}
         </Card>
       </div>
+      {nights.length ? (
+        <section className="mt-6">
+          <h2 className="text-xl font-black tracking-tight">Watch a ceremony</h2>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {nights.map((award) => (
+              <li key={`${award.ceremonyId}${award.year}`}>
+                <Link href={`/awards/night?c=${award.ceremonyId}&y=${award.year}`} className={buttonClass("secondary")}>{award.ceremony} {award.year}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="mt-6 space-y-3">
         {active.state.awards.slice(0, 40).map((award) => (
           <Card key={award.id}>
