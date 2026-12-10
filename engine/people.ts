@@ -101,7 +101,7 @@ function openingStarPower(standing: CatalogPerson["standing"], base: number, tin
 export function seedStats(person: CatalogPerson): { stats: ActorStats; why: Record<keyof ActorStats, string> } {
   const genresUsed = Object.values(person.genreMix).filter((n) => n >= 2).length;
   const talentBase = (person.avgRating - 4.2) * 18 + Math.min(8, person.creditCount / 12);
-  const talent = clamp(talentBase + jitter(person.id, 1));
+  const talent = clamp(talentBase + jitter(person.id, 1) + (person.gift ?? 0));
   const pop = Math.max(0, person.popularity);
   const starBase = Math.log10(pop + 1) * 32 + Math.min(22, person.creditCount / 3);
   const starPower = openingStarPower(person.standing, starBase, jitter(person.id, 2));

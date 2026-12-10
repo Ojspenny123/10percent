@@ -3,8 +3,9 @@
  * and the rise and fall of actors who are not on anyone's books.
  */
 import { ERA_START } from "./constants";
+import { INVENTED_FROM, SCOUT_PLACES, inventActor } from "./newcomers";
 import { ageOn, careerStageFor, clamp, fameFromStar, roleWeight } from "./people";
-import { chance, int, makeRng, next } from "./rng";
+import { chance, int, makeRng, next, pick } from "./rng";
 import { absWeek } from "./schedule";
 import type { Catalog, CatalogPerson, Client, GameState, Project, Season } from "./types";
 
@@ -45,16 +46,18 @@ export function livingCatalog(state: GameState, catalog: Catalog): Catalog {
   const year = state.date.year;
   const movers = state.world?.movers ?? {};
   const retired = new Set(state.retired ?? []);
-  const key = `${state.seed}:${state.era}:${year}:${state.world?.year ?? 0}:${retired.size}`;
+  const key = `${state.seed}:${state.era}:${year}:${state.world?.year ?? 0}:${retired.size}:${state.invented ?? 0}`;
   const hit = cache.get(catalog);
   if (hit?.key === key) return hit.catalog;
   const actors: CatalogPerson[] = [];
-  for (const person of catalog.actors) {
+  const everyone = [...catalog.actors.filter((person) => person.id < INVENTED_FROM), ...(state.newcomers ?? [])];
+  for (const person of everyone) {
     if (retired.has(person.id)) continue;
     const birthYear = Number(person.birthday?.slice(0, 4)) || 0;
     // People who were already past it when the game began are left alone.
     if (birthYear && year - birthYear >= retirementAge(person.id) && start - birthYear < retirementAge(person.id)) continue;
-    const aged = birthYear && year > start ? sumYears(birthYear, start, year) : null;
+    const since = person.joined ?? start;
+    const aged = birthYear && year > since ? sumYears(birthYear, since, year) : null;
     const moved = movers[person.id];
     if (!aged && !moved) {
       actors.push(person);
@@ -162,6 +165,23 @@ export function newYearForPeople(state: GameState, catalog: Catalog): void {
   if (state.date.week !== 1) return;
   for (const client of state.clients) if (!client.retired) ageClient(state, client);
   moveTheWorld(state, catalog);
+  welcomeNewcomers(state);
+}
+
+function welcomeNewcomers(state: GameState): void {
+  const rng = makeRng(((Math.imul(state.seed || 1, 17) + state.date.year) >>> 0) || 1);
+  const arrivals = Array.from({ length: 10 }, () => inventActor(state, rng, pick(rng, [...SCOUT_PLACES]).id, int(rng, 0, 10)));
+  // Old files are dropped once nobody is using them.
+  const kept = new Set(state.clients.map((client) => client.personId));
+  const spare = (state.newcomers ?? []).filter((person) => !kept.has(person.id));
+  const drop = new Set(spare.slice(0, Math.max(0, spare.length - 80)).map((person) => person.id));
+  state.newcomers = (state.newcomers ?? []).filter((person) => !drop.has(person.id));
+  state.news.unshift({
+    id: `news_${++state.seq}`,
+    date: { ...state.date },
+    headline: `New faces of ${state.date.year}`,
+    body: `${arrivals.slice(0, 4).map((person) => person.name).join(", ")} and others are looking for representation.`,
+  });
 }
 
 /** Half-yearly snapshots, so the player card can show what has gone up or down. */

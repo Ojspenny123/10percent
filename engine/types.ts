@@ -59,6 +59,9 @@ export type CreditSide = {
 export type CatalogPerson = {
   /** Added per save by engine/careers: what years and fortune have changed. */
   drift?: { talent: number; range: number; starPower: number; marketability: number; reputation: number; buzz: number };
+  /** Invented actors only: the year they arrived, and how much raw promise they have. */
+  joined?: number;
+  gift?: number;
   /** Set from engine/marquee when the catalog is loaded. Absent in tests and old fixtures. */
   standing?: "icon" | "star" | "known" | "unlisted";
   id: number;
@@ -169,6 +172,8 @@ export type Client = {
   agentId?: string | null;
   socialReach?: number;
   retired?: boolean;
+  /** The career plan agreed with them. */
+  goal?: { kind: GoalKind; since: GameDate; done?: GameDate };
   /** Older and newer half-yearly snapshots of the player-card numbers. */
   marks?: { at: number; v: Record<string, number> }[];
 };
@@ -284,6 +289,9 @@ export type Project = {
   profitLabel?: ProfitLabel;
   resultWhy?: { opening: string; critic: string; audience: string; profit: string };
   franchiseId?: string;
+  /** Your director was sold in alongside your actor. */
+  packaged?: { directorId: number; fee: number; paid: boolean };
+  packageTried?: boolean;
   sequelNumber: number;
   historical: boolean;
   playerInvolved: boolean;
@@ -771,6 +779,14 @@ export type GameState = {
   roomLog?: Record<string, { since: GameDate; n: number }>;
   /** What changed in the last advance, for the weekly summary. */
   recap?: Recap;
+  newcomers?: CatalogPerson[];
+  invented?: number;
+  scouts?: { place: string; due: GameDate }[];
+  scoutFinds?: { personId: number; place: string; date: GameDate }[];
+  castingCalls?: CastingCall[];
+  /** The week each client was last pitched. */
+  pitched?: Record<number, number>;
+  bonds?: { a: number; b: number; aName: string; bName: string; kind: "friends" | "rivals" | "couple"; since: GameDate }[];
   /** People who have stopped working in this save. */
   retired?: number[];
 };
@@ -791,3 +807,6 @@ export type Recap = {
   moods: { personId: number; name: string; from: string; to: string }[];
   newOffers: number;
 };
+
+export type CastingCall = { id: string; genre: string; tier: BudgetTier; role: RoleType; closes: GameDate };
+export type GoalKind = "awards" | "box_office" | "prestige" | "tv" | "franchise";

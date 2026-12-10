@@ -1,5 +1,6 @@
 "use server";
 
+import { livingCatalog } from "@/engine/careers";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -24,6 +25,10 @@ import {
   chooseDistribution,
   developProduction,
   setShootDates,
+  sendScout,
+  pitchRole,
+  packageOffer,
+  setGoal,
   financeProduction,
   sellLibrary,
   setMarketing,
@@ -529,4 +534,28 @@ export async function shortlistAction(formData: FormData) {
   const next = toggleShortlist(parseShortlist(jar.get(SHORTLIST_COOKIE)?.value), personId);
   jar.set(SHORTLIST_COOKIE, next.join("."), slotCookieOptions());
   redirect(safePath(back, "/talent"));
+}
+
+export async function scoutAction(formData: FormData) {
+  const place = String(formData.get("place") || "");
+  await withSave("/scouts", formData, (state) => sendScout(state, place));
+}
+
+export async function pitchAction(formData: FormData) {
+  const callId = String(formData.get("callId") || "");
+  const personId = Number(formData.get("personId"));
+  const catalog = await loadCatalog();
+  await withSave("/pitch", formData, (state) => pitchRole(state, livingCatalog(state, catalog), callId, personId));
+}
+
+export async function packageAction(formData: FormData) {
+  const offerId = String(formData.get("offerId") || "");
+  const directorId = Number(formData.get("directorId"));
+  await withSave(`/offers?offer=${offerId}`, formData, (state) => packageOffer(state, offerId, directorId));
+}
+
+export async function goalAction(formData: FormData) {
+  const personId = Number(formData.get("personId"));
+  const kind = oneOf(formData, "kind", ["awards", "box_office", "prestige", "tv", "franchise"] as const, "prestige");
+  await withSave(`/actors/${personId}`, formData, (state) => setGoal(state, personId, kind));
 }

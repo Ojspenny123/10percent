@@ -2,6 +2,11 @@
 
 ## 8
 
+- The career screen shows each release date, not just the year.
+- Send scouts out to find unknowns, and new faces arrive each year.
+- Pitch clients for casting calls, and package your director with your actor.
+- Friendships and feuds form on set; agree a career plan with each client.
+- Rivals now come back for a second round when they try to poach.
 - Own productions: see who is free, and move the shoot dates to fit them.
 - Films and TV shows are listed separately on the career screen.
 - Real dates everywhere in place of week numbers.

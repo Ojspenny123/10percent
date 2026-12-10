@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CompareOffers } from "@/components/compare-offers";
+import { CastHistory, PackageDeal } from "@/components/offer-extras";
 import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/actions";
 import { Card, Empty, Explain, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
 import { canNegotiatePoints, formatDate, hasUpgrade, pendingConflictMessage } from "@/engine";
@@ -88,6 +89,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
               {selected.willingness ? <p className="mt-2 text-sm text-muted">{selected.willingness}</p> : null}
               {selected.bonuses?.length ? <p className="mt-2 text-sm">Bonuses: {selected.bonuses.map((bonus) => bonus.kind === "awards" ? `awards win ${money(bonus.amount)}` : `${bonus.multiple}x budget ${money(bonus.amount)}`).join(", ")}. Paid through the waterfall, not on signing.</p> : null}
               {selected.blocks?.length ? <p className="mt-2 text-sm">Calendar: {selected.blocks.map((block) => `${formatDate(block.start)} · ${block.weeks} weeks · ${block.episodes} eps`).join("; ")}</p> : null}
+              <CastHistory state={active.state} personId={client.personId} project={project} />
+              <PackageDeal state={active.state} offer={selected} />
               {conflict ? <p className="mt-3 bg-alert px-3 py-2 text-sm">{conflict}</p> : null}
               {params.warn ? (
                 <form action={acceptOfferAction} className="mt-3">

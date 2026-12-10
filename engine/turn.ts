@@ -1,3 +1,4 @@
+import { tickLife } from "./life";
 import { logRoom, tickRooms } from "./rooms";
 import { applySeasonEffects, livingCatalog, markProgress, newYearForPeople } from "./careers";
 import { acceptOffer, applyEventChoice, book, bumpRep, closeApproachInbox, closeInbox, declineOffer, pushApproach, resolveBrand, tierBias } from "./actions";
@@ -180,6 +181,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   snapshotHistory(state);
   markProgress(state);
   tickRooms(state, catalog);
+  tickLife(state);
   trim(state);
   tickV7(state, catalog, Boolean(options.autoResolveEvents));
   if (!options.autoResolveEvents) settleWithAgents(state);
@@ -821,7 +823,7 @@ function preferredGenreOrBalance(state: GameState, client: Client): string {
   return "Drama";
 }
 
-function pushOffer(state: GameState, project: Project, client: Client, role: RoleType, billing: number): void {
+export function pushOffer(state: GameState, project: Project, client: Client, role: RoleType, billing: number): void {
   const agent = state.agency.staff.find((s) => s.role === "junior_agent")?.level ?? 0;
   const base = expectedFee(client.fame, role, project.budgetTier);
   const fee = Math.max(5_000, Math.round((base * (0.92 + agent * 0.05) * (0.9 + client.stats.reputation / 700)) / 1000) * 1000);
@@ -1118,20 +1120,24 @@ function rivalAct(state: GameState, catalog: Catalog): void {
       if (drop) state.clients = state.clients.filter((c) => c.personId !== drop.personId || c.agency === "player");
     }
   }
-  const vulnerable = state.clients.find((c) => c.agency === "player" && c.loyalty < 40 && (c.mood === "Unhappy" || c.mood === "Furious" || c.unhappyStreak >= 2));
+  const unhappy = state.clients.find((c) => c.agency === "player" && c.loyalty < 40 && (c.mood === "Unhappy" || c.mood === "Furious" || c.unhappyStreak >= 2));
+  // Big names get approached even when they are only lukewarm about you.
+  const prized = state.date.week % 13 === 0 ? state.clients.find((c) => c.agency === "player" && c.loyalty < 65 && (c.fame === "A-list" || c.fame === "Icon")) : undefined;
+  const vulnerable = unhappy ?? prized;
   if (vulnerable && !state.events.some((e) => !e.resolved && e.type === "poach")) {
     const rival = pick(state.rng, state.rivals);
     state.events.unshift({
       id: nextId(state, "evt"),
       type: "poach",
       title: `${rival.name} is circling ${vulnerable.name}`,
-      body: `${vulnerable.name} has been unhappy, and ${rival.name} offered a quieter commission. Loyalty is ${vulnerable.loyalty}.`,
+      body: `${rival.name} has made ${vulnerable.name} an offer. Loyalty is ${vulnerable.loyalty}. This may take more than one round.`,
       personId: vulnerable.personId,
       date: { ...state.date },
       expires: addWeeks(state.date, 3),
       choices: [
         { id: "match_poach", label: "Match them and cut your commission", hint: "Drops your cut by 2 points. Loyalty recovers." },
-        { id: "persuade", label: "Make the case", hint: "Works if loyalty, reputation, or your lawyer is strong." },
+        { id: "persuade", label: "Make the case", hint: "Works if loyalty, reputation, or your lawyer is strong. The rival may come back." },
+        { id: "poach_bonus", label: "Pay a loyalty bonus", hint: "$75,000 now. Usually ends it." },
         { id: "let_go", label: "Let them walk", hint: "They leave. Reputation dips." },
       ],
     });

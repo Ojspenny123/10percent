@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { livingCatalog } from "@/engine/careers";
 import { redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Card, Empty, FlashBanner, PageHeader, StatBar, buttonClass } from "@/components/ui";
@@ -27,7 +28,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
     );
   }
   presentApproach(approach);
-  const person = catalog.actors.find((actor) => actor.id === approach.personId);
+  const person = livingCatalog(active.state, catalog).actors.find((actor) => actor.id === approach.personId);
   const existing = state.clients.find((client) => client.personId === approach.personId);
   const preview = existing ?? (person ? clientFromCatalog(person, "unsigned", state.date, null) : null);
   const rival = existing?.rivalId ? state.rivals.find((row) => row.id === existing.rivalId) : undefined;

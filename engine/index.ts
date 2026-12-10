@@ -19,3 +19,5 @@ export * from "./careers";
 export * from "./books";
 export * from "./rooms";
 export * from "./production-dates";
+export * from "./life";
+export * from "./newcomers";

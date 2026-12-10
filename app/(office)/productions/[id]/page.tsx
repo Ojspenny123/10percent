@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { abandonAction, conceptAction, directorAction, distributeAction, financeAction, marketingAction } from "@/lib/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { ProductionPlanner } from "@/components/production-planner";
-import { absWeek, clashAt, clientFromCatalog, directorBusy, formatDate, previewCost, productionWindow, tierLabel } from "@/engine";
+import { absWeek, clashAt, clientFromCatalog, directorBusy, formatDate, livingCatalog, previewCost, productionWindow, tierLabel } from "@/engine";
 import { foldName } from "@/engine/marquee";
 import { loadCatalog } from "@/lib/catalog";
 import { money } from "@/lib/format";
@@ -25,7 +25,7 @@ export default async function ProductionDetailPage({ params, searchParams }: { p
   const find = (query.find ?? "").trim();
   const taken = new Set(active.state.clients.filter((client) => client.agency === "player").map((client) => client.personId));
   const onPicture = new Set(production.cast.map((member) => member.personId));
-  const open = catalog.actors.filter((actor) => !taken.has(actor.id));
+  const open = livingCatalog(active.state, catalog).actors.filter((actor) => !taken.has(actor.id));
   const matches = find ? open.filter((actor) => foldName(actor.name).includes(foldName(find))).slice(0, 8) : [...open].sort((a, b) => b.popularity - a.popularity).slice(0, 6);
   const outsiders = [...new Map([...open.filter((actor) => onPicture.has(actor.id)), ...matches].map((actor) => [actor.id, actor])).values()].map((actor) => ({
     personId: actor.id,

@@ -1,3 +1,4 @@
+import { feelAboutCast, historyOn, settlePackage } from "./life";
 import { addToBooks, ensureBooks } from "./books";
 import { campaignWeight, logRoom } from "./rooms";
 import { hasUpgrade } from "./v7";
@@ -97,7 +98,8 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
   if (conflict) return { state, ok: false, message: conflict.message };
   const fit = actorFit(client, project, offer.fee, offer.billing, offer.role);
   const better = betterOfferWarning(state, offer);
-  const warning = [fit.warning, better].filter(Boolean).join(" ");
+  const feud = historyOn(state, client.personId, project).filter((bond) => bond.kind === "rivals").map((bond) => bond.name);
+  const warning = [fit.warning, better, feud.length ? `${client.name} does not get on with ${feud.join(" and ")}, who is in the cast.` : null].filter(Boolean).join(" ");
   if (warning && !confirm) return { state: input, ok: false, message: warning, warning };
   if (fit.score < 38) {
     offer.status = "actor_refused";
@@ -213,6 +215,8 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
   project.openRole = null;
   project.playerInvolved = true;
   if (offer.perk) project.logline = `${project.logline} Perk: ${offer.perk}.`;
+  feelAboutCast(state, client, project);
+  settlePackage(state, project);
   offer.status = "accepted";
   closeInbox(state, offer.id);
   for (const other of state.offers) {
@@ -725,6 +729,7 @@ export function respondApproach(
   action: "accept" | "decline" | "counter",
   terms?: ApproachAsk,
 ): ActionResult {
+  catalog = livingCatalog(input, catalog);
   const state = clone(input);
   const approach = state.approaches.find((row) => row.id === approachId);
   if (!approach) return { state: input, ok: false, message: "That meeting is not in this save.", href: "/dashboard" };
@@ -944,6 +949,20 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
       loseClient(state, client, "They heard the pitch and left anyway.");
     } else {
       client.loyalty = clamp(client.loyalty + 4, 1, 99);
+      // Round two: a rival who is turned away comes back with a bigger offer.
+      if (client.loyalty < 55 && !event.title.startsWith("Round two")) {
+        const second = { ...event, id: `evt_${++state.seq}`, resolved: undefined, date: { ...state.date }, expires: addWeeks(state.date, 3), title: `Round two for ${client.name}`, body: "The rival is back with a better offer. Talk alone may not be enough." };
+        state.events.unshift(second);
+        state.inbox.unshift({ id: `in_${++state.seq}`, date: { ...state.date }, kind: "event", title: second.title, body: second.body, href: `/dashboard#event-${second.id}`, read: false, resolved: false, refId: second.id });
+      }
+    }
+  } else if (client && id === "poach_bonus") {
+    if (state.agency.cash >= 75_000) {
+      book(state, -75_000, `Loyalty bonus · ${client.name}`, "overhead");
+      client.loyalty = clamp(client.loyalty + 18, 1, 99);
+      client.mood = "Content";
+    } else {
+      loseClient(state, client, "The bonus bounced, and so did they.");
     }
   } else if (client && id === "let_go") {
     loseClient(state, client, "You let them walk.");
