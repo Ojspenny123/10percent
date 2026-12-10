@@ -40,7 +40,7 @@ export default async function DirectorsPage({ searchParams }: { searchParams: Pr
             {directors.map((director) => (
               <tr key={director.id} className="border-b border-line">
                 <td className="px-3 py-2"><div className="h-14 w-10 overflow-hidden bg-alert"><Portrait path={director.profilePath} name={director.name} /></div></td>
-                <td className="px-3 py-2 font-medium">{director.name}</td>
+                <td className="px-3 py-2 font-medium"><a href={`/actors/${director.id}`} className="underline decoration-line hover:text-accent">{director.name}</a></td>
                 <td className="px-3 py-2"><Explain tip={`Average rating ${director.avgRating.toFixed(1)} on directed credits.`}>{director.avgRating.toFixed(1)}</Explain></td>
                 <td className="px-3 py-2"><Explain tip="TMDB popularity, used as commercial pull when they direct a fictional film.">{director.popularity.toFixed(1)}</Explain></td>
                 <td className="px-3 py-2">{preferredGenres(director.genreMix).join(", ") || "—"}</td>

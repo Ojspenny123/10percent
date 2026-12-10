@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClientCalendar } from "@/components/calendar";
-import { Portrait } from "@/components/portrait";
-import { Card, Explain, MediumMark, MoodDot, PageHeader, Progress, StatBar, StatusBadge, buttonClass } from "@/components/ui";
-import { ageOn, filmHistory, formatDate, homeMarket, personBlocks, phaseAt, seriesHistory, workStatus } from "@/engine";
+import { Attributes, DirectedTable, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
+import { Card, Explain, MoodDot, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
+import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, personBlocks, phaseAt, workStatus } from "@/engine";
 import { money } from "@/lib/format";
 import { genderLabel } from "@/engine/people";
 import { absWeek, contractEnd } from "@/engine/schedule";
+import type { CatalogPerson, Client, GameState } from "@/engine/types";
 import { releaseAction, renewAction, signAction } from "@/lib/actions";
+import { clientCalendar, clientGlance } from "@/lib/calendar";
 import { loadCatalog } from "@/lib/catalog";
-import { clientCalendar } from "@/lib/calendar";
 import { clientWant } from "@/lib/desk";
 import { readSlot } from "@/lib/game";
+import { actingAttributes, directedFilms, directingAttributes, jobRecords } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 
@@ -21,111 +23,179 @@ export default async function ActorPage({ params, searchParams }: { params: Prom
   const personId = Number(id);
   const active = await readSlot();
   if (!active) redirect("/");
+  const { state } = active;
   const catalog = await loadCatalog();
-  const person = catalog.actors.find((actor) => actor.id === personId) ?? catalog.directors.find((actor) => actor.id === personId);
-  const client = active.state.clients.find((row) => row.personId === personId);
+  const asActor = catalog.actors.find((row) => row.id === personId);
+  const asDirector = catalog.directors.find((row) => row.id === personId);
+  const person = asActor ?? asDirector;
+  const client = state.clients.find((row) => row.personId === personId);
   if (!person && !client) notFound();
-  const name = client?.name ?? person?.name ?? "Actor";
-  const tab = query.tab === "schedule" ? "calendar" : query.tab || "overview";
+  // Someone not on any books still gets a full card, built the way signing would build it.
+  const card = client ?? clientFromCatalog(person!, "unsigned", state.date, null);
+  const directorOnly = Boolean(asDirector && !asActor);
+  const directs = Boolean(asDirector) || card.primaryFocus === "Director" || card.primaryFocus === "Both" || Boolean(card.directingCredits?.length);
+  const mine = card.agency === "player";
+  const asked = query.tab === "schedule" ? "calendar" : query.tab === "credits" ? "career" : query.tab;
+  const tabs = ["overview", "calendar", "career", "verdicts", "contract", "awards"];
+  const tab = asked && tabs.includes(asked) ? asked : "overview";
   const page = Math.min(9, Math.max(0, Math.floor(Number(query.page) || 0)));
-  const work = workStatus(active.state, personId);
-  const projects = active.state.projects.filter((project) => project.cast.some((member) => member.personId === personId && !member.writtenOut) || project.openRole?.forPersonId === personId);
-  const age = ageOn(client?.birthday ?? person?.birthday ?? null, active.state.date);
+  const work = workStatus(state, personId);
+  const jobs = jobRecords(state, personId);
+  const directed = directedFilms(state, personId);
+  const projects = state.projects.filter((project) => project.cast.some((member) => member.personId === personId && !member.writtenOut) || project.openRole?.forPersonId === personId);
+  const age = ageOn(card.birthday, state.date);
+  const wins = card.awards.filter((award) => award.result === "won").length;
+  const line = [
+    directorOnly ? "Director" : card.primaryFocus === "Director" || card.primaryFocus === "Both" ? "Actor and director" : "Actor",
+    age == null ? "Age unknown" : `Age ${age}`,
+    card.nationality ?? "Nationality unknown",
+    genderLabel(card.gender),
+  ].join(" · ");
+  const directing = directingAttributes(asDirector ?? person, client);
+  const figures: Fact[] = directorOnly
+    ? [
+        { label: "Acclaim", value: directing[0]?.value ?? "—" },
+        { label: "Pull", value: directing[1]?.value ?? "—" },
+        { label: "Directed in this game", value: directed.length },
+        { label: "Box office as director", value: money(directed.reduce((sum, film) => sum + (film.gross ?? 0), 0)) },
+      ]
+    : [
+        { label: "Fame score", value: fameScore(card.stats, wins) },
+        { label: "Jobs in this game", value: jobs.length },
+        { label: "Box office", value: money(jobs.reduce((sum, job) => sum + (job.gross ?? 0), 0)) },
+        { label: "Awards won", value: wins },
+      ];
   return (
     <main>
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div>
-          <div className="aspect-[2/3] max-w-[280px] overflow-hidden bg-wash">
-            <Portrait path={client?.profilePath ?? person?.profilePath ?? null} name={name} />
+      <ProfileHeader
+        name={card.name}
+        path={card.profilePath}
+        line={line}
+        figures={figures}
+        badges={
+          <>
+            <span className="bg-white px-2 py-0.5 text-xs font-semibold">{mine ? "Your client" : card.agency === "rival" ? "With a rival" : "Unsigned"}</span>
+            {directorOnly ? null : (
+              <>
+                <span className="bg-white px-2 py-0.5 text-xs font-semibold">{card.fame}, {card.careerStage.toLowerCase()}</span>
+                <span className="inline-flex bg-white"><StatusBadge status={work.status} /></span>
+              </>
+            )}
+            {mine ? <span className="bg-white px-2"><MoodDot mood={card.mood} /></span> : null}
+          </>
+        }
+      />
+      {query.notice ? <p className="mt-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+      {query.error ? <p className="mt-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
+      <nav aria-label="Profile pages" className="flex gap-5 overflow-x-auto border-b-2 border-brand py-3 text-sm">
+        {tabs.map((item) => (
+          <Link key={item} href={`/actors/${personId}?tab=${item}`} aria-current={tab === item ? "page" : undefined} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
+            {item}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-5">
+        {tab === "overview" ? <Overview card={card} person={person} state={state} directorOnly={directorOnly} directs={directs} /> : null}
+        {tab === "calendar" ? (
+          <div className="space-y-6">
+            <ClientCalendar months={clientCalendar(state, personId, page)} today={absWeek(state.date)} page={page} href={(next) => `/actors/${personId}?tab=calendar&page=${next}`} />
+            <Schedule state={state} projects={projects} personId={personId} />
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <StatusBadge status={work.status} />
-            {client?.agency === "player" ? <span className="bg-wash px-2.5 py-1 text-xs text-good">Signed</span> : null}
-            {client ? <MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} /> : null}
-          </div>
-        </div>
-        <div>
-          <PageHeader title={name} lede={`${client?.fame ?? "Unsigned"} · ${client?.careerStage ?? "Outside the roster"} · ${genderLabel(client?.gender ?? person?.gender ?? 0)} · ${age ?? "age unknown"} · ${client?.nationality ?? person?.nationality ?? "Nationality unknown"}`} />
-          {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
-          {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
-          {client ? <MoodDot mood={client.mood} /> : null}
-          {client ? <p className="mt-2 text-sm">Primary: {client.primaryFocus ?? "Actor"} · Home market: {homeMarket(client.nationality, active.state.agency.cityId)}{client.agentId ? ` · Agent ${active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "assigned"}` : ""}{client.agency === "rival" ? " · Rival-represented" : ""}</p> : null}
-          {client?.directingCredits?.length ? <p className="mt-1 text-sm text-muted">Directing: {client.directingCredits.map((credit) => `${credit.title} (${credit.result})`).join(", ")} · acclaim {client.directorAcclaim ?? "—"} · pull {client.directorPull ?? "—"}</p> : null}
-          {client?.agency === "player" ? (
-            <p className="mt-3 border-l-4 border-brand pl-3 text-sm">
-              <span className="font-black">What {client.name.split(" ")[0]} wants:</span> {clientWant(client)}
-            </p>
-          ) : null}
-          {work.title && work.status !== "AVAILABLE" ? (
-            <Card className="mt-4">
-              <h2 className="font-black tracking-tight text-xl">Current project</h2>
-              <p className="mt-1"><Link href={`/projects/${work.projectId}`} className="font-medium hover:text-accent">{work.title}</Link></p>
-              <p className="text-sm text-muted">{work.label}. {work.detail}</p>
-              <p className="mt-2 text-sm"><Explain tip="Progress through the current phase. Post-production and airing do not block a new job.">{work.progress}% · {work.weeksRemaining} weeks left in this phase</Explain></p>
-              <Progress value={work.progress} />
-            </Card>
-          ) : <p className="mt-4 text-sm text-muted">No blocking job. They can take prep or a shoot.</p>}
-          <nav className="mt-5 flex flex-wrap gap-4 border-b-2 border-brand pb-2 text-sm">
-            {["overview", "calendar", "verdicts", "credits", "contract", "awards"].map((item) => (
-              <Link key={item} href={`/actors/${personId}?tab=${item}`} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
-                {item}
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-5">
-            {tab === "overview" && client ? <Overview client={client} state={active.state} /> : null}
-            {tab === "overview" && (!client || client.agency !== "player") ? <div className="mt-4"><Unsigned personId={personId} name={name} /></div> : null}
-            {tab === "calendar" ? (
-              <div className="space-y-6">
-                <ClientCalendar months={clientCalendar(active.state, personId, page)} today={absWeek(active.state.date)} page={page} href={(next) => `/actors/${personId}?tab=calendar&page=${next}`} />
-                <Schedule state={active.state} projects={projects} personId={personId} />
-              </div>
-            ) : null}
-            {tab === "verdicts" ? <Verdicts client={client} /> : null}
-            {tab === "credits" ? <Credits client={client} person={person} projects={projects} personId={personId} /> : null}
-            {tab === "contract" ? <Contract client={client} personId={personId} date={active.state.date} /> : null}
-            {tab === "awards" ? <Awards client={client} /> : null}
-          </div>
-        </div>
+        ) : null}
+        {tab === "career" ? <Career card={card} state={state} personId={personId} directorOnly={directorOnly} directs={directs} /> : null}
+        {tab === "verdicts" ? <Verdicts client={client} /> : null}
+        {tab === "contract" ? <Contract client={client} personId={personId} date={state.date} /> : null}
+        {tab === "awards" ? <Awards client={client} /> : null}
       </div>
     </main>
   );
 }
 
-function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number]; state: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"] }) {
-  const pilot = state.projects.find((project) => project.pilot && (project.pilot.status === "awaiting" || project.pilot.status === "retooled" || project.pilot.status === "shooting") && project.cast.some((member) => member.personId === client.personId && member.active));
-  const holds = state.holds.filter((hold) => hold.personId === client.personId);
-  const hints = client.revealedHints.length ? client.revealedHints : ["Nothing revealed yet. A scout, or a finished job, will surface a hint. They are not shown as numbers."];
-  const max = Math.max(...client.history.map((point) => point.score), 1);
+function Overview({ card, person, state, directorOnly, directs }: { card: Client; person: CatalogPerson | undefined; state: GameState; directorOnly: boolean; directs: boolean }) {
+  const { personId } = card;
+  const mine = card.agency === "player" && card.contract;
+  const end = mine ? contractEnd(card) : null;
+  const glance = clientGlance(state, personId, absWeek(state.date), 1);
+  const jobs = jobRecords(state, personId);
+  const form = jobs.filter((job) => job.result).slice(0, 5);
+  const directing = directingAttributes(person, card.agency === "unsigned" && !card.directingCredits ? undefined : card);
+  const pilot = state.projects.find((project) => project.pilot && (project.pilot.status === "awaiting" || project.pilot.status === "retooled" || project.pilot.status === "shooting") && project.cast.some((member) => member.personId === personId && member.active));
+  const holds = state.holds.filter((hold) => hold.personId === personId);
+  const max = Math.max(...card.history.map((point) => point.score), 1);
+  const rival = card.rivalId ? state.rivals.find((row) => row.id === card.rivalId) : undefined;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card className="space-y-3">
-        <StatBar label="Talent" value={client.stats.talent} tip={client.statWhy.talent} />
-        <StatBar label="Star power" value={client.stats.starPower} tip={client.statWhy.starPower} />
-        <StatBar label="Marketability" value={client.stats.marketability} tip={client.statWhy.marketability} />
-        <StatBar label="Range" value={client.stats.range} tip={client.statWhy.range} />
-        <StatBar label="Buzz" value={client.stats.buzz} tip={client.statWhy.buzz} />
-        <StatBar label="Reputation" value={client.stats.reputation} tip={client.statWhy.reputation} />
-        <StatBar label="Film star power" value={client.filmStar} tip={`Prestige in film ${client.filmPrestige}. TV stars need a breakout before this climbs.`} />
-        <StatBar label="TV star power" value={client.tvStar} tip={`Prestige on television ${client.tvPrestige}.`} />
-      </Card>
-      <div className="space-y-4">
-        <Card>
-          <h2 className="font-black tracking-tight text-xl">What you have noticed</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{hints.map((hint) => <li key={hint}>{hint}</li>)}</ul>
-          <p className="mt-3 text-xs text-muted">Loyalty {client.loyalty}. Hidden preferences stay hidden until a job or a scout shows them.</p>
-        </Card>
-        <Card>
-          <h2 className="font-black tracking-tight text-xl">Fame over time</h2>
-          {client.history.length < 2 ? (
-            <p className="mt-2 text-sm text-muted">The line starts once a few weeks have passed.</p>
-          ) : (
-            <svg viewBox="0 0 240 80" className="mt-3 h-24 w-full" role="img" aria-label="Fame score over time">
-              <polyline fill="none" stroke="#c2255c" strokeWidth="2" points={client.history.map((point, index) => `${(index / Math.max(1, client.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
-            </svg>
+    <div className="space-y-8">
+      <div className="grid gap-6 lg:grid-cols-4">
+        <div className="grid content-start gap-6 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-3">
+          {directorOnly ? null : actingAttributes(card).map((group) => <Attributes key={group.group} {...group} />)}
+          {directs && directing.length ? <Attributes group="Directing" rows={directing} /> : null}
+          <Facts
+            title="Profile"
+            rows={[
+              ...(person?.placeOfBirth ? [{ label: "Born in", value: person.placeOfBirth }] : []),
+              { label: "Home market", value: <span className="capitalize">{homeMarket(card.nationality, state.agency.cityId)}</span> },
+              { label: "Best genres", value: card.preferredGenres.join(", ") || "—" },
+              ...(directorOnly ? [] : [{ label: "Works mostly in", value: card.medium }]),
+              ...(card.socialReach ? [{ label: "Social reach", value: card.socialReach }] : []),
+            ]}
+          />
+        </div>
+        <div className="space-y-6 bg-wash p-4">
+          <Facts
+            title="Representation"
+            rows={
+              mine
+                ? [
+                    { label: "Commission", value: `${card.contract!.commission}%` },
+                    { label: "Contract ends", value: end ? formatDate(end) : "—" },
+                    { label: "Loyalty", value: card.loyalty },
+                    { label: "Looked after by", value: state.agents?.find((row) => row.id === card.agentId)?.name ?? "You" },
+                  ]
+                : [{ label: "Agency", value: rival?.name ?? (card.agency === "rival" ? "A rival" : "None") }]
+            }
+          />
+          {mine ? <p className="text-sm"><span className="font-semibold">Wants:</span> {clientWant(card)}</p> : null}
+          {mine ? (
+            <Facts title="This week" rows={[]}>
+              <p className="pt-2 text-sm font-semibold">{glance.now}</p>
+              {glance.next ? <p className="text-sm text-muted">{glance.next}</p> : null}
+              <Link href={`/actors/${personId}?tab=calendar`} className="text-sm underline">Open calendar</Link>
+            </Facts>
+          ) : null}
+          {directorOnly ? null : (
+            <Facts title="Recent form" rows={form.map((job) => ({ label: job.title, value: job.result }))}>
+              {form.length ? null : <p className="pt-2 text-sm text-muted">Nothing released or renewed yet.</p>}
+            </Facts>
           )}
-          <p className="text-xs text-muted">Preferred genres: {client.preferredGenres.join(", ") || "—"}. Loyalty {client.loyalty}, shown because it is the relationship, not a hidden trait.</p>
-        </Card>
+          {mine ? (
+            <Facts title="Scout notes" rows={[]}>
+              {card.revealedHints.length ? <ul className="list-disc space-y-1 pl-4 pt-2 text-sm">{card.revealedHints.map((hint) => <li key={hint}>{hint}</li>)}</ul> : <p className="pt-2 text-sm text-muted">Nothing revealed yet. A scout, or a finished job, will surface a hint.</p>}
+            </Facts>
+          ) : null}
+        </div>
+      </div>
+      {mine ? null : <Unsigned personId={personId} name={card.name} />}
+      {directorOnly ? null : (
+        <section>
+          <SectionTitle>Jobs and results</SectionTitle>
+          <JobsTable jobs={jobs} />
+        </section>
+      )}
+      {directs ? (
+        <section>
+          <SectionTitle>Directed in this game</SectionTitle>
+          <DirectedTable films={directedFilms(state, personId)} />
+        </section>
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {!directorOnly && card.history.length > 1 ? (
+          <Card>
+            <h2 className="text-xl font-black tracking-tight">Fame over time</h2>
+            <svg viewBox="0 0 240 80" className="mt-3 h-24 w-full" role="img" aria-label="Fame score over time">
+              <polyline fill="none" stroke="#c2255c" strokeWidth="2" points={card.history.map((point, index) => `${(index / Math.max(1, card.history.length - 1)) * 230 + 4},${76 - (point.score / max) * 68}`).join(" ")} />
+            </svg>
+          </Card>
+        ) : null}
         {pilot?.pilot ? (
           <Card>
             <h2 className="font-black tracking-tight text-xl">Pilot — awaiting decision</h2>
@@ -143,11 +213,11 @@ function Overview({ client, state }: { client: NonNullable<Awaited<ReturnType<ty
             </ul>
           </Card>
         ) : null}
-        {client.franchises.length ? (
+        {card.franchises.length ? (
           <Card>
             <h2 className="font-black tracking-tight text-xl">Franchise deals</h2>
             <ul className="mt-2 space-y-2 text-sm">
-              {client.franchises.map((lock) => (
+              {card.franchises.map((lock) => (
                 <li key={lock.id}>
                   <p className="font-medium">{lock.title}</p>
                   <ul>
@@ -246,42 +316,35 @@ function Verdicts({ client }: { client: NonNullable<Awaited<ReturnType<typeof re
   );
 }
 
-function Credits({ client, person, projects, personId }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number] | undefined; person: { knownFor: { title: string; year: string; character: string; rating: number; mediaType: string }[] } | undefined; projects: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["projects"]; personId: number }) {
-  const real = client?.realCredits ?? person?.knownFor ?? [];
-  const series = client ? seriesHistory({ projects } as NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"], personId) : [];
-  const films = client ? filmHistory({ projects } as NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"], personId) : [];
+function Career({ card, state, personId, directorOnly, directs }: { card: Client; state: GameState; personId: number; directorOnly: boolean; directs: boolean }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <h2 className="font-black tracking-tight text-xl">Before the agency</h2>
-        <p className="text-xs text-muted">Real credits cached from TMDB. Not part of this game.</p>
-        <ul className="mt-3 space-y-2 text-sm">
-          {real.map((credit) => <li key={`${credit.title}${credit.year}`}>{credit.year} · {credit.title} {credit.character ? `as ${credit.character}` : ""} <Explain tip="TMDB vote average on that title.">({credit.rating.toFixed(1)})</Explain></li>)}
-          {real.length === 0 ? <li className="text-muted">No cached credits.</li> : null}
-        </ul>
-      </Card>
-      <Card>
-        <h2 className="font-black tracking-tight text-xl">Series history</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {series.map((row) => (
-            <li key={row.projectId}>
-              <Link href={`/projects/${row.projectId}`} className="hover:text-accent">{row.title}</Link>
-              {" "}· {row.role} · {row.seasons} · {row.years} · {row.episodes} episodes · {money(row.earnings)}
+    <div className="space-y-8">
+      {directorOnly ? null : (
+        <section>
+          <SectionTitle>Jobs and results</SectionTitle>
+          <JobsTable jobs={jobRecords(state, personId)} />
+        </section>
+      )}
+      {directs ? (
+        <section>
+          <SectionTitle>Directed in this game</SectionTitle>
+          <DirectedTable films={directedFilms(state, personId)} />
+          {card.directingCredits?.length ? <p className="mt-2 text-sm">Own directing projects: {card.directingCredits.map((credit) => `${credit.title}, ${credit.year} (${credit.result})`).join("; ")}</p> : null}
+        </section>
+      ) : null}
+      <section>
+        <SectionTitle>Before the game</SectionTitle>
+        <p className="pt-2 text-xs text-muted">Real credits from TMDB.</p>
+        <ul className="mt-2 divide-y divide-line text-sm">
+          {card.realCredits.map((credit) => (
+            <li key={`${credit.title}${credit.year}`} className="flex justify-between gap-3 py-1.5">
+              <span>{credit.year} · {credit.title}{credit.character ? ` as ${credit.character}` : ""}</span>
+              <Explain tip="TMDB vote average on that title.">{credit.rating.toFixed(1)}</Explain>
             </li>
           ))}
-          {series.length === 0 ? <li className="text-muted">No series yet.</li> : null}
+          {card.realCredits.length === 0 ? <li className="py-1.5 text-muted">No cached credits.</li> : null}
         </ul>
-        <h2 className="mt-4 font-black tracking-tight text-xl">Film credits</h2>
-        <ul className="mt-3 space-y-2 text-sm">
-          {films.map((row) => (
-            <li key={row.projectId}>
-              <Link href={`/projects/${row.projectId}`} className="hover:text-accent">{row.year} · {row.title}</Link>
-              {" "}· {row.role}{row.gross != null ? ` · ${money(row.gross)}` : ""}{row.critic != null ? ` · critics ${row.critic}` : ""}
-            </li>
-          ))}
-          {films.length === 0 ? <li className="text-muted">No films yet.</li> : null}
-        </ul>
-      </Card>
+      </section>
     </div>
   );
 }

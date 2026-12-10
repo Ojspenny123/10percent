@@ -2,6 +2,8 @@
 
 ## 8
 
+- Actor and director pages are now a player card: attributes, representation, form, and a table of every job with pay and results.
+- Director names open their page.
 - New "Who is doing what" screen under Clients: every client on one timeline, free ones first.
 - Each client has a 12-month calendar showing prep, shooting, holds, releases and contract end.
 - Fixed: "Skip this one" on an offer left the client's dates blocked. It now frees them, including in existing saves.
