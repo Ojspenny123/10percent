@@ -136,6 +136,31 @@ export function personBlocks(state: GameState, personId: number, ignoreProjectId
   return blocks;
 }
 
+/** Everyone booked at some point in the window: one pass over the save, for checking a whole catalog. */
+export function busyPeople(state: GameState, prepStart: GameDate, shootFinish: GameDate): Set<number> {
+  const start = absWeek(prepStart);
+  const end = absWeek(shootFinish);
+  const busy = new Set<number>();
+  const mark = (personId: number, blocks: Interval[]) => {
+    if (blocks.some((block) => overlaps(start, end, block.start, block.end))) busy.add(personId);
+  };
+  for (const project of state.projects) {
+    if (project.cancelled) continue;
+    const open = project.openRole?.forPersonId;
+    if (open !== undefined && open !== null) {
+      mark(open, project.origin === "pilot" || project.pilot ? [intervalWeeks(project.shootStart, 2, project.id)] : blockingIntervals(project));
+    }
+    if (project.clientDirector) mark(project.clientDirector.personId, blockingIntervals(project));
+    for (const member of project.cast) {
+      if (member.active && !member.writtenOut && !busy.has(member.personId)) mark(member.personId, memberShootIntervals(project, member));
+    }
+  }
+  for (const hold of state.holds) {
+    if (hold.kind !== "pilot" && overlaps(start, end, absWeek(hold.start), absWeek(hold.end))) busy.add(hold.personId);
+  }
+  return busy;
+}
+
 export function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
   return aStart <= bEnd && bStart <= aEnd;
 }

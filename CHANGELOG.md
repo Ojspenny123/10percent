@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.8
+
+- Fixed: working out a week got slower the longer a career ran, because the whole history was searched once per actor when casting. It is now searched once. Results are unchanged.
+
 ## v8.7
 
 - Each save is stored as one compressed value instead of about two thousand rows. Existing saves convert on first load; the old rows are kept.

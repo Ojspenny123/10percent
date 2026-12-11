@@ -1,10 +1,11 @@
-export const APP_VERSION = "8.7";
+export const APP_VERSION = "8.8";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Moving time on is much faster in long careers, so fewer timeouts.",
   "Saving and loading are much lighter, which should mean fewer errors.",
   "The game keeps its own backups as you play. Restore one from the Game page.",
   "If something fails you get a plain message, and Reload no longer moves time on.",
