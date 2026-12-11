@@ -1,10 +1,12 @@
-export const APP_VERSION = "8.3";
+export const APP_VERSION = "8.4";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Download a backup of your save, and restore it, from the Game page.",
+  "Fewer stuck loading screens, with a reload link if one runs long.",
   "Meetings, invitations and brand deals no longer stop the week. Leave them and they lapse.",
   "Franchises can run as long as they keep doing well.",
   "Your own studio: forecasts, release plans, studio partnerships, sequels, franchises and merchandise.",

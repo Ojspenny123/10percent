@@ -1,7 +1,8 @@
 import { deleteSlotAction, loadSlotAction, saveAsAction, saveNowAction } from "@/lib/actions";
+import { RestoreForm } from "@/components/restore-form";
 import { buttonClass, Card, FlashBanner, PageHeader } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
-import { listSlots, readSlot } from "@/lib/game";
+import { listSummaries, readSlot } from "@/lib/game";
 import { savedLabel } from "@/lib/save-diff";
 import { APP_COMMIT, APP_DEPLOYED_AT, APP_VERSION, WHATS_NEW } from "@/lib/version";
 import { redirect } from "next/navigation";
@@ -12,11 +13,11 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
   const params = await searchParams;
   const active = await readSlot();
   if (!active) redirect("/");
-  const slots = await listSlots();
+  const slots = await listSummaries();
   const now = Date.now();
   return (
     <main>
-      <PageHeader title="Game" lede={`Ten Percent v${APP_VERSION}${APP_COMMIT ? ` · ${APP_COMMIT}` : ""}${APP_DEPLOYED_AT ? ` · ${APP_DEPLOYED_AT.slice(0, 16).replace("T", " ")} UTC` : ""}. The open slot is written once each in-game week. Save now is here if you want a copy before then.`} />
+      <PageHeader title="Game" lede={`Ten Percent v${APP_VERSION}${APP_COMMIT ? ` · ${APP_COMMIT}` : ""}${APP_DEPLOYED_AT ? ` · ${APP_DEPLOYED_AT.slice(0, 16).replace("T", " ")} UTC` : ""}. The open slot is saved each time you move time on. Download a backup now and then to keep a copy of your own.`} />
       <Card className="mb-6">
         <h2 className="font-black tracking-tight text-2xl">What is new in v{APP_VERSION}</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
@@ -51,6 +52,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
                       <button className={buttonClass()}>Load game</button>
                     </form>
                   )}
+                  <a href={`/api/save/export?id=${slot.id}`} download className={buttonClass("secondary")}>Download backup</a>
                   <form action={deleteSlotAction}>
                     <input type="hidden" name="id" value={slot.id} />
                     <button className={buttonClass("danger")}>Delete slot</button>
@@ -61,6 +63,10 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
           );
         })}
       </div>
+      <section className="mt-6">
+        <h2 className="text-2xl font-black tracking-tight">Restore a backup</h2>
+        <RestoreForm back="/game" />
+      </section>
     </main>
   );
 }

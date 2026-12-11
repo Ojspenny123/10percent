@@ -13,7 +13,7 @@ import {
   statesMatch,
   type SlotRecord,
 } from "@/lib/save-diff";
-import { PartialSaveError, saveEachWeek } from "@/lib/save-weeks";
+import { advanceAndSave } from "@/lib/save-weeks";
 
 const catalog = fixtureCatalog();
 const savedAt = "2026-10-02T12:00:00.000Z";
@@ -67,12 +67,12 @@ describe("save deltas", () => {
   });
 });
 
-describe("weekly autosave", () => {
-  it("saves after each simulated week and reloads equal state", async () => {
+describe("autosave", () => {
+  it("writes a skip once and reloads equal state", async () => {
     const start = fresh(21);
     const record = openRecord(start);
-    const versions: number[] = [];
-    const result = await saveEachWeek({
+    let writes = 0;
+    const result = await advanceAndSave({
       state: start,
       version: record.saveVersion,
       weeks: 4,
@@ -80,44 +80,34 @@ describe("weekly autosave", () => {
       stopOnEvent: false,
       commit: async (version, state) => {
         const planned = planCommit(record, version, state, savedAt);
-        expect(planned.upserts.length + planned.deletes.length).toBeGreaterThan(0);
         applyRecord(record, planned.record);
-        versions.push(planned.record.saveVersion);
+        writes += 1;
         return { saveVersion: planned.record.saveVersion };
       },
     });
-    expect(versions).toEqual([2, 3, 4, 5]);
-    expect(result.stepped).toBe(4);
+    expect(writes).toBe(1);
+    expect(result.version).toBe(2);
     const loaded = joinState(record.head, record.chunks);
     const direct = advanceWeeks(fresh(21), catalog, 4, { autoResolveEvents: false });
     expect(statesMatch(loaded, direct.state)).toBe(true);
     expect(statesMatch(loaded, result.state)).toBe(true);
   });
 
-  it("keeps earlier weeks when a later week crashes", async () => {
+  it("leaves the save as it was when the write fails", async () => {
     const start = fresh(5);
     const record = openRecord(start);
-    let calls = 0;
-    await expect(saveEachWeek({
+    await expect(advanceAndSave({
       state: start,
       version: 1,
       weeks: 3,
       catalog,
-      stopOnEvent: false,
-      commit: async (version, state) => {
-        calls += 1;
-        return runTransaction(record, () => {
-          if (calls === 2) throw new Error("crash");
-          const planned = planCommit(record, version, state, savedAt);
-          applyRecord(record, planned.record);
-          return { saveVersion: planned.record.saveVersion };
-        });
+      commit: async () => {
+        throw new Error("crash");
       },
-    })).rejects.toMatchObject({ name: "PartialSaveError", stepped: 1, kind: "failed" });
-    const week1 = advanceWeeks(fresh(5), catalog, 1, { autoResolveEvents: false });
-    expect(record.saveVersion).toBe(2);
-    expect(statesMatch(joinState(record.head, record.chunks), week1.state)).toBe(true);
-    expect(calls).toBe(2);
+    })).rejects.toThrow("crash");
+    expect(record.saveVersion).toBe(1);
+    const untouched = openRecord(fresh(5));
+    expect(statesMatch(joinState(record.head, record.chunks), joinState(untouched.head, untouched.chunks))).toBe(true);
   });
 
   it("continues the rng identically after a load", () => {
@@ -155,14 +145,5 @@ describe("weekly autosave", () => {
     expect(record.saveVersion).toBe(snapshot.saveVersion);
     expect(statesMatch(joinState(record.head, record.chunks), week1.state)).toBe(true);
     expect(statesMatch(joinState(record.head, record.chunks), joinState(snapshot.head, snapshot.chunks))).toBe(true);
-  });
-});
-
-describe("partial save errors", () => {
-  it("names a conflict without pretending the week was stored", () => {
-    const error = new PartialSaveError(0, new SaveConflictError());
-    expect(error.kind).toBe("conflict");
-    expect(error.stepped).toBe(0);
-    expect(error.message).toContain("another tab");
   });
 });
