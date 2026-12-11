@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.5
+
+- A-list stars and Icons get arthouse offers: about one film offer in four is a small film with a strong script and high prestige.
+
 ## v8.4
 
 - Download your save as a backup file and restore it into a free slot.

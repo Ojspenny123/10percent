@@ -30,7 +30,7 @@ import {
   resolvePilotDecisions,
 } from "./deals";
 import { BRANDS, CEREMONIES, GENRES, STAFF_INFO, STREAMERS } from "./constants";
-import { headline } from "./copy";
+import { headline, scriptNote } from "./copy";
 import {
   genreTotal,
   livingActors,
@@ -830,12 +830,16 @@ function createPlayerOffer(state: GameState, catalog: Catalog, client: Client, f
   const rng = state.rng;
   const kind = forcedKind ?? (client.fame === "Icon" ? "film" : chance(rng, 0.24) ? "series" : "film");
   const slot = roleForClient(rng, client, kind, ageOn(client.birthday, state.date));
+  // Stars still get asked to do small films: about one film offer in four.
+  const side = sideRng(state, 4400 + client.personId + state.date.year * 60 + state.date.week);
+  const arthouse = kind === "film" && !regional && (client.fame === "A-list" || client.fame === "Icon") && chance(side, 0.25);
   for (let attempt = 0; attempt < 4; attempt++) {
     const total = genreTotal(state);
     let genre = preferredGenreOrBalance(state, client);
     if ((state.genreTallies[genre] ?? 0) / Math.max(1, total) > 0.14) {
       genre = GENRES.find((g) => (state.genreTallies[g] ?? 0) / Math.max(1, total) < 0.1) ?? genre;
     }
+    if (arthouse) genre = pick(side, ARTHOUSE_GENRES);
     const project =
       kind === "series"
         ? spawnSeries(state, catalog, { genre, openFor: { client, role: slot.role, billing: slot.billing }, excludePeople: new Set(playerIds(state)) })
@@ -843,7 +847,7 @@ function createPlayerOffer(state: GameState, catalog: Catalog, client: Client, f
             genre,
             openFor: { client, role: slot.role, billing: slot.billing },
             excludePeople: new Set(playerIds(state)),
-            forceTier: regional ? "indie" : tierForClient(client, genre),
+            forceTier: regional || arthouse ? "indie" : tierForClient(client, genre),
           });
     if (!project) continue;
     if (regional) {
@@ -859,10 +863,24 @@ function createPlayerOffer(state: GameState, catalog: Catalog, client: Client, f
       dropProject(state, project);
       continue;
     }
+    // The reason a star takes one of these: a better script and more respect, for far less money.
+    if (arthouse) {
+      project.scriptQuality = Math.max(project.scriptQuality, int(side, 66, 90));
+      project.scriptNote = scriptNote(project.scriptQuality);
+      project.prestige = Math.max(project.prestige, int(side, 70, 92));
+    }
     pushOffer(state, project, client, slot.role, slot.billing);
+    const offer = arthouse ? state.offers.find((row) => row.projectId === project.id) : undefined;
+    if (offer) {
+      offer.feeWhy = `An arthouse film. It pays a fraction of ${client.name}'s usual rate, for a strong script and awards potential.`;
+      const letter = state.inbox.find((item) => item.refId === offer.id);
+      if (letter) letter.title = `Arthouse offer: ${client.name} in ${project.title}`;
+    }
     return;
   }
 }
+
+const ARTHOUSE_GENRES = ["Drama", "Drama", "Drama", "Romance", "Comedy", "Thriller", "Crime"];
 
 function preferredGenreOrBalance(state: GameState, client: Client): string {
   const total = Math.max(1, genreTotal(state));
