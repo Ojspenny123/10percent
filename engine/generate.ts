@@ -12,7 +12,7 @@ import {
 import { characterName, loglineFor, scriptNote } from "./copy";
 import { awardTrack, clamp, expectedFee, genreFit, isEligible, preferredGenres, seedStats, traitsFor } from "./people";
 import { chance, float, int, pick, weightedPick, type RngState } from "./rng";
-import { addWeeks, scheduleConflict, shootEnd } from "./schedule";
+import { addWeeks, busyPeople, shootEnd } from "./schedule";
 import type {
   BudgetTier,
   CastMember,
@@ -196,7 +196,8 @@ export function castFromClient(client: Client, role: RoleType, billing: number, 
 }
 
 function freePeople(state: GameState, people: CatalogPerson[], prep: GameDate, finish: GameDate, exclude: Set<number>): CatalogPerson[] {
-  return people.filter((person) => !exclude.has(person.id) && !scheduleConflict(state, person.id, prep, finish));
+  const busy = busyPeople(state, prep, finish);
+  return people.filter((person) => !exclude.has(person.id) && !busy.has(person.id));
 }
 
 function pickCastPerson(
