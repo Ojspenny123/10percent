@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_COMMIT: gitShort(),
     NEXT_PUBLIC_DEPLOYED_AT: new Date().toISOString(),
   },
+  experimental: {
+    // Room for a restored backup that a browser has already unzipped.
+    serverActions: { bodySizeLimit: "4.5mb" },
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "image.tmdb.org", pathname: "/t/p/**" },

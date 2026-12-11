@@ -1,5 +1,10 @@
 # Changelog
 
+## v8.4
+
+- Download your save as a backup file and restore it into a free slot.
+- Loading: shorter database waits, a reload link after 20 seconds, slot lists read summaries only, and a multi-week skip is saved once.
+
 ## v8.3
 
 - Meetings, talk show invites, brand deals and directing jobs no longer stop the week. Left alone, they lapse.

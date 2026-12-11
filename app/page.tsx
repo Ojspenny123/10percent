@@ -1,9 +1,10 @@
 import { createGameAction, loadSlotAction } from "@/lib/actions";
+import { RestoreForm } from "@/components/restore-form";
 import { PressScreen } from "@/components/press";
 import { buttonClass, FlashBanner } from "@/components/ui";
 import { CHALLENGES, CITIES } from "@/engine";
 import { formatDate, money } from "@/lib/format";
-import { listSlots } from "@/lib/game";
+import { listSummaries } from "@/lib/game";
 import { savedLabel } from "@/lib/save-diff";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ const CHOICE = "group block cursor-pointer border border-line p-3 text-sm has-[:
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const params = await searchParams;
-  const slots = await listSlots();
+  const slots = await listSummaries();
   const bySlot = new Map(slots.map((slot) => [slot.slot, slot]));
   const recent = [...slots].sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
   const [latest, ...others] = recent;
@@ -74,6 +75,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           ))}
         </ul>
       ) : null}
+
+      <details className="mt-6 border-b border-line pb-4">
+        <summary className="cursor-pointer text-sm font-semibold">Restore a save from a backup file</summary>
+        <RestoreForm back="/" />
+      </details>
 
       <form action={createGameAction} className="mt-8">
         <h2 className="text-2xl font-black tracking-tight">Open a new agency</h2>

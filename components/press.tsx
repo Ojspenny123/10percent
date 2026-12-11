@@ -55,8 +55,21 @@ export function Edition({ kind, headline, quick = false }: { kind: PressKind; he
           ))}
         </p>
         <p className="press-line mt-1 text-sm text-muted" style={{ animationDelay: "9s" }}>Still working. A database that has been asleep can take a few seconds to wake.</p>
+        <GiveUp />
       </div>
     </div>
+  );
+}
+
+/**
+ * Appears if a wait runs far too long. A plain link and CSS, so it still works when the page's
+ * scripts never arrived.
+ */
+export function GiveUp() {
+  return (
+    <p className="press-line mt-4 text-sm" style={{ animationDelay: "20s" }}>
+      Taking too long? <a href="" className="font-semibold text-accent underline">Reload the page</a>. Your last saved week is kept.
+    </p>
   );
 }
 

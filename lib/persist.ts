@@ -15,6 +15,9 @@ import {
   type SlotRecord,
 } from "@/lib/save-diff";
 
+/** A database that is waking needs more than the default 2 seconds to start a transaction. */
+const TX = { maxWait: 10_000, timeout: 20_000 };
+
 type SlotRow = {
   id: string;
   slot: number;
@@ -103,7 +106,7 @@ async function writeSnapshot(id: string, record: SlotRecord, savedAt: Date): Pro
       },
     });
     if (claimed.count !== 1) throw new SaveConflictError("This save was updated. Reload before you continue.");
-  }, { timeout: 20_000 });
+  }, TX);
 }
 
 async function ensureModern(row: SlotRow): Promise<SlotRow> {
@@ -137,11 +140,19 @@ export async function loadSlot(id: string): Promise<LoadedSlot | null> {
   return toLoaded(await ensureModern(row));
 }
 
-export async function listSlots(): Promise<LoadedSlot[]> {
-  const rows = await retryRead(() => prisma.saveSlot.findMany({ include: { chunks: true }, orderBy: { slot: "asc" } }));
-  const loaded: LoadedSlot[] = [];
-  for (const row of rows) loaded.push(toLoaded(await ensureModern(row)));
-  return loaded;
+export type SlotSummary = Pick<SlotRecord, "id" | "slot" | "agencyName" | "era" | "year" | "week" | "cash" | "roster" | "savedAt">;
+
+/** What the slot lists show. Reads the summary columns only, never the careers themselves. */
+export async function listSummaries(): Promise<SlotSummary[]> {
+  const rows = await retryRead(() => prisma.saveSlot.findMany({
+    select: { id: true, slot: true, agencyName: true, era: true, year: true, week: true, cash: true, roster: true, savedAt: true },
+    orderBy: { slot: "asc" },
+  }));
+  return rows.map((row) => ({ ...row, savedAt: row.savedAt.toISOString() }));
+}
+
+export async function slotExists(id: string): Promise<boolean> {
+  return Boolean(await retryRead(() => prisma.saveSlot.findUnique({ where: { id }, select: { id: true } })));
 }
 
 export async function commitSlot(id: string, expectedVersion: number, state: GameState, savedAt = new Date()): Promise<{ saveVersion: number; savedAt: string }> {
@@ -179,7 +190,7 @@ export async function commitSlot(id: string, expectedVersion: number, state: Gam
     }
     if (planned.upserts.length) await tx.saveChunk.createMany({ data: chunkData(id, planned.upserts, planned.record.saveVersion) });
     return { saveVersion: planned.record.saveVersion, savedAt: iso };
-  }, { timeout: 20_000 });
+  }, TX);
 }
 
 export async function writeNewGame(slotNumber: number, state: GameState): Promise<{ id: string; saveVersion: number }> {
@@ -206,7 +217,7 @@ export async function writeNewGame(slotNumber: number, state: GameState): Promis
     if (existing) await tx.saveChunk.deleteMany({ where: { slotId: row.id } });
     if (draft.chunks.length) await tx.saveChunk.createMany({ data: chunkData(row.id, draft.chunks, 1) });
     return { id: row.id, saveVersion: 1 };
-  }, { timeout: 20_000 });
+  }, TX);
 }
 
 export async function copySlot(sourceId: string, expectedVersion: number): Promise<{ id: string; slot: number }> {
@@ -245,7 +256,7 @@ export async function copySlot(sourceId: string, expectedVersion: number): Promi
       });
     }
     return { id: created.id, slot: open };
-  });
+  }, TX);
 }
 
 export async function deleteSlot(id: string): Promise<void> {
