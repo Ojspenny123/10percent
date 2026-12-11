@@ -30,6 +30,7 @@ import {
   renewalQuote,
   resolvePilotDecisions,
 } from "./deals";
+import { festivalPrize, tickAwards } from "./awards";
 import { BRANDS, CEREMONIES, GENRES, STAFF_INFO, STREAMERS } from "./constants";
 import { headline, scriptNote } from "./copy";
 import {
@@ -45,7 +46,7 @@ import { quotePackage, canNegotiatePoints } from "./money";
 import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from "./productions";
 import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentVerdict, agentHandles, resolveTalk, hasUpgrade } from "./v7";
 import { sameCountry } from "./rivals";
-import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, fameFromStar, isEligible, traitHints } from "./people";
+import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, isEligible, traitHints } from "./people";
 import { chance, float, int, pick } from "./rng";
 import {
   absWeek,
@@ -72,8 +73,6 @@ import {
   updatePeopleForRelease,
 } from "./results";
 import type {
-  AwardNominee,
-  AwardRecord,
   CastMember,
   Catalog,
   Client,
@@ -107,6 +106,12 @@ export function advanceWeeks(
     stepped += 1;
     if (paused && options.stopOnEvent) {
       note = "Paused for a decision in the inbox.";
+      break;
+    }
+    // A longer skip stops on a night your side is up, so it can be watched.
+    const night = state.nights?.find((n) => n.yours && n.year === state.date.year && n.week === state.date.week);
+    if (night && options.stopOnEvent) {
+      note = `${formatDate(state.date)}: it is ${night.name} night.`;
       break;
     }
   }
@@ -176,8 +181,8 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   resolveReleases(state, catalog);
   resolveSeries(state);
   expirePaperwork(state);
-  resolveFestivals(state);
-  runCeremonies(state);
+  resolveFestivals(state, catalog);
+  tickAwards(state, catalog);
   generateWorld(state, catalog);
   generateOffers(state, catalog);
   offerDirectingJobs(state, catalog);
@@ -575,7 +580,7 @@ function expirePaperwork(state: GameState): void {
   }
 }
 
-function resolveFestivals(state: GameState): void {
+function resolveFestivals(state: GameState, catalog: Catalog): void {
   for (const fest of state.festivals) {
     if (fest.status !== "submitted") continue;
     const ceremony = CEREMONIES.find((c) => c.id === fest.festivalId);
@@ -589,7 +594,9 @@ function resolveFestivals(state: GameState): void {
     const score = project.scriptQuality * 0.5 + project.directorAcclaim * 0.3 + lead * 0.2 + float(state.rng, -8, 8);
     if (score >= 62) {
       fest.status = "premiered";
-      if (score >= 82) fest.prize = `${fest.festival} jury mention`;
+      const acting = festivalPrize(state, catalog, fest.festivalId, fest.festival, project);
+      if (acting) fest.prize = `${fest.festival}: ${acting}`;
+      else if (score >= 82) fest.prize = `${fest.festival} jury mention`;
       for (const member of project.cast) {
         if (!member.isPlayerClient) continue;
         const client = state.clients.find((c) => c.personId === member.personId);
@@ -603,163 +610,6 @@ function resolveFestivals(state: GameState): void {
       inbox(state, "news", `${fest.festival} passed on ${project.title}`, "The programmers went another way.", "/news");
     }
   }
-}
-
-function runCeremonies(state: GameState): void {
-  for (const ceremony of CEREMONIES) {
-    if (ceremony.week !== state.date.week) continue;
-    if (ceremony.kind === "festival") continue;
-    const key = `${ceremony.id}:${state.date.year}`;
-    if (state.ceremoniesRun.includes(key)) continue;
-    state.ceremoniesRun.push(key);
-    if (ceremony.kind === "razzie") runRazzies(state, ceremony.name);
-    else if (ceremony.kind === "tv") runTvAwards(state, ceremony.id, ceremony.name);
-    else {
-      runFilmAwards(state, ceremony.id, ceremony.name);
-      if (ceremony.kind === "film_tv") runTvAwards(state, ceremony.id, ceremony.name);
-    }
-  }
-}
-
-function eligibleFilms(state: GameState): Project[] {
-  return state.projects.filter((p) => p.kind === "film" && p.ended && !p.cancelled && p.release.year === state.date.year - 1 && (p.criticScore ?? 0) > 0);
-}
-
-function filmScore(project: Project, talent = 50): number {
-  const late = project.release.week >= 40 ? 8 : project.release.week >= 32 ? 4 : 0;
-  const campaign = Math.min(14, project.fycSpend / 120_000);
-  return (project.criticScore ?? 50) * 0.42 + project.prestige * 0.22 + talent * 0.2 + (project.audienceScore ?? 50) * 0.08 + late + campaign;
-}
-
-function handOut(state: GameState, ceremonyId: string, ceremony: string, category: string, ranked: AwardNominee[], scores: number[]): void {
-  if (ranked.length === 0) return;
-  const jittered = scores.map((score, i) => score + float(state.rng, 0, 4) - i * 0.01);
-  let winnerIndex = 0;
-  for (let i = 1; i < jittered.length; i++) if ((jittered[i] ?? 0) > (jittered[winnerIndex] ?? 0)) winnerIndex = i;
-  const record: AwardRecord = {
-    id: `aw_${++state.seq}`,
-    ceremonyId,
-    ceremony,
-    year: state.date.year,
-    category,
-    nominees: ranked.slice(0, 5),
-    winnerIndex,
-  };
-  state.awards.unshift(record);
-  const winner = record.nominees[winnerIndex];
-  if (!winner) return;
-  if (winner.personId) {
-    const client = state.clients.find((c) => c.personId === winner.personId);
-    if (client) grantAward(state, client, ceremony, category, "won", winner.title);
-    for (const nominee of record.nominees) {
-      if (!nominee.personId || nominee.personId === winner.personId) continue;
-      const other = state.clients.find((c) => c.personId === nominee.personId);
-      if (other) grantAward(state, other, ceremony, category, "nominated", nominee.title);
-    }
-  }
-  const playerNom = record.nominees.some((n) => n.personId && state.clients.some((c) => c.personId === n.personId && c.agency === "player"));
-  if (playerNom) {
-    inbox(state, "award", `${ceremony}: ${category}`, `${winner.name} wins. ${record.nominees.map((n) => n.name).join(", ")} were nominated.`, `/awards/night?c=${ceremonyId}&y=${state.date.year}`);
-  }
-  state.news.unshift({
-    id: `news_${++state.seq}`,
-    date: { ...state.date },
-    headline: `${ceremony}: ${winner.name} wins ${category}`,
-    body: record.nominees.map((n) => n.title).join(" · "),
-  });
-}
-
-function grantAward(state: GameState, client: Client, ceremony: string, category: string, result: "nominated" | "won", projectTitle: string): void {
-  client.awards.unshift({ ceremony, category, result, year: state.date.year, projectTitle });
-  if (result === "won") {
-    client.stats.starPower = clamp(client.stats.starPower + 6, 1, 99);
-    client.stats.buzz = clamp(client.stats.buzz + 16, 1, 99);
-    client.stats.talent = clamp(client.stats.talent + 2, 1, 99);
-    client.loyalty = clamp(client.loyalty + 4, 1, 99);
-    client.mood = "Thrilled";
-    const wins = client.awards.filter((a) => a.result === "won").length;
-    client.fame = fameFromStar(client.stats.starPower, wins);
-    bumpRep(state, 3);
-    client.statWhy.starPower = `${ceremony} win for ${category} lifted star power.`;
-  } else {
-    client.stats.buzz = clamp(client.stats.buzz + 8, 1, 99);
-    bumpRep(state, 1);
-  }
-}
-
-function runFilmAwards(state: GameState, id: string, name: string): void {
-  const films = eligibleFilms(state).sort((a, b) => filmScore(b) - filmScore(a)).slice(0, 8);
-  if (films.length === 0) return;
-  handOut(
-    state,
-    id,
-    name,
-    "Best Picture",
-    films.slice(0, 5).map((p) => ({ projectId: p.id, name: p.title, title: p.title })),
-    films.slice(0, 5).map((p) => filmScore(p)),
-  );
-  const directors = films.slice(0, 5).map((p) => ({ projectId: p.id, name: p.directorName, title: p.title }));
-  handOut(state, id, name, "Best Director", directors, films.slice(0, 5).map((p) => filmScore(p, p.directorAcclaim)));
-  performanceCategories(state, id, name, films, "Lead");
-  performanceCategories(state, id, name, films, "Supporting");
-}
-
-function performanceCategories(state: GameState, id: string, name: string, films: Project[], slot: "Lead" | "Supporting"): void {
-  const roles = slot === "Lead" ? ["Lead", "Co-lead", "Series Regular"] : ["Supporting", "Recurring"];
-  const buckets: Record<"actor" | "actress" | "open", { nominee: AwardNominee; score: number }[]> = { actor: [], actress: [], open: [] };
-  for (const project of films) {
-    for (const member of project.cast) {
-      if (!roles.includes(member.role) || member.writtenOut) continue;
-      const nominee = { projectId: project.id, personId: member.personId, name: member.name, title: project.title };
-      buckets[member.awardTrack].push({ nominee, score: filmScore(project, member.talent) });
-    }
-  }
-  const label = slot === "Lead" ? "Lead" : "Supporting";
-  awardBucket(state, id, name, `Best ${label} Actor`, buckets.actor);
-  awardBucket(state, id, name, `Best ${label} Actress`, buckets.actress);
-  awardBucket(state, id, name, `Best ${label} Performance`, buckets.open);
-}
-
-function awardBucket(state: GameState, id: string, name: string, category: string, rows: { nominee: AwardNominee; score: number }[]): void {
-  const sorted = rows.sort((a, b) => b.score - a.score).slice(0, 5);
-  handOut(state, id, name, category, sorted.map((r) => r.nominee), sorted.map((r) => r.score));
-}
-
-function runTvAwards(state: GameState, id: string, name: string): void {
-  const series = state.projects.filter((p) => p.kind === "series" && p.seasons.some((s) => s.viewership.length > 0 && (s.premiere.year === state.date.year || s.premiere.year === state.date.year - 1)));
-  const dramas = series.filter((p) => p.format === "ongoing_drama" || p.format === "streaming");
-  const comedies = series.filter((p) => p.format === "sitcom");
-  const limited = series.filter((p) => p.format === "limited" || p.format === "miniseries" || p.format === "anthology");
-  const pack = (list: Project[]) =>
-    list
-      .map((p) => ({ project: p, score: (p.criticScore ?? 50) + Math.min(20, p.fycSpend / 100_000) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 5);
-  for (const [label, list] of [
-    ["Best Drama Series", dramas],
-    ["Best Comedy Series", comedies],
-    ["Best Limited Series", limited],
-  ] as const) {
-    const ranked = pack(list);
-    handOut(state, id, name, label, ranked.map((r) => ({ projectId: r.project.id, name: r.project.title, title: r.project.title })), ranked.map((r) => r.score));
-  }
-  performanceCategories(state, id, name, series.slice(0, 10), "Lead");
-}
-
-function runRazzies(state: GameState, name: string): void {
-  const bombs = eligibleFilms(state)
-    .filter((p) => (p.criticScore ?? 100) < 45 || p.profitLabel === "bomb" || p.profitLabel === "flop")
-    .sort((a, b) => (a.criticScore ?? 50) - (b.criticScore ?? 50))
-    .slice(0, 5);
-  if (bombs.length === 0) return;
-  handOut(
-    state,
-    "razzies",
-    name,
-    "Worst Picture",
-    bombs.map((p) => ({ projectId: p.id, name: p.title, title: p.title })),
-    bombs.map((p) => 100 - (p.criticScore ?? 50)),
-  );
 }
 
 function generateWorld(state: GameState, catalog: Catalog): void {

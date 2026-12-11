@@ -46,7 +46,7 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
   };
   const chip = (on: boolean) => `border-2 px-3 py-1.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line hover:border-brand"}`;
 
-  const upcoming = CEREMONIES.map((ceremony) => {
+  const upcoming = CEREMONIES.filter((c) => c.kind !== "razzie").map((ceremony) => {
     const when = ceremony.week >= state.date.week ? state.date.year : state.date.year + 1;
     return { ...ceremony, year: when, when: formatDate({ year: when, week: ceremony.week }) };
   }).sort((a, b) => a.year - b.year || a.week - b.week);
@@ -76,6 +76,7 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
             <li key={row.id} className="bg-brand">
               <Link href={link({ show: row.id, year: undefined })} className={`block h-full px-4 py-2 hover:bg-brand-dark ${show?.id === row.id ? "bg-brand-dark" : ""}`}>
                 <span className="block font-black">{row.name}</span>
+                {row.level === "top" ? <span className="block text-xs text-white/70">Top prize</span> : null}
                 <span className="block text-sm tabular-nums text-white/80">{plural(row.nominations, "nomination")}, {plural(row.wins, "win")}</span>
               </Link>
             </li>
@@ -83,6 +84,35 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
           <li className="bg-brand px-4 py-2 text-xs text-white/70">Razzies are left out of the all-shows total.</li>
         </ul>
       </section>
+
+      {state.nominations?.length ? (
+        <section className="mt-6">
+          <h2 className="border-b-2 border-brand pb-2 text-xl font-black tracking-tight">Nominations out now</h2>
+          {state.nominations.map((round) => (
+            <details key={round.ceremonyId} className="border-b border-line py-2" open={round.categories.some((c) => c.nominees.some(yours))}>
+              <summary className="cursor-pointer font-semibold">
+                {round.name} {round.year}
+                <span className="ml-2 text-sm font-normal text-muted">{plural(round.categories.reduce((n, c) => n + c.nominees.filter(yours).length, 0), "nomination")} for you</span>
+              </summary>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                {round.categories.map((category) => (
+                  <div key={category.category} className="border border-line">
+                    <h3 className="bg-wash px-3 py-1.5 text-sm font-semibold">{category.category}</h3>
+                    <ul className="divide-y divide-line text-sm">
+                      {category.nominees.map((nominee) => (
+                        <li key={`${nominee.name}${nominee.title}`} className={`border-l-4 px-3 py-1.5 ${yours(nominee) ? "border-pop bg-alert" : "border-transparent"}`}>
+                          {nominee.name}
+                          {nominee.title !== nominee.name ? <span className="block text-xs text-muted">{nominee.title}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      ) : null}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section>
@@ -114,11 +144,11 @@ export default async function AwardsPage({ searchParams }: { searchParams: Promi
                         return (
                           <li key={`${nominee.projectId}${nominee.name}`} className={`px-3 py-1.5 ${won ? "bg-alert" : ""} ${mine ? "border-l-4 border-pop" : "border-l-4 border-transparent"}`}>
                             <span className={won ? "font-black" : ""}>
-                              {nominee.personId ? <Link href={`/actors/${nominee.personId}`} className="hover:text-accent">{nominee.name}</Link> : <Link href={`/projects/${nominee.projectId}`} className="hover:text-accent">{nominee.name}</Link>}
+                              {nominee.personId ? <Link href={`/actors/${nominee.personId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.name}
                             </span>
                             {won ? <span className="ml-2 text-xs font-black text-accent">Winner</span> : null}
                             {mine ? <span className="sr-only"> (yours)</span> : null}
-                            {nominee.personId ? <Link href={`/projects/${nominee.projectId}`} className="block text-xs text-muted hover:text-accent">{nominee.title}</Link> : null}
+                            {nominee.title === nominee.name ? null : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="block text-xs text-muted hover:text-accent">{nominee.title}</Link> : <span className="block text-xs text-muted">{nominee.title}</span>}
                           </li>
                         );
                       })}

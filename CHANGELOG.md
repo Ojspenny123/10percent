@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.9
+
+- Awards rebuilt. Oscars and Emmys are the top prizes; Globes, BAFTAs and SAG are major; Critics Circle, People's Choice, Independent Spirit, Gotham, Saturn, Rising Star and festival acting prizes are smaller ones.
+- Nominations need work above a quality bar, every category has a field of five, each performance is judged on its own, and no favourite is certain.
+- Nominations are announced ahead. Each ceremony is a text show to watch or skip; wins are reported either way.
+- Fixed: one-nominee categories, TV awards looking only at the oldest shows, and rival clients' wins raising your reputation.
+- Awards already won are unchanged.
+
 ## v8.8
 
 - Fixed: working out a week got slower the longer a career ran, because the whole history was searched once per actor when casting. It is now searched once. Results are unchanged.

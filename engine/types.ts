@@ -152,6 +152,7 @@ export type Client = {
     result: "nominated" | "won";
     year: number;
     projectTitle: string;
+    level?: "top" | "major" | "small";
   }[];
   verdicts: Verdict[];
   nextPreference: Preference;
@@ -438,7 +439,19 @@ export type AwardRecord = {
   category: string;
   nominees: AwardNominee[];
   winnerIndex: number;
+  level?: "top" | "major" | "small";
 };
+
+/** Nominations announced and not yet decided. */
+export type AwardRound = {
+  ceremonyId: string;
+  name: string;
+  year: number;
+  categories: { category: string; level: "top" | "major" | "small"; nominees: (AwardNominee & { score: number })[] }[];
+};
+
+/** A ceremony that has happened and that you have neither watched nor skipped. */
+export type AwardNight = { ceremonyId: string; name: string; year: number; week: number; yours: boolean };
 
 export type FestivalSubmission = {
   id: string;
@@ -778,6 +791,8 @@ export type GameState = {
   lastTurn: string[];
   insolventWeeks: number;
   ceremoniesRun: string[];
+  nominations?: AwardRound[];
+  nights?: AwardNight[];
   achievements?: { id: string; date: GameDate }[];
   challenge?: { id: ChallengeId; started: GameDate; done?: GameDate; failed?: GameDate };
   /** In-game date of the last weekly autosave or manual save. Action writes do not move it. */

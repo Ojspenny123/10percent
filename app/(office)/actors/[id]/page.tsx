@@ -1,3 +1,4 @@
+import { LEVEL_NAMES, LEVEL_RANK, levelOf } from "@/engine/award-shows";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ClientCalendar } from "@/components/calendar";
@@ -396,14 +397,21 @@ function Contract({ client, personId, date }: { client: NonNullable<Awaited<Retu
 }
 
 function Awards({ client }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number] | undefined }) {
-  if (!client || client.awards.length === 0) return <p className="text-sm text-muted">No nominations yet. Late-year releases and campaigns help.</p>;
+  if (!client || client.awards.length === 0) return <p className="text-sm text-muted">No nominations yet. It takes strong work; late-year releases and campaigns help a little.</p>;
   return (
     <ul className="space-y-2 text-sm">
-      {client.awards.map((award, index) => (
-        <li key={`${award.ceremony}${award.year}${index}`} className="border border-line bg-white px-4 py-3">
-          <span className="font-medium">{award.result === "won" ? "Won" : "Nominated"}</span> {award.category} · {award.ceremony} {award.year} · {award.projectTitle}
-        </li>
-      ))}
+      {[...client.awards]
+        .sort((a, b) => Number(b.result === "won") - Number(a.result === "won") || LEVEL_RANK[a.level ?? levelOf(a.ceremony)] - LEVEL_RANK[b.level ?? levelOf(b.ceremony)] || b.year - a.year)
+        .map((award, index) => {
+          const level = award.level ?? levelOf(award.ceremony);
+          const won = award.result === "won";
+          return (
+            <li key={`${award.ceremony}${award.year}${index}`} className={`border px-4 py-3 ${won && level === "top" ? "border-pop bg-alert text-base" : won ? "border-brand bg-wash" : "border-line bg-white"}`}>
+              <span className={won ? "font-black" : "font-medium"}>{won ? "Won" : "Nominated"}</span> {award.category} · {award.ceremony} {award.year} · {award.projectTitle}
+              <span className="ml-2 text-xs text-muted">{LEVEL_NAMES[level]}</span>
+            </li>
+          );
+        })}
     </ul>
   );
 }

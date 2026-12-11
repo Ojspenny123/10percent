@@ -1,10 +1,12 @@
-export const APP_VERSION = "8.8";
+export const APP_VERSION = "8.9";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Awards are harder to win, with top, major and smaller prizes and several new shows.",
+  "Nominations come out ahead of each show, and ceremonies can be watched or skipped from the desk.",
   "Moving time on is much faster in long careers, so fewer timeouts.",
   "Saving and loading are much lighter, which should mean fewer errors.",
   "The game keeps its own backups as you play. Restore one from the Game page.",

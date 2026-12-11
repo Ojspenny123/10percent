@@ -1,3 +1,4 @@
+import { AWARD_SHOW_LIST } from "./award-shows";
 import { CEREMONIES, MONTHS } from "./constants";
 import type { Client, GameDate, GameState, Hold, Project, WorkStatus } from "./types";
 
@@ -510,10 +511,11 @@ export function weeksUntilNextEvent(state: GameState): number {
     const end = contractEnd(client);
     if (end) consider(end);
   }
-  for (const ceremony of CEREMONIES) {
-    const thisYear = { year: state.date.year, week: ceremony.week };
+  // Nominations are news too, so a skip stops for them.
+  for (const week of [...CEREMONIES.map((c) => c.week), ...AWARD_SHOW_LIST.map((s) => s.week - s.notice)]) {
+    const thisYear = { year: state.date.year, week };
     if (cmpDate(thisYear, state.date) > 0) consider(thisYear);
-    else consider({ year: state.date.year + 1, week: ceremony.week });
+    else consider({ year: state.date.year + 1, week });
   }
   return Math.max(1, best - now);
 }

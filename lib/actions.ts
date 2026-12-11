@@ -73,6 +73,7 @@ import { SHORTLIST_COOKIE, parseShortlist, toggleShortlist } from "@/lib/shortli
 import { decodeBackup } from "@/lib/backup";
 import { commitSlot, copySlot, deleteSlot, listSummaries, loadSlot, readBackup, slotExists, writeNewGame } from "@/lib/persist";
 import { describeFailure } from "@/lib/failure";
+import { closeNight } from "@/engine/awards";
 import { SaveConflictError } from "@/lib/save-diff";
 import { advanceAndSave } from "@/lib/save-weeks";
 
@@ -299,6 +300,12 @@ export async function campaignAction(formData: FormData) {
   const projectId = String(formData.get("projectId") || "");
   const amount = number(formData, "amount", 0, 0, 1_000_000_000);
   await withSave(`/projects/${projectId}`, formData, (state) => fundCampaign(state, projectId, amount));
+}
+
+export async function closeNightAction(formData: FormData) {
+  const ceremonyId = String(formData.get("ceremonyId") || "");
+  const year = Number(formData.get("year"));
+  await withSave("/dashboard", formData, (state) => ({ state, ok: true, message: closeNight(state, ceremonyId, year) }));
 }
 
 export async function festivalAction(formData: FormData) {

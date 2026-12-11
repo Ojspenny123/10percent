@@ -1,4 +1,5 @@
 import type { BudgetTier, Era, SeriesFormat, StaffRole } from "./types";
+import { AWARD_SHOW_LIST } from "./award-shows";
 
 export const GENRES = [
   "Drama",
@@ -218,18 +219,12 @@ export const CEREMONIES: {
   week: number;
   kind: "film" | "tv" | "film_tv" | "festival" | "razzie";
 }[] = [
-  { id: "globes", name: "Golden Globes", week: 2, kind: "film_tv" },
-  { id: "sundance", name: "Sundance Film Festival", week: 3, kind: "festival" },
-  { id: "critics", name: "Critics Circle Awards", week: 5, kind: "film" },
-  { id: "bafta", name: "BAFTAs", week: 7, kind: "film" },
-  { id: "sag", name: "SAG Awards", week: 8, kind: "film_tv" },
-  { id: "oscars", name: "Academy Awards", week: 11, kind: "film" },
-  { id: "razzies", name: "Golden Raspberry Awards", week: 11, kind: "razzie" },
-  { id: "cannes", name: "Cannes Film Festival", week: 20, kind: "festival" },
-  { id: "venice", name: "Venice Film Festival", week: 36, kind: "festival" },
-  { id: "emmys", name: "Emmy Awards", week: 37, kind: "tv" },
-  { id: "tiff", name: "Toronto International Film Festival", week: 37, kind: "festival" },
-];
+  ...AWARD_SHOW_LIST.map(({ id, name, week, kind }) => ({ id, name, week, kind })),
+  { id: "sundance", name: "Sundance Film Festival", week: 3, kind: "festival" as const },
+  { id: "cannes", name: "Cannes Film Festival", week: 20, kind: "festival" as const },
+  { id: "venice", name: "Venice Film Festival", week: 36, kind: "festival" as const },
+  { id: "tiff", name: "Toronto International Film Festival", week: 37, kind: "festival" as const },
+].sort((a, b) => a.week - b.week);
 
 export const MONTHS = [
   "January",
