@@ -71,7 +71,8 @@ import { number, oneOf, optionalNumber, safePath } from "@/lib/forms";
 import { SLOT_COOKIE, slotCookieOptions } from "@/lib/game";
 import { SHORTLIST_COOKIE, parseShortlist, toggleShortlist } from "@/lib/shortlist";
 import { decodeBackup } from "@/lib/backup";
-import { commitSlot, copySlot, deleteSlot, listSummaries, loadSlot, slotExists, writeNewGame } from "@/lib/persist";
+import { commitSlot, copySlot, deleteSlot, listSummaries, loadSlot, readBackup, slotExists, writeNewGame } from "@/lib/persist";
+import { describeFailure } from "@/lib/failure";
 import { SaveConflictError } from "@/lib/save-diff";
 import { advanceAndSave } from "@/lib/save-weeks";
 
@@ -100,7 +101,7 @@ async function requireSlot() {
 
 function saveFailurePath(path: string, error: unknown) {
   if (error instanceof SaveConflictError) return withParams(path, { error: error.message, saveError: error.message, saveKind: "conflict" });
-  const message = error instanceof Error ? error.message : "Save failed. The unfinished change was rolled back.";
+  const message = describeFailure(error);
   return withParams(path, { error: message, saveError: message, saveKind: "failed" });
 }
 
@@ -115,7 +116,7 @@ async function withSave(path: string, formData: FormData, run: (state: GameState
       result = await run(loaded.state);
     } catch (error) {
       rethrowNavigation(error);
-      const message = error instanceof Error && error.message ? error.message : "That action failed.";
+      const message = describeFailure(error);
       redirect(withParams(path, { error: message }));
     }
     const dest = result.href || path;
@@ -203,8 +204,7 @@ export async function advanceAction(formData: FormData) {
         if (attempt === 0) continue;
         redirect(saveFailurePath("/dashboard", error));
       }
-      const message = error instanceof Error && error.message ? error.message : "The week could not be saved. Nothing was kept from that attempt.";
-      redirect(withParams("/dashboard", { error: message }));
+      redirect(saveFailurePath("/dashboard", error));
     }
   }
   redirect(saveFailurePath("/dashboard", lastError ?? new Error("The week could not be saved. Nothing was kept from that attempt.")));
@@ -316,26 +316,40 @@ export async function readInboxAction(formData: FormData) {
   });
 }
 
-export async function restoreBackupAction(formData: FormData) {
-  const back = formData.get("back") === "/game" ? "/game" : "/";
-  const file = formData.get("backup");
-  if (!(file instanceof File) || !file.size) redirect(withParams(back, { error: "Pick a backup file first." }));
+/** Puts a backup into a free slot and opens it. Existing saves are never written over. */
+async function restoreInto(back: string, read: () => Promise<Buffer>): Promise<never> {
   let saved: { id: string };
   let slot: number | undefined;
   try {
-    const state = decodeBackup(Buffer.from(await file.arrayBuffer()));
+    const state = decodeBackup(await read());
     const used = new Set((await listSummaries()).map((row) => row.slot));
     slot = [1, 2, 3, 4, 5].find((number) => !used.has(number));
     if (!slot) throw new Error("All five slots are full. Delete one from the Game menu first.");
     saved = await writeNewGame(slot, state);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "That backup could not be restored.";
-    redirect(withParams(back, { error: message }));
+    redirect(withParams(back, { error: describeFailure(error) }));
   }
   const jar = await cookies();
   jar.set(SLOT_COOKIE, saved.id, slotCookieOptions());
   revalidatePath("/", "layout");
   redirect(withParams("/dashboard", { notice: `Backup restored into slot ${slot}.` }));
+}
+
+export async function restoreBackupAction(formData: FormData) {
+  const back = formData.get("back") === "/game" ? "/game" : "/";
+  const file = formData.get("backup");
+  if (!(file instanceof File) || !file.size) redirect(withParams(back, { error: "Pick a backup file first." }));
+  await restoreInto(back, async () => Buffer.from(await file.arrayBuffer()));
+}
+
+export async function restoreAutoBackupAction(formData: FormData) {
+  const back = formData.get("back") === "/game" ? "/game" : "/";
+  const id = String(formData.get("id") || "");
+  await restoreInto(back, async () => {
+    const backup = await readBackup(id);
+    if (!backup) throw new Error("That backup is gone.");
+    return backup.data;
+  });
 }
 
 export async function saveNowAction(formData: FormData) {
@@ -354,7 +368,7 @@ export async function saveAsAction(formData: FormData) {
     copy = await copySlot(loaded.id, loaded.saveVersion);
   } catch (error) {
     if (error instanceof SaveConflictError) redirect(saveFailurePath("/game", error));
-    const message = error instanceof Error ? error.message : "Could not save a new slot.";
+    const message = describeFailure(error);
     redirect(withParams("/game", { saveError: message, saveKind: "failed" }));
   }
   const jar = await cookies();
@@ -370,7 +384,7 @@ export async function deleteSlotAction(formData: FormData) {
   try {
     await deleteSlot(id);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "That slot could not be deleted.";
+    const message = describeFailure(error);
     redirect(withParams("/game", { saveError: message, saveKind: "failed" }));
   }
   revalidatePath("/", "layout");

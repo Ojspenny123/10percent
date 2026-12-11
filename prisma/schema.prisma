@@ -85,10 +85,12 @@ model SaveSlot {
   roster      Int        @default(0)
   saveVersion Int        @default(0)
   savedAt     DateTime   @default(now())
-  /// Legacy full snapshot. New games leave this empty and store deltas in SaveChunk.
+  /// Oldest format: a full snapshot. Only read to convert it.
   state       Json
-  /// Scalar game fields that change most turns: date, cash, rng, agency, ledger.
+  /// Previous format: scalar game fields, with the lists in SaveChunk. Kept after conversion as a copy.
   head        Json?
+  /// The whole career, compressed, in the same format as a backup file.
+  packed      Bytes?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   chunks      SaveChunk[]
@@ -104,4 +106,21 @@ model SaveChunk {
 
   @@id([slotId, kind, entityId])
   @@index([slotId])
+}
+
+/// Copies the game takes by itself. No relation to SaveSlot, so they outlive a deleted slot.
+model SaveBackup {
+  id         String   @id @default(cuid())
+  slotId     String
+  slot       Int
+  reason     String
+  agencyName String
+  year       Int
+  week       Int
+  cash       Int      @default(0)
+  roster     Int      @default(0)
+  data       Bytes
+  createdAt  DateTime @default(now())
+
+  @@index([slotId, reason, createdAt])
 }

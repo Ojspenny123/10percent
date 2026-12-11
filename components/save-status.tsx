@@ -2,14 +2,13 @@
 
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { advanceAction, saveAsAction, saveNowAction } from "@/lib/actions";
+import { saveAsAction, saveNowAction } from "@/lib/actions";
 import { buttonClass } from "@/components/ui";
 
 export function SaveStatus({ lastSaved, version }: { lastSaved: string; version: number }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const saveError = params.get("saveError") || "";
-  const saveKind = params.get("saveKind") || "";
 
   useEffect(() => {
     (window as Window & { __TEN_VERSION?: string }).__TEN_VERSION = String(version);
@@ -34,14 +33,8 @@ export function SaveStatus({ lastSaved, version }: { lastSaved: string; version:
       {saveError ? (
         <div className="w-full bg-alert px-3 py-2 text-sm text-accent" role="alert">
           <p>{saveError}</p>
-          {saveKind === "conflict" ? (
-            <a href={pathname} className={`${buttonClass()} mt-2`}>Retry</a>
-          ) : (
-            <form action={advanceAction} className="mt-2">
-              <input type="hidden" name="mode" value="week" />
-              <button className={buttonClass()}>Retry</button>
-            </form>
-          )}
+          {/* Reload only: the player repeats whatever did not save. */}
+          <a href={pathname} className={`${buttonClass()} mt-2`}>Reload</a>
         </div>
       ) : null}
     </div>
