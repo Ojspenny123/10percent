@@ -9,7 +9,7 @@ describe("busyPeople", () => {
     const catalog = fixtureCatalog();
     const state = advanceWeeks(createGame({ agencyName: "Busy", era: "today", seed: 11, catalog }), catalog, 60, { autoResolveEvents: true }).state;
     const everyone = [...catalog.actors, ...catalog.directors].map((person) => person.id);
-    state.holds.push({ ...(state.holds[0] ?? { id: "h", kind: "hold", reason: "Test" }), id: "busy-test", personId: everyone[0]!, start: state.date, end: addWeeks(state.date, 3), kind: "hold" } as (typeof state.holds)[number]);
+    state.holds.push({ ...(state.holds[0] ?? { id: "h", kind: "hold", reason: "Test" }), id: "busy-test", personId: everyone[0]!, start: state.date, end: addWeeks(state.date, 3), kind: "hold" } as unknown as (typeof state.holds)[number]);
     const film = state.projects.find((project) => !project.cancelled)!;
     film.clientDirector = { ...(film.clientDirector ?? {}), personId: everyone[1]! } as typeof film.clientDirector;
     let booked = 0;

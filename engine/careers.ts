@@ -2,6 +2,7 @@
  * How people change over the years: ageing, retirement, television work,
  * and the rise and fall of actors who are not on anyone's books.
  */
+import { awardWeight } from "./awards";
 import { ERA_START } from "./constants";
 import { INVENTED_FROM, SCOUT_PLACES, inventActor } from "./newcomers";
 import { ageOn, careerStageFor, clamp, fameFromStar, roleWeight } from "./people";
@@ -154,7 +155,7 @@ function ageClient(state: GameState, client: Client): void {
     client.filmStar = clamp(client.filmStar - 1, 1, 99);
     client.tvStar = clamp(client.tvStar - (age >= 65 ? 2 : 0), 1, 99);
   }
-  const wins = client.awards.filter((award) => award.result === "won").length;
+  const wins = awardWeight(client);
   client.fame = fameFromStar(stats.starPower, wins);
   client.careerStage = careerStageFor(age, stats.starPower, 0);
   if (age >= 68 && !hasWorkAhead(state, client.personId) && chance(rng, Math.min(0.5, (age - 67) * 0.04))) retire(state, client);
@@ -231,7 +232,7 @@ export function applySeasonEffects(state: GameState, project: Project, season: S
     client.stats.buzz = clamp(client.stats.buzz + bound(swing * (0.5 + weight)), 1, 99);
     client.statWhy.starPower = `Season ${season.number} of ${project.title}.`;
     client.statWhy.talent = `Critics gave ${project.title} ${critic}.`;
-    const wins = client.awards.filter((award) => award.result === "won").length;
+    const wins = awardWeight(client);
     client.fame = fameFromStar(client.stats.starPower, wins);
     client.careerStage = careerStageFor(ageOn(client.birthday, state.date), client.stats.starPower, tv);
   }

@@ -1,3 +1,4 @@
+import { awardWeight } from "./awards";
 import { OUTLETS, STREAMERS } from "./constants";
 import { releaseVerdictCopy, reviewLine, starsLabel, verdictCopy } from "./copy";
 import { careerStageFor, clamp, dominantTrait, driftMood, fameFromStar, fameScore, genreFit, moodFromStars, roleWeight } from "./people";
@@ -164,7 +165,7 @@ export function updatePeopleForRelease(state: GameState, project: Project): void
     client.statWhy.starPower = `${project.title} ${project.profitLabel ?? "opened"} at ${labelMoney(gross)}. Role weight ${Math.round(weight * 100)}% moved star power by ${starDelta >= 0 ? "+" : ""}${starDelta}.`;
     client.statWhy.talent = `Critic score ${critic} on ${project.title} moved perceived talent by ${talentDelta >= 0 ? "+" : ""}${talentDelta}.`;
     client.statWhy.buzz = `Release attention on ${project.title} reset buzz.`;
-    const wins = client.awards.filter((a) => a.result === "won").length;
+    const wins = awardWeight(client);
     client.fame = fameFromStar(client.stats.starPower, wins);
     const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : null;
     client.careerStage = careerStageFor(age, client.stats.starPower, starDelta);
@@ -429,7 +430,7 @@ export function snapshotHistory(state: GameState): void {
   if (state.date.week % 4 !== 0) return;
   for (const client of state.clients) {
     if (client.agency !== "player") continue;
-    const wins = client.awards.filter((a) => a.result === "won").length;
+    const wins = awardWeight(client);
     client.history.push({ year: state.date.year, week: state.date.week, score: fameScore(client.stats, wins) });
     if (client.history.length > 80) client.history.splice(0, client.history.length - 80);
   }

@@ -1,3 +1,4 @@
+import { AwardNights } from "@/components/award-nights";
 import { takings } from "@/engine/box-office";
 import { clientGlance } from "@/lib/calendar";
 import { ChallengeLine } from "@/components/challenge-line";
@@ -53,6 +54,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <h1 className="sr-only">This week</h1>
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
       {warning ? <FlashBanner error={warning} /> : null}
+      <AwardNights state={state} />
       <ChallengeLine state={state} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-8">

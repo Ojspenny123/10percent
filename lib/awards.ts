@@ -1,18 +1,17 @@
+import { AWARD_SHOW_LIST, LEVEL_RANK } from "@/engine/award-shows";
 import type { AwardNominee, AwardRecord, GameState, Project } from "@/engine/types";
 
-/** The shows that hand out awards, by the names people use for them. */
+/** The shows that hand out awards, biggest first, by the names people use for them. */
 export const AWARD_SHOWS = [
-  { id: "oscars", name: "Oscars" },
-  { id: "globes", name: "Golden Globes" },
-  { id: "bafta", name: "BAFTAs" },
-  { id: "sag", name: "SAG Awards" },
-  { id: "critics", name: "Critics Circle" },
-  { id: "emmys", name: "Emmys" },
-  { id: "razzies", name: "Razzies" },
+  ...[...AWARD_SHOW_LIST].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || Number(a.kind === "razzie") - Number(b.kind === "razzie")).map(({ id, short, level }) => ({ id, name: short, level })),
+  { id: "sundance", name: "Sundance", level: "small" as const },
+  { id: "cannes", name: "Cannes", level: "small" as const },
+  { id: "venice", name: "Venice", level: "small" as const },
+  { id: "tiff", name: "Toronto", level: "small" as const },
 ];
 
 export type Tally = { nominations: number; wins: number };
-export type ShowTally = Tally & { id: string; name: string };
+export type ShowTally = Tally & { id: string; name: string; level: "top" | "major" | "small" };
 export type NamedTally = Tally & { personId: number | undefined; name: string };
 
 /**
