@@ -1,3 +1,4 @@
+import { fitAroundContracts, underContract } from "./series-contracts";
 import { offerDirectingJobs, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
@@ -453,7 +454,8 @@ function resolveSeries(state: GameState): void {
     if (outcome === "renewed" || outcome === "renewed_short") {
       for (const member of project.cast) {
         if (!member.active || member.writtenOut) continue;
-        if (shouldWriteOut(state.rng, member, project.format, outcome)) {
+        // A guaranteed deal cannot be written away. The dice are still rolled so careers stay in step.
+        if (shouldWriteOut(state.rng, member, project.format, outcome) && !underContract(member)) {
           member.exit = "The show wrote the character out";
           member.writtenOut = true;
           member.active = false;
@@ -469,6 +471,7 @@ function resolveSeries(state: GameState): void {
       if (players.length === 0) project.playerInvolved = false;
       const nextSeason = startNextSeason(state, project, outcome === "renewed_short");
       for (const member of project.cast) if (member.active && !member.writtenOut) moveFranchiseHolds(state, member.personId, nextSeason);
+      fitAroundContracts(state, project, nextSeason);
       for (const member of project.cast) {
         if (!member.active || member.writtenOut) continue;
         const clash = scheduleConflict(
@@ -1042,7 +1045,7 @@ function pushRenewal(state: GameState, project: Project, client: Client, member:
     risk: project.risk,
     feeWhy: `Renewal for season ${season.number}. $${quote.episodeFee.toLocaleString("en-US")} an episode.`,
     prestigeWhy: project.genres[0] ?? "Series",
-    riskWhy: "Walking away ends the run. A long guarantee locks the calendar.",
+    riskWhy: "Walking away ends the run. A long guarantee commits them to every season.",
     scriptNote: project.scriptNote,
     expires,
     status: "pending",

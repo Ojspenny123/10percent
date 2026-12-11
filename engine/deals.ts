@@ -299,7 +299,7 @@ export function applyStay(state: GameState, project: Project, member: CastMember
       state,
       "offer",
       `${client?.name ?? member.name} stays on ${project.title}`,
-      `Season ${season.number} is inside the guarantee. Fee is $${nextFee.toLocaleString("en-US")} an episode. The calendar stays locked.`,
+      `Season ${season.number} is inside the guarantee. Fee is $${nextFee.toLocaleString("en-US")} an episode. They are free for other work between seasons.`,
       `/projects/${project.id}`,
     );
   }

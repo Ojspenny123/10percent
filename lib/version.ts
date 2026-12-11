@@ -1,10 +1,11 @@
-export const APP_VERSION = "8.5";
+export const APP_VERSION = "8.6";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Fixed multi-season TV deals writing your actor out. Affected actors are brought back.",
   "A-list stars and Icons are offered small arthouse films again.",
   "Download a backup of your save, and restore it, from the Game page.",
   "Fewer stuck loading screens, with a reload link if one runs long.",

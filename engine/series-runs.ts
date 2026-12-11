@@ -40,7 +40,7 @@ export function seriesRun(state: GameState, project: Project, member: CastMember
   const theirs: Season[] = neverAired
     ? []
     : project.seasons.filter(
-        (season) => season.number >= joined && (notSigned == null || season.number < notSigned) && (!member.writtenOut || member.lastSeason == null || season.number <= member.lastSeason),
+        (season) => season.number >= joined && !member.missed?.includes(season.number) && (notSigned == null || season.number < notSigned) && (!member.writtenOut || member.lastSeason == null || season.number <= member.lastSeason),
       );
   // Seasons from an earlier deal are already inside `theirs`, so only the current deal sets the count.
   const each = (season: Season) => (member.seasonNumber != null && season.number < member.seasonNumber ? season.episodes : Math.min(season.episodes, member.episodes ?? season.episodes));
