@@ -1,10 +1,13 @@
-export const APP_VERSION = "8.6";
+export const APP_VERSION = "8.7";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Saving and loading are much lighter, which should mean fewer errors.",
+  "The game keeps its own backups as you play. Restore one from the Game page.",
+  "If something fails you get a plain message, and Reload no longer moves time on.",
   "Fixed multi-season TV deals writing your actor out. Affected actors are brought back.",
   "A-list stars and Icons are offered small arthouse films again.",
   "Download a backup of your save, and restore it, from the Game page.",

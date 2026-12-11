@@ -1,10 +1,11 @@
 import { createGameAction, loadSlotAction } from "@/lib/actions";
 import { RestoreForm } from "@/components/restore-form";
 import { PressScreen } from "@/components/press";
+import { BackupList } from "@/components/backup-list";
 import { buttonClass, FlashBanner } from "@/components/ui";
 import { CHALLENGES, CITIES } from "@/engine";
 import { formatDate, money } from "@/lib/format";
-import { listSummaries } from "@/lib/game";
+import { listBackups, listSummaries } from "@/lib/game";
 import { savedLabel } from "@/lib/save-diff";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ const CHOICE = "group block cursor-pointer border border-line p-3 text-sm has-[:
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const params = await searchParams;
   const slots = await listSummaries();
+  const backups = await listBackups();
   const bySlot = new Map(slots.map((slot) => [slot.slot, slot]));
   const recent = [...slots].sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
   const [latest, ...others] = recent;
@@ -74,6 +76,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {backups.length ? (
+        <details className="mt-6 border-b border-line pb-4">
+          <summary className="cursor-pointer text-sm font-semibold">Restore an automatic backup</summary>
+          <BackupList backups={backups} back="/" now={now} />
+        </details>
       ) : null}
 
       <details className="mt-6 border-b border-line pb-4">

@@ -136,22 +136,6 @@ export function joinState(head: SaveHead, chunks: Chunk[]): GameState {
   return parseState({ ...rest, ...lists });
 }
 
-export function diffChunks(before: Chunk[], after: Chunk[]): { upserts: Chunk[]; deletes: { kind: ListKey; entityId: string }[] } {
-  const previous = new Map(before.map((chunk) => [chunkKey(chunk), stableStringify(chunk.payload)]));
-  const upserts: Chunk[] = [];
-  const seen = new Set<string>();
-  for (const chunk of after) {
-    const key = chunkKey(chunk);
-    seen.add(key);
-    if (previous.get(key) !== stableStringify(chunk.payload)) upserts.push(chunk);
-  }
-  const deletes: { kind: ListKey; entityId: string }[] = [];
-  for (const chunk of before) {
-    if (!seen.has(chunkKey(chunk))) deletes.push({ kind: chunk.kind, entityId: chunk.entityId });
-  }
-  return { upserts, deletes };
-}
-
 export function recordFromState(id: string, slot: number, state: GameState, savedAt: string): SlotRecord {
   const split = splitState(state);
   return {
@@ -169,65 +153,6 @@ export function recordFromState(id: string, slot: number, state: GameState, save
     week: state.date.week,
     name: state.agency.name,
   };
-}
-
-export function planCommit(record: SlotRecord, expectedVersion: number, state: GameState, savedAt: string): {
-  record: SlotRecord;
-  upserts: Chunk[];
-  deletes: { kind: ListKey; entityId: string }[];
-} {
-  if (record.saveVersion !== expectedVersion) throw new SaveConflictError();
-  const split = splitState(state);
-  const diff = diffChunks(record.chunks, split.chunks);
-  const drop = new Set(diff.deletes.map((item) => `${item.kind}:${item.entityId}`));
-  const merged = new Map<string, Chunk>();
-  for (const chunk of record.chunks) {
-    const key = chunkKey(chunk);
-    if (!drop.has(key)) merged.set(key, chunk);
-  }
-  for (const chunk of diff.upserts) merged.set(chunkKey(chunk), chunk);
-  return {
-    upserts: diff.upserts,
-    deletes: diff.deletes,
-    record: {
-      ...record,
-      chunks: [...merged.values()],
-      head: split.head,
-      saveVersion: record.saveVersion + 1,
-      savedAt,
-      cash: Math.round(state.agency.cash),
-      roster: rosterCount(state),
-      agencyName: state.agency.name,
-      era: state.era,
-      year: state.date.year,
-      week: state.date.week,
-      name: state.agency.name,
-    },
-  };
-}
-
-export function applyRecord(target: SlotRecord, next: SlotRecord): void {
-  target.chunks = next.chunks;
-  target.head = next.head;
-  target.saveVersion = next.saveVersion;
-  target.savedAt = next.savedAt;
-  target.cash = next.cash;
-  target.roster = next.roster;
-  target.agencyName = next.agencyName;
-  target.era = next.era;
-  target.year = next.year;
-  target.week = next.week;
-  target.name = next.name;
-}
-
-export function runTransaction<T>(record: SlotRecord, fn: () => T): T {
-  const snap = structuredClone(record);
-  try {
-    return fn();
-  } catch (error) {
-    applyRecord(record, snap);
-    throw error;
-  }
 }
 
 export function statesMatch(left: GameState, right: GameState): boolean {

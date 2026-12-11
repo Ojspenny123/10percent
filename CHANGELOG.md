@@ -1,5 +1,12 @@
 # Changelog
 
+## v8.7
+
+- Each save is stored as one compressed value instead of about two thousand rows. Existing saves convert on first load; the old rows are kept.
+- Automatic backups: the career as it was before this change, one every half hour of play (last 10), and a copy of any slot that is deleted or replaced.
+- Fixed: Retry after a failed save moved the game on a week. It is now Reload.
+- Database errors show a plain message with a code, and the detail goes to the server log.
+
 ## v8.6
 
 - Fixed: a guaranteed TV deal blocked its own next season, so the actor was written out and their calendar stayed blocked. Affected actors are brought back.

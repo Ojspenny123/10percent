@@ -66,20 +66,10 @@ describe.skipIf(!ready)("persist", () => {
     const beforeCash = loaded!.cash;
     await expect(prisma.$transaction(async (tx) => {
       await tx.saveSlot.update({ where: { id: loaded!.id }, data: { cash: -999 } });
-      await tx.saveChunk.create({
-        data: {
-          slotId: loaded!.id,
-          kind: "projects",
-          entityId: "crash-probe",
-          payload: { id: "crash-probe" },
-          saveVersion: 99,
-        },
-      });
       throw new Error("crash");
     })).rejects.toThrow("crash");
     const again = await loadSlot(loaded!.id);
     expect(again!.cash).toBe(beforeCash);
-    expect(again!.chunks.some((chunk) => chunk.entityId === "crash-probe")).toBe(false);
     expect(statesMatch(again!.state, loaded!.state)).toBe(true);
   });
 
@@ -107,10 +97,8 @@ describe.skipIf(!ready)("persist", () => {
     const loaded = await loadSlot(row.id);
     const expected = parseState(structuredClone(state));
     expect(statesMatch(loaded!.state, expected)).toBe(true);
-    expect(loaded!.saveVersion).toBe(1);
-    const stored = await prisma.saveSlot.findUnique({ where: { id: row.id }, include: { chunks: true } });
-    expect(stored!.chunks.length).toBeGreaterThan(0);
-    expect(stored!.state).toEqual({});
-    expect(stored!.head).toBeTruthy();
+    expect(loaded!.saveVersion).toBe(2);
+    const stored = await prisma.saveSlot.findUnique({ where: { id: row.id } });
+    expect(stored!.packed).toBeTruthy();
   });
 });
