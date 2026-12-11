@@ -224,6 +224,8 @@ export type CastMember = {
   exit?: string;
   /** The last season they appeared in, once written out. */
   lastSeason?: number;
+  /** Seasons that went by without them, when they were later brought back. */
+  missed?: number[];
   bonuses?: BoxBonus[];
   backendStyle?: BackendStyle;
   /** Episodes already commissioned, so weekly series pay does not double-count. */

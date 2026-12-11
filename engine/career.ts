@@ -211,7 +211,7 @@ export function bumpedFee(episodeFee: number, annualBump: number, seasonsServed:
 export function dealBlurb(deal: { style: SeriesDealStyle; seasons: number; annualBump: number }): string {
   if (deal.style === "single") return "One season. They are free when it ends.";
   const pct = Math.round(deal.annualBump * 100);
-  if (deal.style === "guaranteed") return `${deal.seasons} seasons guaranteed. Fee bumps ${pct}% a year. The calendar stays locked, and the quote cannot leap to a tentpole.`;
+  if (deal.style === "guaranteed") return `${deal.seasons} seasons guaranteed. Fee bumps ${pct}% a year. The show films around them, and other work fits between seasons.`;
   return `Studio option for up to ${deal.seasons} seasons, ${pct}% bump if they pick it up. They can drop the actor every year. The off-season stays open.`;
 }
 

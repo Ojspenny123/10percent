@@ -1,5 +1,10 @@
 # Changelog
 
+## v8.6
+
+- Fixed: a guaranteed TV deal blocked its own next season, so the actor was written out and their calendar stayed blocked. Affected actors are brought back.
+- A guaranteed deal now keeps the actor on the show, which films around their other work. Between seasons they are free.
+
 ## v8.5
 
 - A-list stars and Icons get arthouse offers: about one film offer in four is a small film with a strong script and high prestige.

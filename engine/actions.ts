@@ -198,21 +198,6 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
         projectId: project.id,
       });
     }
-    if (offer.deal?.style === "guaranteed" && offer.pay === "episode") {
-      const season = project.seasons[project.seasons.length - 1];
-      if (season) {
-        const start = addWeeks(season.shootStart, season.shootWeeks);
-        state.holds.push({
-          id: `hold_${++state.seq}`,
-          personId: client.personId,
-          start,
-          end: addWeeks(start, offer.deal.seasons * 36),
-          reason: `Multi-season lock · ${project.title}`,
-          kind: "series",
-          projectId: project.id,
-        });
-      }
-    }
   }
   project.cast.sort((a, b) => a.billing - b.billing);
   project.openRole = null;
