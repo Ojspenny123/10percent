@@ -54,7 +54,7 @@ export default function OffersPage() {
               const who = active.state.clients.find((item) => item.personId === offer.personId)?.name ?? "Client";
               return (
                 <li key={offer.id}>
-                  <Link href={`/offers?status=${status}&offer=${offer.id}`} className={`block border px-4 py-3 ${selected?.id === offer.id ? "border-brand bg-wash" : "border-line bg-white"}`}>
+                  <Link href={`/offers?status=${status}&offer=${offer.id}`} className={`block rounded-[14px] border px-4 py-3 ${selected?.id === offer.id ? "border-brand bg-wash" : "border-line bg-white"}`}>
                     <p className="font-medium">{title}</p>
                     <p className="text-sm text-muted">{who} · {offer.role} · {offer.pay === "episode" && offer.episodeFee ? `${money(offer.episodeFee)}/ep` : money(offer.fee)}{offer.pay === "pilot" ? " · pilot" : ""}</p>
                   </Link>

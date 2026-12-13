@@ -10,22 +10,22 @@ export type Fact = { label: string; value: ReactNode };
 /** The top of a player card: face, name, who they are, and the numbers that matter. */
 export function ProfileHeader({ name, path, line, badges, figures }: { name: string; path: string | null; line: string; badges: ReactNode; figures: Fact[] }) {
   return (
-    <header className="bg-brand text-white">
-      <div className="flex gap-4 p-4">
-        <div className="aspect-[2/3] w-24 shrink-0 overflow-hidden bg-wash sm:w-32">
+    <header className="rounded-[14px] border border-line bg-white p-5">
+      <div className="flex gap-4">
+        <div className="aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-xl bg-wash sm:w-32">
           <Portrait path={path} name={name} />
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-black tracking-tight text-white sm:text-4xl">{name}</h1>
-          <p className="mt-1 text-sm text-white/85">{line}</p>
+          <h1 className="text-2xl font-black leading-tight tracking-tight text-ink sm:text-[28px]">{name}</h1>
+          <p className="mt-1 text-sm text-muted">{line}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-ink">{badges}</div>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-px border-t-4 border-pop bg-brand-dark sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {figures.map((figure) => (
-          <div key={figure.label} className="bg-brand px-4 py-2">
-            <dt className="text-xs text-white/75">{figure.label}</dt>
-            <dd className="text-xl font-black tabular-nums">{figure.value}</dd>
+          <div key={figure.label} className="rounded-[10px] bg-wash px-3 py-2.5">
+            <dt className="text-[12.5px] font-semibold text-muted">{figure.label}</dt>
+            <dd className="text-xl font-black tabular-nums text-ink">{figure.value}</dd>
           </div>
         ))}
       </dl>
@@ -55,7 +55,7 @@ export function Attributes({ group, rows }: { group: string; rows: Attribute[] }
                   <span className="sr-only">{row.change > 0 ? "up" : "down"} {Math.abs(row.change)}</span>
                 </span>
               ) : null}
-              <span className={`w-10 text-center font-black ${band(row.value)}`}>{row.value}</span>
+              <span className={`w-10 rounded-md text-center font-black ${band(row.value)}`}>{row.value}</span>
             </dd>
           </div>
         ))}
@@ -112,7 +112,7 @@ function Franchises({ rows }: { rows: FranchiseRecord[] }) {
       <h3 className="pt-3 text-lg font-black tracking-tight">Franchises</h3>
       <div className="mt-2 space-y-3">
         {rows.map((row) => (
-          <section key={row.id} className="border-2 border-brand bg-white p-3">
+          <section key={row.id} className="rounded-[14px] border border-line bg-white p-4">
             <h4 className="font-black tracking-tight">{row.title}</h4>
             <p className="text-xs text-muted">{row.character ? `Playing ${row.character}. ` : ""}{row.gross ? `${money(row.gross)} at the box office so far.` : "No takings yet."}</p>
             <ol className="mt-2 divide-y divide-line text-sm">

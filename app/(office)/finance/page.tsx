@@ -3,23 +3,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { emergencyLoanAction, libraryAction } from "@/lib/local/actions";
-import { Line } from "@/components/charts";
 import { ProfitTables } from "@/components/profit";
-import { Card, PageHeader, buttonClass } from "@/components/ui";
-import { cashWarning, formatDate, incomeTimeline, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
+import { Panel, PageHeader, Pill, buttonClass } from "@/components/ui";
+import { cashWarning, cmpDate, formatDate, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
 import { backendBook } from "@/lib/backend-money";
 import { backendLabel, money } from "@/lib/format";
 import { useQuery, useActive } from "@/lib/local/provider";
 import { monthly, profitAndLoss, type Range } from "@/lib/pnl";
-
-const SPLIT = [
-  ["film", "Upfront commissions"],
-  ["backend", "Backend commissions"],
-  ["bonus", "Bonuses"],
-  ["series", "Series"],
-  ["pilot", "Pilots"],
-  ["production", "Own productions"],
-] as const;
 
 export default function FinancePage() {
   const query = useQuery() as { notice?: string; error?: string; range?: string };
@@ -28,14 +18,7 @@ export default function FinancePage() {
   const { state } = active;
   const worth = netWorth(state);
   const warning = cashWarning(state);
-  const timeline = incomeTimeline(state);
-  const totals = Object.fromEntries(SPLIT.map(([bucket]) => [bucket, 0])) as Record<(typeof SPLIT)[number][0], number>;
-  for (const entry of state.ledger) {
-    if (entry.amount === 0) continue;
-    const bucket = entry.bucket ?? "other";
-    if (bucket in totals) totals[bucket as keyof typeof totals] += entry.amount;
-  }
-  const range: Range = query.range === "year" || query.range === "12m" ? query.range : "4w";
+    const range: Range = query.range === "year" || query.range === "12m" ? query.range : "4w";
   const pnl = profitAndLoss(state, range);
   const months = monthly(state);
   const peak = Math.max(1, ...months.flatMap((row) => [row.inn, row.out]));
@@ -43,97 +26,85 @@ export default function FinancePage() {
   const book = backendBook(state);
   const pending = (state.payouts ?? []).filter((payout) => !payout.paid);
   const forecast = pending.reduce((sum, payout) => sum + (payout.kind === "profit" ? payout.amount : Math.round(payout.amount * payout.commissionRate / 100)), 0);
+  const owned = (state.productions ?? [])
+    .filter((row) => row.stage === "released" && row.projectId && row.settlement)
+    .map((row) => {
+      const rows = (state.payouts ?? []).filter((payout) => payout.projectId === row.projectId && payout.kind === "profit");
+      const got = rows.filter((payout) => payout.paid).reduce((sum, payout) => sum + payout.amount, 0);
+      const coming = rows.filter((payout) => !payout.paid).reduce((sum, payout) => sum + payout.amount, 0);
+      const next = rows.filter((payout) => !payout.paid).sort((x, y) => cmpDate(x.due, y.due))[0];
+      return { id: row.id, title: row.concepts[row.conceptIndex ?? 0]?.title ?? "Picture", spent: row.settlement!.spent, got, coming, next: next?.due, profit: row.settlement!.net + (row.merch ?? 0) };
+    });
+  const bar = (amount: number, total: number, colour: string) => (
+    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-wash"><div className={`h-full rounded-full ${colour}`} style={{ width: `${total > 0 ? Math.max(2, Math.round((amount / total) * 100)) : 0}%` }} /></div>
+  );
   return (
     <main>
-      <PageHeader title="Money" lede="What came in, what went out and what is left. Commission lands when the client is paid, and backend can arrive months after the opening." />
-      {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
-      {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
-      {warning ? <p className="mb-4 bg-alert px-3 py-2 text-sm">{warning}</p> : null}
+      <PageHeader title="Money" lede="What came in, where it came from, and what went out." />
+      {query.notice ? <p className="mb-3 rounded-[10px] bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+      {query.error ? <p className="mb-3 rounded-[10px] bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
+      {warning ? <p className="mb-4 rounded-[10px] bg-alert px-3 py-2 text-sm">{warning}</p> : null}
       <nav aria-label="Period" className="mb-3 flex gap-2">
         {([["4w", "4 weeks"], ["year", "This year"], ["12m", "12 months"]] as const).map(([value, label]) => (
           <Link key={value} href={`/finance?range=${value}`} aria-current={range === value ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${range === value ? "bg-brand text-white" : "border border-line bg-white text-muted"}`}>{label}</Link>
         ))}
       </nav>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card><p className="text-sm text-muted">Money in</p><p className="font-black tracking-tight text-3xl tabular-nums">{money(pnl.totalIn)}</p><p className="text-xs text-muted">{rangeLabel}</p></Card>
-        <Card><p className="text-sm text-muted">Money out</p><p className="font-black tracking-tight text-3xl tabular-nums">{money(pnl.totalOut)}</p><p className="text-xs text-muted">{rangeLabel}</p></Card>
-        <Card className={pnl.profit >= 0 ? "!bg-[#def3e8]" : "!bg-alert"}><p className="text-sm text-muted">{pnl.profit >= 0 ? "Profit" : "Loss"}</p><p className={`font-black tracking-tight text-3xl tabular-nums ${pnl.profit >= 0 ? "text-good" : "text-accent"}`}>{pnl.profit >= 0 ? "+" : "-"}{money(Math.abs(pnl.profit))}</p><p className="text-xs text-muted">In minus out</p></Card>
-        <Card><p className="text-sm text-muted">Cash now</p><p className="font-black tracking-tight text-3xl tabular-nums">{money(worth.cash)}</p><p className="text-xs text-muted">Net worth {money(worth.total)}</p></Card>
+        <div className="rounded-[14px] border border-line bg-white p-4"><p className="text-sm text-muted">Cash in the bank</p><p className="text-3xl font-bold tabular-nums text-ink">{money(worth.cash)}</p><p className="text-xs text-muted">Net worth {money(worth.total)}</p></div>
+        <div className="rounded-[14px] border border-line bg-white p-4"><p className="text-sm text-muted">Money in</p><p className="text-3xl font-bold tabular-nums text-good">{money(pnl.totalIn)}</p><p className="text-xs text-muted">{rangeLabel}</p></div>
+        <div className="rounded-[14px] border border-line bg-white p-4"><p className="text-sm text-muted">Money out</p><p className="text-3xl font-bold tabular-nums text-accent">-{money(pnl.totalOut)}</p><p className="text-xs text-muted">{rangeLabel}</p></div>
+        <div className={`rounded-[14px] border p-4 ${pnl.profit >= 0 ? "border-[#bfe5cf] bg-[#def3e8]" : "border-[#f3c4d3] bg-[#fde8ef]"}`}><p className="text-sm text-muted">{pnl.profit >= 0 ? "Left over" : "Short by"}</p><p className={`text-3xl font-bold tabular-nums ${pnl.profit >= 0 ? "text-good" : "text-accent"}`}>{money(Math.abs(pnl.profit))}</p><p className="text-xs text-muted">In minus out</p></div>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
-        <Card>
-          <h2 className="font-black tracking-tight text-xl">Profit and loss</h2>
-          <p className="text-sm text-muted">{rangeLabel}</p>
-          <dl className="mt-3 text-sm">
-            <div className="rounded-lg bg-wash px-3 py-1.5 font-bold">Money in</div>
-            {pnl.income.length === 0 ? <p className="px-3 py-2 text-muted">Nothing came in over this period.</p> : null}
-            {pnl.income.map((line) => (<div key={line.label} className="flex justify-between border-t border-line px-3 py-2"><dt>{line.label}</dt><dd className="tabular-nums">{money(line.amount)}</dd></div>))}
-            <div className="flex justify-between border-t-2 border-ink px-3 py-2 font-black"><dt>Total money in</dt><dd className="tabular-nums">{money(pnl.totalIn)}</dd></div>
-            <div className="mt-3 rounded-lg bg-wash px-3 py-1.5 font-bold">Money out</div>
-            {pnl.costs.length === 0 ? <p className="px-3 py-2 text-muted">Nothing went out over this period.</p> : null}
-            {pnl.costs.map((line) => (<div key={line.label} className="flex justify-between border-t border-line px-3 py-2"><dt>{line.label}</dt><dd className="tabular-nums">-{money(line.amount)}</dd></div>))}
-            <div className="flex justify-between border-t-2 border-ink px-3 py-2 font-black"><dt>Total money out</dt><dd className="tabular-nums">-{money(pnl.totalOut)}</dd></div>
-            <div className={`mt-3 flex justify-between rounded-lg px-3 py-2 text-base font-black ${pnl.profit >= 0 ? "bg-[#def3e8] text-good" : "bg-alert text-accent"}`}><dt>{pnl.profit >= 0 ? "Profit" : "Loss"}</dt><dd className="tabular-nums">{pnl.profit >= 0 ? "+" : "-"}{money(Math.abs(pnl.profit))}</dd></div>
-          </dl>
-        </Card>
-        <div className="flex flex-col gap-4">
-          <Card>
-            <h2 className="font-black tracking-tight text-xl">In and out by month</h2>
-            <div role="img" aria-label="Twelve four-week periods of money in and money out" className="mt-3 flex h-36 items-end gap-1.5 border-b border-line">
-              {months.map((row, i) => (
-                <div key={i} className="flex h-full flex-1 items-end justify-center gap-0.5">
-                  <div className="w-2.5 rounded-t-sm bg-brand" style={{ height: `${Math.round((row.inn / peak) * 100)}%` }} />
-                  <div className="w-2.5 rounded-t-sm bg-pop" style={{ height: `${Math.round((row.out / peak) * 100)}%` }} />
-                </div>
-              ))}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel title="Money in: where it came from" aside={<Pill tone="good">{money(pnl.totalIn)}</Pill>}>
+          <ul className="text-sm">
+            {pnl.income.length === 0 ? <li className="py-2 text-muted">Nothing came in over this period.</li> : null}
+            {pnl.income.map((line) => (<li key={line.label} className="border-t border-line py-2 first:border-t-0"><div className="flex justify-between gap-3"><span>{line.label}</span><span className="font-semibold tabular-nums">{money(line.amount)}</span></div>{bar(line.amount, pnl.totalIn, "bg-good")}</li>))}
+          </ul>
+        </Panel>
+        <Panel title="Money out: where it went" aside={<Pill tone="bad">-{money(pnl.totalOut)}</Pill>}>
+          <ul className="text-sm">
+            {pnl.costs.length === 0 ? <li className="py-2 text-muted">Nothing went out over this period.</li> : null}
+            {pnl.costs.map((line) => (<li key={line.label} className="border-t border-line py-2 first:border-t-0"><div className="flex justify-between gap-3"><span>{line.label}</span><span className="font-semibold tabular-nums">-{money(line.amount)}</span></div>{bar(line.amount, pnl.totalOut, "bg-accent")}</li>))}
+          </ul>
+        </Panel>
+      </div>
+      {owned.length > 0 ? (
+        <Panel className="mt-4" title="Your own films" aside={<span className="text-sm text-muted">What you put in, what has come back, what is still due</span>}>
+          <ul className="text-sm">
+            {owned.map((film) => (
+              <li key={film.id} className="grid gap-x-4 gap-y-1 border-t border-line py-3 first:border-t-0 sm:grid-cols-[1.4fr_repeat(4,1fr)]">
+                <Link href={`/productions/${film.id}`} className="font-semibold hover:text-accent">{film.title}</Link>
+                <span><span className="block text-xs text-muted">You put in</span>-{money(film.spent)}</span>
+                <span><span className="block text-xs text-muted">Back so far</span>{money(film.got)}</span>
+                <span><span className="block text-xs text-muted">Still due{film.next ? `, next ${formatDate(film.next)}` : ""}</span>{money(film.coming)}</span>
+                <span><span className="block text-xs text-muted">Profit when all paid</span><span className={film.profit >= 0 ? "font-semibold text-good" : "font-semibold text-accent"}>{film.profit >= 0 ? "+" : "-"}{money(Math.abs(film.profit))}</span></span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+      <Panel className="mt-4" title="Still to come in" aside={<Pill tone="teal">{money(forecast)}</Pill>}>
+        <p className="mb-2 text-sm text-muted">Money owed to you: your commission on client pay, and takings from your own films.</p>
+        <ul className="text-sm">
+          {pending.slice(0, 12).map((payout) => (
+            <li key={payout.id} className="flex justify-between gap-3 border-t border-line py-2 first:border-t-0"><span className="truncate">{formatDate(payout.due)} · {payout.kind === "profit" ? `${payout.label ?? "Own film takings"} · ${state.projects.find((row) => row.id === payout.projectId)?.title ?? "film"}` : `${payout.kind === "bonus" ? "Bonus" : "Backend"} commission · ${payout.name}`}</span><span className="tabular-nums">{money(payout.kind === "profit" ? payout.amount : Math.round(payout.amount * payout.commissionRate / 100))}</span></li>
+          ))}
+          {pending.length === 0 ? <li className="py-2 text-muted">Nothing is waiting on a later week.</li> : null}
+        </ul>
+      </Panel>
+      <Panel className="mt-4" title="Last 12 four-week periods">
+        <div role="img" aria-label="Money in and money out by four-week period" className="flex h-32 items-end gap-1.5 border-b border-line">
+          {months.map((row, i) => (
+            <div key={i} className="flex h-full flex-1 items-end justify-center gap-0.5">
+              <div className="w-2.5 rounded-t-sm bg-good" style={{ height: `${Math.round((row.inn / peak) * 100)}%` }} />
+              <div className="w-2.5 rounded-t-sm bg-accent" style={{ height: `${Math.round((row.out / peak) * 100)}%` }} />
             </div>
-            <p className="mt-2 text-sm text-muted"><span className="font-bold text-brand">■</span> In &nbsp; <span className="font-bold text-pop">■</span> Out · each pair is four weeks</p>
-          </Card>
-          <Card>
-            <h2 className="font-black tracking-tight text-xl">Still to come in</h2>
-            <p className="text-sm text-muted">{money(forecast)} owed to you, as commission and production profit.</p>
-            <ul className="mt-2 text-sm">
-              {pending.slice(0, 5).map((payout) => (
-                <li key={payout.id} className="flex justify-between gap-3 border-t border-line py-2"><span className="truncate">{formatDate(payout.due)} · {payout.name}</span><span className="tabular-nums">{money(payout.kind === "profit" ? payout.amount : Math.round(payout.amount * payout.commissionRate / 100))}</span></li>
-              ))}
-              {pending.length === 0 ? <li className="py-2 text-muted">Nothing is waiting on a later week.</li> : null}
-            </ul>
-          </Card>
+          ))}
         </div>
-      </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Card><p className="text-sm text-muted">Weekly staff and upkeep</p><p className="font-black tracking-tight text-2xl">{money(staffWeekly(state))}</p></Card>
-        <Card><p className="text-sm text-muted">Executive bonus outlook</p><p className="font-black tracking-tight text-2xl">{money(projectedBonus(state, Math.max(0, yearNet(state, state.date.year))))}</p></Card>
-        <Card><p className="text-sm text-muted">Paid executive bonuses</p><p className="font-black tracking-tight text-2xl">{money(state.ledger.filter((entry) => entry.label === "Executive profit bonus").reduce((sum, entry) => sum + entry.amount, 0))}</p></Card>
-      </div>
-      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Income, all time</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {SPLIT.map(([bucket, label]) => (
-          <Card key={bucket}><p className="text-sm text-muted">{label}</p><p className="font-black tracking-tight text-2xl">{money(totals[bucket])}</p></Card>
-        ))}
-      </div>
-      <Card className="mt-4">
-        <h2 className="font-black tracking-tight text-xl">Over time</h2>
-        <p className="text-sm text-muted">Each bar group is four in-game weeks of upfront, backend, bonuses, series, and production profit.</p>
-        {timeline.length > 1 ? <Line values={timeline.map((row) => row.upfront + row.backend + row.bonus + row.series + row.production)} /> : <p className="mt-3 text-sm text-muted">The chart fills in once money moves across more than one month.</p>}
-        {timeline.length > 0 ? <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead><tr className="text-muted"><th className="py-1">Period</th><th>Upfront</th><th>Backend</th><th>Bonus</th><th>Series</th><th>Production</th></tr></thead>
-            <tbody>
-              {timeline.map((row) => (
-                <tr key={row.label} className="border-t border-line">
-                  <td className="py-1">{row.label}</td>
-                  <td>{money(row.upfront)}</td>
-                  <td>{money(row.backend)}</td>
-                  <td>{money(row.bonus)}</td>
-                  <td>{money(row.series)}</td>
-                  <td>{money(row.production)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div> : null}
-      </Card>
+        <p className="mt-2 text-sm text-muted"><span className="font-bold text-good">■</span> In &nbsp; <span className="font-bold text-accent">■</span> Out</p>
+      </Panel>
+      <p className="mt-4 text-sm text-muted">Weekly staff and upkeep: {money(staffWeekly(state))}. Executive bonus outlook this year: {money(projectedBonus(state, Math.max(0, yearNet(state, state.date.year))))}.</p>
       <ProfitTables state={state} />
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Backend by client</h2>
       <p className="mb-3 text-sm text-muted">Your commission on each client&apos;s points and bonuses.</p>
@@ -147,17 +118,6 @@ export default function FinancePage() {
           </li>
         ))}
         {book.length === 0 ? <li className="text-muted">No clients have points on a film yet.</li> : null}
-      </ul>
-      <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Coming in</h2>
-      <p className="mb-3 text-sm text-muted">Forecast still to collect: {money(forecast)}. This is commission and production profit, not the actor gross.</p>
-      <ul className="space-y-2 text-sm">
-        {pending.slice(0, 12).map((payout) => (
-          <li key={payout.id} className="flex justify-between gap-3 bg-white px-3 py-2">
-            <span>{formatDate(payout.due)} · {payout.kind} · {payout.name}</span>
-            <span>{money(payout.kind === "profit" ? payout.amount : Math.round(payout.amount * payout.commissionRate / 100))}</span>
-          </li>
-        ))}
-        {pending.length === 0 ? <li className="text-muted">Nothing is waiting on a later week.</li> : null}
       </ul>
       <h2 className="mb-3 mt-8 font-black tracking-tight text-2xl">Loans</h2>
       <ul className="space-y-2 text-sm">

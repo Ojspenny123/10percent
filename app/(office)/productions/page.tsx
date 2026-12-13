@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { sequelAction } from "@/lib/local/actions";
-import { PageHeader, buttonClass } from "@/components/ui";
+import { Panel, PageHeader, Pill, buttonClass } from "@/components/ui";
 import { LEVELS, levelNeed, levelOpen, ownSeries, sequelBlock, studioRecord, takings, tierLabel, tierLock } from "@/engine";
 import type { BudgetTier, GameState, Production } from "@/engine/types";
 import { money } from "@/lib/format";
@@ -52,34 +52,32 @@ export default function ProductionsPage() {
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
       {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
 
-      <section className="bg-brand text-white">
-        <dl className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-          <div><dt className="text-sm text-white/75">Studio level</dt><dd className="text-2xl font-black">{LEVELS[level]!.name}</dd></div>
-          <div><dt className="text-sm text-white/75">Earned from your films</dt><dd className="text-2xl font-black tabular-nums">{money(record.earned)}</dd></div>
-          <div><dt className="text-sm text-white/75">Box office</dt><dd className="text-2xl font-black tabular-nums">{money(record.boxOffice)}</dd></div>
-          <div><dt className="text-sm text-white/75">Films released, hits</dt><dd className="text-2xl font-black tabular-nums">{record.released}, {record.hits}</dd></div>
+      <Panel>
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div><dt className="text-[12.5px] font-semibold text-muted">Studio level</dt><dd className="text-2xl font-black text-ink">{LEVELS[level]!.name}</dd></div>
+          <div><dt className="text-[12.5px] font-semibold text-muted">Earned from your films</dt><dd className="text-2xl font-black tabular-nums text-ink">{money(record.earned)}</dd></div>
+          <div><dt className="text-[12.5px] font-semibold text-muted">Box office</dt><dd className="text-2xl font-black tabular-nums text-ink">{money(record.boxOffice)}</dd></div>
+          <div><dt className="text-[12.5px] font-semibold text-muted">Films released, hits</dt><dd className="text-2xl font-black tabular-nums text-ink">{record.released}, {record.hits}</dd></div>
         </dl>
-        <ol className="grid gap-px border-t-4 border-pop bg-brand-dark sm:grid-cols-4">
+        <ol className="mt-4 grid gap-2 sm:grid-cols-4">
           {LEVELS.map((row) => {
             const open = levelOpen(state, row, record);
             return (
-              <li key={row.name} className={`px-4 py-3 ${open ? "bg-brand" : "bg-brand-dark"}`}>
-                <p className="font-black">{row.films}</p>
-                <p className="text-sm text-white/80">{open ? "Open to you" : `Needs ${levelNeed(row)}`}</p>
+              <li key={row.name} className={`rounded-[10px] px-3 py-2.5 ${open ? "bg-wash" : "border border-line"}`}>
+                <p className="font-bold">{row.films}</p>
+                <p className="mt-1">{open ? <Pill tone="good">Open to you</Pill> : <span className="text-[13px] text-muted">Needs {levelNeed(row)}</span>}</p>
               </li>
             );
           })}
         </ol>
-      </section>
-      {next ? <p className="mt-2 text-sm text-muted">Next: {next.films.toLowerCase()}, with {levelNeed(next)}.</p> : null}
-
-      <h2 className="mt-8 border-b-2 border-brand pb-1 text-xl font-black tracking-tight">In the works</h2>
+      </Panel>
+      <h2 className="mb-3 mt-8 text-lg font-bold tracking-tight text-ink">In the works</h2>
       {working.length === 0 ? <p className="mt-3 text-sm text-muted">Nothing being made. Start a new film, or make a sequel to one below.</p> : (
-        <ul className="divide-y divide-line">
+        <ul className="space-y-3">
           {working.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-line bg-white p-4">
               <div>
-                <Link href={`/productions/${row.id}`} className="text-lg font-black hover:text-accent">{titleOf(state, row)}</Link>
+                <Link href={`/productions/${row.id}`} className="text-base font-bold text-ink hover:text-accent">{titleOf(state, row)}</Link>
                 <p className="text-sm text-muted">{tierLabel(row.tier)} {row.genre.toLowerCase()}{row.sequelNumber ? `, film ${row.sequelNumber} of a series` : ""}</p>
               </div>
               <Link href={`/productions/${row.id}`} className={buttonClass("secondary")}>{nextStep(state, row)}</Link>
@@ -88,7 +86,7 @@ export default function ProductionsPage() {
         </ul>
       )}
 
-      <h2 className="mt-8 border-b-2 border-brand pb-1 text-xl font-black tracking-tight">Your films and franchises</h2>
+      <h2 className="mb-3 mt-8 text-lg font-bold tracking-tight text-ink">Your films and franchises</h2>
       {series.length === 0 ? <p className="mt-3 text-sm text-muted">Nothing released yet.</p> : null}
       {series.map(({ id, films }) => {
         const out = films.filter((row) => row.production.stage === "released");
@@ -97,10 +95,10 @@ export default function ProductionsPage() {
         const earned = out.reduce((sum, row) => sum + (row.production.settlement?.net ?? 0) + (row.production.merch ?? 0), 0);
         const block = sequelBlock(state, latest.production);
         return (
-          <section key={id} className="mt-4 border border-line">
+          <section key={id} className="mt-4 overflow-hidden rounded-[14px] border border-line bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 bg-wash px-4 py-3">
               <div>
-                <h3 className="text-lg font-black">{films[0]!.project.title}{films.length > 1 ? " franchise" : ""}</h3>
+                <h3 className="text-base font-bold">{films[0]!.project.title}{films.length > 1 ? " franchise" : ""}</h3>
                 <p className="text-sm text-muted">{out.length} film{out.length === 1 ? "" : "s"}, {money(out.reduce((sum, row) => sum + takings(row.project, state.date).total, 0))} box office, {earned >= 0 ? "made" : "lost"} {money(Math.abs(earned))}</p>
               </div>
               {block ? <p className="text-sm text-muted">{block}</p> : (

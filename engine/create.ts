@@ -75,7 +75,7 @@ export function createGame(input: { agencyName: string; era: Era; seed: number; 
     loans: [],
     payouts: [],
     backendModel: 3,
-    productionModel: 2,
+    productionModel: 3,
     franchiseModel: 2,
     gameOver: false,
   };

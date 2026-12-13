@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { acceptOfferAction, declineOfferAction, eventAction, readInboxAction, whatsNewAction } from "@/lib/local/actions";
 import { Portrait } from "@/components/portrait";
-import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
+import { Empty, FlashBanner, Panel, Pill, Progress, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
 import { absWeek, agencyGoals, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
@@ -50,139 +50,130 @@ export default function DashboardPage() {
     .slice(0, 5);
   const warning = cashWarning(state);
 
+  const lastWeek = moves.reduce((sum, entry) => sum + entry.amount, 0);
+  const need = [...(lead ? [lead] : []), ...rest];
+  const level = (client: (typeof clients)[number]) => {
+    const flags = clientAttention(state, client);
+    if (flags.length) return { tone: "bad" as const, text: flags[0]! };
+    if (client.mood === "Unhappy" || client.mood === "Furious") return { tone: "bad" as const, text: client.mood };
+    if (client.mood === "Uneasy") return { tone: "warn" as const, text: client.mood };
+    return { tone: "good" as const, text: client.mood };
+  };
+
   return (
-    <main>
+    <main className="mx-auto max-w-[1180px]">
       <h1 className="sr-only">This week</h1>
       <FlashBanner notice={params.notice} error={params.error || params.saveError} warn={params.warn} />
       {warning ? <FlashBanner error={warning} /> : null}
       <AwardNights state={state} />
       <ChallengeLine state={state} />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="min-w-0 space-y-8">
-          {lead ? (
-            <article id={lead.anchor} className="scroll-mt-6">
-              <Kicker>Lead story · {lead.kicker}</Kicker>
-              <div className="mt-2 flex gap-5">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">{lead.headline}</h2>
-                  <p className="mt-3 max-w-xl text-muted">{lead.body}</p>
-                  <div className="mt-4 flex flex-wrap gap-2">{lead.actions(true)}</div>
-                </div>
-                {lead.face ? (
-                  <div className="hidden h-44 w-32 shrink-0 overflow-hidden bg-wash sm:block">
-                    <Portrait path={lead.face.path} name={lead.face.name} />
-                  </div>
-                ) : null}
-              </div>
-            </article>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-5">
+          {need.length > 0 ? (
+            <Panel title={<>Needs you <Pill tone="bad" className="ml-1.5">{need.length}</Pill></>}>
+              <ul>
+                {need.map((story, index) => (
+                  <li key={story.id} id={story.anchor} className="scroll-mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[#e3eeec] py-3 first:border-t-0">
+                    {story.face ? <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-wash"><Portrait path={story.face.path} name={story.face.name} /></div> : null}
+                    <div className="min-w-0 flex-1 basis-64">
+                      <p className="text-[15px] font-bold leading-snug text-ink">{story.headline}</p>
+                      <p className="text-[13px] leading-snug text-muted">{story.body}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">{story.actions(index === 0)}</div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
           ) : clients.length === 0 ? (
-            <article>
-              <Kicker>Day one</Kicker>
-              <h2 className="mt-2 text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">{state.agency.name} is open. The phone is quiet.</h2>
-              <p className="mt-3 max-w-xl text-muted">Nobody knows the shop yet. Find a hungry unknown, offer them a fair deal, and move to next week.</p>
-              <Link href="/talent?chip=affordable" className={`${buttonClass()} mt-4`}>
-                Find your first client
-              </Link>
-            </article>
+            <Panel>
+              <p className="text-sm font-semibold text-accent">Day one</p>
+              <h2 className="mt-1 text-[28px] font-black leading-[1.1] tracking-tight">{state.agency.name} is open. The phone is quiet.</h2>
+              <p className="mt-2 max-w-xl text-muted">Nobody knows the shop yet. Find a hungry unknown, offer them a fair deal, and move to next week.</p>
+              <Link href="/talent?chip=affordable" className={`${buttonClass()} mt-4`}>Find your first client</Link>
+            </Panel>
           ) : (
-            <article>
-              <Kicker>All clear</Kicker>
-              <h2 className="mt-2 text-3xl font-black leading-[1.05] tracking-tight sm:text-4xl">Nothing needs you. Run the week.</h2>
-              <p className="mt-3 max-w-xl text-muted">Press Next week above. Or use the quiet to scout.</p>
-            </article>
+            <Panel title="Nothing needs you">
+              <p className="text-sm text-muted">Press Next week. Or use the quiet to scout.</p>
+            </Panel>
           )}
 
-          {rest.length > 0 ? (
-            <div className="grid gap-x-8 border-t border-brand sm:grid-cols-2">
-              {rest.map((story) => (
-                <article key={story.id} id={story.anchor} className="scroll-mt-6 border-b border-line py-4">
-                  <Kicker>{story.kicker}</Kicker>
-                  <h3 className="mt-1 text-xl font-black leading-tight tracking-tight">{story.headline}</h3>
-                  <p className="mt-2 text-sm text-muted">{story.body}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">{story.actions(false)}</div>
-                </article>
-              ))}
-            </div>
+          {clients.length > 0 ? (
+            <Panel title="What your clients are doing" aside={<Link href="/calendar" className="underline underline-offset-4">Open calendar</Link>}>
+              <ul>
+                {clients.slice(0, 10).map((client) => {
+                  const glance = clientGlance(state, client.personId, absWeek(state.date), 1);
+                  const tag = level(client);
+                  return (
+                    <li key={client.personId} className="border-t border-[#e3eeec] first:border-t-0">
+                      <Link href={`/actors/${client.personId}`} className="flex items-center gap-3.5 py-2.5 hover:bg-[#f4faf9]">
+                        <div className="h-[38px] w-[38px] shrink-0 overflow-hidden rounded-full bg-wash"><Portrait path={client.profilePath} name={client.name} /></div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] font-semibold leading-snug text-ink">{client.name}</p>
+                          <p className="truncate text-[13px] text-muted">{glance.free ? `${glance.now}. ${glance.next}` : glance.now}</p>
+                        </div>
+                        <Pill tone={tag.tone}>{tag.text}</Pill>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
           ) : null}
 
           {state.recap ? <WeeklySummary recap={state.recap} /> : null}
 
           {happened.length > 0 || moves.length > 0 ? (
-            <section>
-              <SectionTitle>Since last week</SectionTitle>
-              <ul className="divide-y divide-line text-sm">
+            <Panel title="Since last week">
+              <ul className="text-sm">
                 {happened.map((line, index) => (
-                  <li key={`${index}-${line}`} className="py-2">
-                    {line}
-                  </li>
+                  <li key={`${index}-${line}`} className="border-t border-[#e3eeec] py-2 first:border-t-0">{line}</li>
                 ))}
                 {moves.map((entry, index) => (
-                  <li key={`m${index}`} className="flex justify-between gap-4 py-2">
+                  <li key={`m${index}`} className="flex justify-between gap-4 border-t border-[#e3eeec] py-2 first:border-t-0">
                     <span>{entry.label}</span>
-                    <span className={`font-semibold tabular-nums ${entry.amount > 0 ? "text-good" : "text-accent"}`}>
-                      {entry.amount > 0 ? "+" : "−"}
-                      {money(Math.abs(entry.amount))}
-                    </span>
+                    <span className={`font-semibold tabular-nums ${entry.amount > 0 ? "text-good" : "text-accent"}`}>{entry.amount > 0 ? "+" : "−"}{money(Math.abs(entry.amount))}</span>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ) : null}
 
           {notes.length > 0 ? (
-            <section>
-              <div className="flex items-end justify-between border-b-2 border-brand pb-1">
-                <h2 className="text-sm font-black uppercase tracking-widest">In brief</h2>
-                {informationalUnread(state) > 0 ? (
-                  <form action={readInboxAction}>
-                    <button className="text-xs underline underline-offset-4">Mark all read</button>
-                  </form>
-                ) : null}
-              </div>
-              <ul className="divide-y divide-line">
+            <Panel title="In brief" aside={informationalUnread(state) > 0 ? <form action={readInboxAction}><button className="text-xs underline underline-offset-4">Mark all read</button></form> : null}>
+              <ul>
                 {notes.map((item) => (
-                  <li key={item.id} className="py-3">
-                    <p className={item.read ? "font-medium" : "font-black"}>
-                      {item.href ? (
-                        <Link href={item.href} className="hover:text-accent">
-                          {item.title}
-                        </Link>
-                      ) : (
-                        item.title
-                      )}
-                    </p>
-                    <p className="text-sm text-muted">{item.body}</p>
+                  <li key={item.id} className="border-t border-[#e3eeec] py-2.5 first:border-t-0">
+                    <p className={`text-sm ${item.read ? "font-medium" : "font-bold"}`}>{item.href ? <Link href={item.href} className="hover:text-accent">{item.title}</Link> : item.title}</p>
+                    <p className="text-[13px] text-muted">{item.body}</p>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ) : null}
 
           {state.whatsNewSeen ? null : (
-            <section className="border border-line p-4 text-sm">
-              <p className="font-black">New in this edition</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5">
-                {WHATS_NEW.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
+            <Panel title="New in this edition">
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {WHATS_NEW.map((line) => <li key={line}>{line}</li>)}
               </ul>
-              <form action={whatsNewAction} className="mt-3">
-                <button className={buttonClass("secondary")}>Got it</button>
-              </form>
-            </section>
+              <form action={whatsNewAction} className="mt-3"><button className={buttonClass("secondary")}>Got it</button></form>
+            </Panel>
           )}
         </div>
 
-        <aside className="space-y-8 self-start bg-wash p-4">
-          <section>
-            <SectionTitle>Season goal</SectionTitle>
-            <p className="mt-2 font-black">{goal.title}</p>
-            <p className="mb-2 text-sm text-muted">{goal.detail}</p>
-            <Progress value={goal.progress} />
+        <aside className="space-y-5 self-start">
+          <section className="grid grid-cols-2 gap-4 rounded-[14px] border border-line bg-white p-5">
+            {([["Cash", money(state.agency.cash)], ["Reputation", String(state.agency.reputation)], ["Clients", String(clients.length)], ["Since last week", `${lastWeek >= 0 ? "+" : "−"}${money(Math.abs(lastWeek))}`]] as const).map(([label, value]) => (
+              <div key={label}><p className="text-[12.5px] font-semibold text-muted">{label}</p><p className="text-[24px] font-black leading-tight tabular-nums text-ink">{value}</p></div>
+            ))}
           </section>
-          <section>
-            <SectionTitle>This year</SectionTitle>
-            <ul className="mt-2 space-y-3">
+          <Panel title="Season goal">
+            <p className="font-bold">{goal.title}</p>
+            <p className="mb-2 text-[13px] text-muted">{goal.detail}</p>
+            <Progress value={goal.progress} />
+          </Panel>
+          <Panel title="This year">
+            <ul className="space-y-3">
               {goals.filter((g) => g.span === "year").map((g) => (
                 <li key={g.id}>
                   <p className="text-sm font-bold">{g.done ? "Done: " : ""}{g.title}</p>
@@ -191,10 +182,9 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          </section>
-          <section>
-            <SectionTitle>Your legacy</SectionTitle>
-            <ul className="mt-2 space-y-2 text-sm">
+          </Panel>
+          <Panel title="Your legacy">
+            <ul className="space-y-2 text-sm">
               {goals.filter((g) => g.span === "legacy").map((g) => (
                 <li key={g.id} className="flex items-start gap-2">
                   <span aria-hidden className={`mt-1 h-3 w-3 shrink-0 rounded-full ${g.done ? "bg-brand" : "border-2 border-line"}`} />
@@ -202,60 +192,29 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-          </section>
-          <section>
-            <SectionTitle>Your clients</SectionTitle>
-            {clients.length === 0 ? <p className="mt-2 text-sm text-muted">Nobody signed yet.</p> : null}
-            <ul className="divide-y divide-line">
-              {clients.slice(0, 8).map((client) => {
-                const glance = clientGlance(state, client.personId, absWeek(state.date), 1);
-                const flags = clientAttention(state, client);
-                return (
-                  <li key={client.personId} className="py-2">
-                    <Link href={`/actors/${client.personId}`} className="flex items-center justify-between gap-2 hover:text-accent">
-                      <span className="font-semibold">{client.name}</span>
-                      <MoodDot mood={client.mood} />
-                    </Link>
-                    <p className="text-sm text-muted">{glance.free ? `${glance.now}. ${glance.next}` : glance.now}</p>
-                    {flags.length ? <p className="text-xs font-semibold text-accent">{flags.join(" · ")}</p> : null}
-                  </li>
-                );
-              })}
-            </ul>
-            {clients.length > 0 ? <Link href="/calendar" className="mt-2 inline-block text-sm font-semibold underline hover:text-accent">See everyone&apos;s calendar</Link> : null}
-          </section>
+          </Panel>
           {openers.length > 0 ? (
-            <section>
-              <SectionTitle>At the box office</SectionTitle>
-              <ol className="divide-y divide-line text-sm">
+            <Panel title="At the box office">
+              <ol className="text-sm">
                 {openers.map((project) => (
-                  <li key={project.id} className="flex justify-between gap-3 py-2">
-                    <Link href={`/projects/${project.id}`} className="hover:text-accent">
-                      {project.title}
-                    </Link>
-                    <span className="text-right tabular-nums">
-                      {money(takings(project, state.date).total)}
-                      <span className="block text-xs text-muted">
-                        {takings(project, state.date).running ? `Week ${takings(project, state.date).week}, +${money(takings(project, state.date).thisWeek)} at home` : "Run over"}
-                      </span>
+                  <li key={project.id} className="flex justify-between gap-3 border-t border-[#e3eeec] py-2 first:border-t-0">
+                    <Link href={`/projects/${project.id}`} className="hover:text-accent">{project.title}</Link>
+                    <span className="text-right tabular-nums">{money(takings(project, state.date).total)}
+                      <span className="block text-xs text-muted">{takings(project, state.date).running ? `Week ${takings(project, state.date).week}, +${money(takings(project, state.date).thisWeek)} at home` : "Run over"}</span>
                     </span>
                   </li>
                 ))}
               </ol>
-            </section>
+            </Panel>
           ) : null}
           {upcoming.length > 0 ? (
-            <section>
-              <SectionTitle>Diary</SectionTitle>
-              <ul className="divide-y divide-line text-sm">
+            <Panel title="Diary">
+              <ul className="text-sm">
                 {upcoming.map((item) => (
-                  <li key={item.id} className="py-2">
-                    <p className="text-xs text-muted">{item.when}</p>
-                    <p className="font-medium">{item.label}</p>
-                  </li>
+                  <li key={item.id} className="border-t border-[#e3eeec] py-2 first:border-t-0"><p className="text-xs text-muted">{item.when}</p><p className="font-medium">{item.label}</p></li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ) : null}
         </aside>
       </div>

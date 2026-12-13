@@ -3,7 +3,7 @@ import { packageCost, weeklyOverhead } from "./money";
 import type { BudgetTier, FinancePlan, GameState, MarketingPush, Production, WaterfallLine } from "./types";
 
 /** Bump when the way an own picture pays back changes, so saves are corrected once. */
-export const PRODUCTION_MODEL = 2;
+export const PRODUCTION_MODEL = 3;
 
 /** Territory, airline and TV sales an own film makes without you doing anything. Home video and streaming licences are sold by the player on top. */
 export const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 0.8, indie: 0.9, mid: 1.1, studio: 1.1, tentpole: 1.3 };

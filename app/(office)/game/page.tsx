@@ -45,7 +45,7 @@ export default function GamePage() {
         {slots.map((slot) => {
           const current = slot.id === active.id;
           return (
-            <article key={slot.id} className={`border px-4 py-4 ${current ? "border-brand bg-wash" : "border-line bg-white"}`}>
+            <article key={slot.id} className={`rounded-[14px] border px-4 py-4 ${current ? "border-brand bg-wash" : "border-line bg-white"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{slot.agencyName} {current ? "· open slot" : ""}</p>

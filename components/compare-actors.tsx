@@ -36,7 +36,7 @@ export function CompareActors({ rows, clearHref }: { rows: Row[]; clearHref: str
     ["Agency reputation needed", (row) => String(row.need)],
   ];
   return (
-    <section aria-label="Comparison" className="mb-6 border-2 border-brand bg-white p-3">
+    <section aria-label="Comparison" className="mb-6 rounded-[14px] border border-line bg-white p-4">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-xl font-black tracking-tight">{rows.length === 1 ? "Pick one or two more to compare" : "Side by side"}</h2>
         <Link href={clearHref} className="text-sm underline" scroll={false}>Clear</Link>
