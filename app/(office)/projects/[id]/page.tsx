@@ -1,5 +1,6 @@
 "use client";
 
+import { Crumb } from "@/components/nav";
 import Link from "next/link";
 import { takings } from "@/engine/box-office";
 import { notFound, redirect } from "next/navigation";
@@ -24,6 +25,7 @@ export default function ProjectPage() {
   const run = project.kind === "film" ? takings(project, active.state.date) : null;
   return (
     <main>
+      <Crumb label={project.title} />
       <PageHeader
         title={project.title}
         lede={project.kind === "series"

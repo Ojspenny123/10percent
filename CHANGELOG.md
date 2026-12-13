@@ -1,5 +1,13 @@
 # Changelog
 
+## v10.0
+
+- Redesign: left rail on desktop, five bottom tabs on phones (Industry and Agency under More), breadcrumbs on every page, boxed cards. New Industry section holds Awards, Charts, Rivals and Hall of fame.
+- Money page: profit and loss for 4 weeks, this year or 12 months, money in and out by month, and what is still to come.
+- Awards: film and TV are tagged and shown apart. New Directors Guild Awards and BAFTA TV. Emmys split comedy and drama leads and add directing. Directing wins and nominations raise your director's acclaim and pull. Awards page has Film, TV and Directing filters.
+- Directors earn about three times as much, and take points on a hit or blockbuster.
+- The $50,000 "tiny movie" request now makes a real small film, or a 6 to 8 episode series, with your client in the lead. What it earns comes back to you when it is released.
+
 ## v9.1
 
 - The actor and director list is written to a plain file at build time and served from the CDN. A new device no longer needs the database to start a game, so the free temporary database expiring cannot break the site.

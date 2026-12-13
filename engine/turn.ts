@@ -1,4 +1,5 @@
 import { fitAroundContracts, underContract } from "./series-contracts";
+import { settleBacking } from "./backing";
 import { offerDirectingJobs, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
@@ -350,6 +351,7 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
     considerFranchise(state, project);
     applyReleaseVerdict(state, project);
     settleDirector(state, project);
+    settleBacking(state, project);
     const opening = project.openingWeekend ?? 0;
     state.news.unshift({
       id: `news_${++state.seq}`,
@@ -447,6 +449,7 @@ function resolveSeries(state: GameState): void {
     });
     season.renewal = outcome;
     applySeasonEffects(state, project, season);
+    settleBacking(state, project);
     project.phase = outcome === "cancelled" ? "ended" : "hiatus";
     const avg = season.viewership.reduce((s, n) => s + n, 0) / Math.max(1, season.viewership.length);
     state.news.unshift({
@@ -1230,8 +1233,9 @@ function buildEvent(state: GameState, client: Client): GameState["events"][numbe
     ] };
   }
   if (type === "indie") {
-    return { ...base, type, title: `${client.name} wants to make a tiny movie`, body: "A friend has a script and no money. Fifty thousand from the agency would get it shot.", choices: [
-      { id: "back_indie", label: "Put up $50,000", hint: "Buzz and a little talent. Loyalty too." },
+    return { ...base, type, title: `${client.name} wants to make a tiny movie`, body: "A friend has a script and no money. Fifty thousand from the agency would get a tiny film or a short TV series made, with them in the lead.", choices: [
+      { id: "back_indie", label: "Fund a tiny film, $50,000", hint: "A real small film with them in the lead. You get back what it earns." },
+      { id: "back_series", label: "Fund a short TV series, $50,000", hint: "Six to eight episodes. Judged on its reviews. You get back what it earns." },
       { id: "pass_indie", label: "Wish them luck", hint: "No spend. They notice." },
     ] };
   }

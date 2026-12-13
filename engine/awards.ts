@@ -7,7 +7,7 @@ import type { AwardNominee, CastMember, Catalog, Client, GameState, Project, Sea
 
 /** A nominee with the score voters start from. */
 type Entry = AwardNominee & { score: number };
-export type AwardCategory = { category: string; level: AwardLevel; nominees: Entry[] };
+export type AwardCategory = { category: string; level: AwardLevel; medium?: "film" | "tv"; nominees: Entry[] };
 
 const INDIE = new Set(["micro-indie", "indie"]);
 const SMALL_FILM = new Set(["micro-indie", "indie", "mid"]);
@@ -153,9 +153,10 @@ const TV_SUPPORT = ["Supporting", "Recurring", "Guest Star"];
 export function buildCategories(state: GameState, catalog: Catalog, show: AwardShow): AwardCategory[] {
   const out: AwardCategory[] = [];
   const bar = BAR[show.level];
+  let medium: "film" | "tv" = "film";
   const add = (category: string, entries: Entry[], rival: Rival, level: AwardLevel = show.level, floor = bar) => {
     const field = contenders(state, catalog, category, rival, shortlist(entries, floor), floor);
-    if (field.length > 1) out.push({ category, level, nominees: field.map(({ projectId, personId, name, title, score }) => ({ projectId, personId, name, title, score: Math.round(score * 10) / 10 })) });
+    if (field.length > 1) out.push({ category, level, medium, nominees: field.map(({ projectId, personId, name, title, score }) => ({ projectId, personId, name, title, score: Math.round(score * 10) / 10 })) });
   };
   const gendered = (prefix: string, rows: ReturnType<typeof performers>) => {
     add(`${prefix} Actor`, rows.filter((r) => r.track === "actor"), { kind: "person", gender: 2 });
@@ -171,11 +172,26 @@ export function buildCategories(state: GameState, catalog: Catalog, show: AwardS
     list.map((p) => ({ projectId: p.id, name: p.title, title: p.title, score: score(p) }));
   const director = films.map((p) => ({
     projectId: p.id,
+    personId: p.directorId ?? undefined,
     name: p.directorName,
     title: p.title,
     score: (p.criticScore ?? 50) * 0.35 + p.directorAcclaim * 0.35 + p.prestige * 0.15 + spark(state, p.id, "director") * 0.15 + taste(show.id, p),
   }));
 
+  const directedSeries = (list: { project: Project; season: Season }[]) =>
+    list.map(({ project, season }) => ({
+      projectId: project.id,
+      personId: project.directorId ?? undefined,
+      name: project.directorName,
+      title: project.title,
+      score: (season.criticScore ?? project.criticScore ?? 50) * 0.4 + project.directorAcclaim * 0.35 + project.prestige * 0.1 + spark(state, project.id, "director") * 0.15,
+    }));
+  if (show.id === "dga") {
+    add("Outstanding Director, Film", director, { kind: "director" });
+    medium = "tv";
+    add("Outstanding Director, Series", directedSeries(eligibleSeries(state, show)), { kind: "director" });
+    return out;
+  }
   if (show.id === "spirit" || show.id === "gotham") {
     const pool = films.filter((p) => (show.id === "spirit" ? INDIE : SMALL_FILM).has(p.budgetTier)).map((project) => ({ project }));
     const floor = BAR.small - 4;
@@ -191,7 +207,9 @@ export function buildCategories(state: GameState, catalog: Catalog, show: AwardS
     }));
     add("Favourite Actor", favourites.filter((r) => r.track === "actor"), { kind: "person", gender: 2 });
     add("Favourite Actress", favourites.filter((r) => r.track === "actress"), { kind: "person", gender: 1 });
+    medium = "tv";
     add("Favourite TV Show", eligibleSeries(state, show).map(({ project, season }) => ({ projectId: project.id, name: project.title, title: project.title, score: (season.audienceScore ?? project.audienceScore ?? 50) * 0.6 + spark(state, project.id, "crowd") * 0.4 })), { kind: "show" });
+    medium = "film";
     add("Favourite Movie", picture(films, crowd), { kind: "film" });
   } else if (show.id === "saturn") {
     const genre = films.filter((p) => p.genres.some((g) => GENRE_AWARD.has(g)));
@@ -208,10 +226,20 @@ export function buildCategories(state: GameState, catalog: Catalog, show: AwardS
       if (show.id !== "sag") add("Best Picture", picture(films), { kind: "film" });
     }
     if (show.kind === "tv" || show.kind === "film_tv") {
+      medium = "tv";
       const series = eligibleSeries(state, show);
-      const tv = show.id === "emmys" ? "Best" : "Best TV";
-      if (show.id === "emmys") gendered("Best Supporting", performers(state, series, TV_SUPPORT, show.id));
-      gendered(`${tv} Lead`, performers(state, series, TV_LEAD, show.id));
+      const tv = show.kind === "tv" ? "Best" : "Best TV";
+      gendered(`${tv} Supporting`, performers(state, series, TV_SUPPORT, show.id));
+      if (show.kind === "tv") {
+        // The TV nights, like the real ones, judge comedy and drama leads apart.
+        const comedy = series.filter(({ project }) => project.format === "sitcom");
+        const drama = series.filter(({ project }) => project.format !== "sitcom");
+        gendered("Best Comedy Lead", performers(state, comedy, TV_LEAD, show.id));
+        gendered("Best Drama Lead", performers(state, drama, TV_LEAD, show.id));
+        add("Best Directing, Series", directedSeries(series), { kind: "director" });
+      } else {
+        gendered(`${tv} Lead`, performers(state, series, TV_LEAD, show.id));
+      }
       if (show.id !== "sag") {
         for (const [label, formats] of [
           ["Best Comedy Series", ["sitcom"]],
@@ -288,6 +316,7 @@ function grant(state: GameState, personId: number, ceremony: string, category: s
   const yours = client.agency === "player";
   if (result === "nominated") {
     client.stats.buzz = clamp(client.stats.buzz + gain.nomBuzz, 1, 99);
+    if (/Direct/.test(category)) client.directorAcclaim = clamp((client.directorAcclaim ?? client.directingAptitude ?? 40) + 1, 1, 99);
     if (yours && gain.nomRep) bumpRep(state, gain.nomRep);
     return;
   }
@@ -298,6 +327,11 @@ function grant(state: GameState, personId: number, ceremony: string, category: s
   client.mood = "Thrilled";
   client.fame = fameFromStar(client.stats.starPower, awardWeight(client));
   client.statWhy.starPower = `${ceremony} win for ${category} lifted star power.`;
+  if (/Direct/.test(category)) {
+    const before = { acclaim: client.directorAcclaim ?? client.directingAptitude ?? 40, pull: client.directorPull ?? 40 };
+    client.directorAcclaim = clamp(before.acclaim + gain.star * 2, 1, 99);
+    client.directorPull = clamp(before.pull + gain.star * 2, 1, 99);
+  }
   if (yours) bumpRep(state, gain.rep);
 }
 
@@ -348,7 +382,7 @@ function holdNight(state: GameState, catalog: Catalog, show: AwardShow): void {
     while (winnerIndex < chances.length - 1 && draw >= chances[winnerIndex]!) draw -= chances[winnerIndex++]!;
     const nominees = category.nominees.map(({ projectId, personId, name, title }) => ({ projectId, personId, name, title }));
     const winner = nominees[winnerIndex]!;
-    state.awards.unshift({ id: `aw_${++state.seq}`, ceremonyId: show.id, ceremony: show.name, year, category: category.category, nominees, winnerIndex, level: category.level });
+    state.awards.unshift({ id: `aw_${++state.seq}`, ceremonyId: show.id, ceremony: show.name, year, category: category.category, nominees, winnerIndex, level: category.level, medium: category.medium });
     if (show.kind !== "razzie") {
       nominees.forEach((nominee, index) => {
         if (nominee.personId != null) grant(state, nominee.personId, show.name, category.category, category.level, index === winnerIndex ? "won" : "nominated", nominee.title);

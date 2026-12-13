@@ -10,22 +10,26 @@ import { AWARD_SHOWS, agencyTallies, awardYears, yoursChecker } from "@/lib/awar
 import { money } from "@/lib/format";
 import { useQuery, useActive } from "@/lib/local/provider";
 
+/** Film and television are judged apart. Results saved before that carry no tag, so the name decides. */
+const mediumOf = (award: { medium?: "film" | "tv"; category: string }): "film" | "tv" => award.medium ?? (/TV|Series|Comedy Lead|Drama Lead/.test(award.category) ? "tv" : "film");
+
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function AwardsPage() {
   const active = useActive();
   if (!active) redirect("/");
-  const query = useQuery() as { show?: string; year?: string; mine?: string };
+  const query = useQuery() as { show?: string; year?: string; mine?: string; kind?: string };
   const state = active.state;
   const show = AWARD_SHOWS.find((row) => row.id === query.show);
   const onlyMine = query.mine === "1";
+  const kind = query.kind === "film" || query.kind === "tv" || query.kind === "directing" ? query.kind : "";
   const { total, shows, names } = agencyTallies(state, show?.id);
   const yours = yoursChecker(state);
 
   const years = awardYears(state.awards, show?.id);
   const year = years.includes(Number(query.year)) ? Number(query.year) : years[0];
   const results = state.awards.filter(
-    (award) => award.year === year && (!show || award.ceremonyId === show.id) && (!onlyMine || award.nominees.some(yours)),
+    (award) => award.year === year && (!show || award.ceremonyId === show.id) && (!onlyMine || award.nominees.some(yours)) && (!kind || (kind === "directing" ? /Direct/.test(award.category) : mediumOf(award) === kind)),
   );
   const nights = [...new Set(results.map((award) => award.ceremonyId))].map((id) => ({
     id,
@@ -33,7 +37,7 @@ export default function AwardsPage() {
     awards: results.filter((award) => award.ceremonyId === id),
   }));
 
-  const link = (next: { show?: string; year?: number; mine?: boolean }) => {
+  const link = (next: { show?: string; year?: number; mine?: boolean; kind?: string }) => {
     const params = new URLSearchParams();
     const wantShow = "show" in next ? next.show : show?.id;
     const wantYear = "year" in next ? next.year : year;
@@ -41,6 +45,8 @@ export default function AwardsPage() {
     if (wantShow) params.set("show", wantShow);
     if (wantYear) params.set("year", String(wantYear));
     if (wantMine) params.set("mine", "1");
+    const wantKind = "kind" in next ? next.kind : kind;
+    if (wantKind) params.set("kind", wantKind);
     const text = params.toString();
     return text ? `/awards?${text}` : "/awards";
   };
@@ -60,6 +66,12 @@ export default function AwardsPage() {
         <Link href={link({ show: undefined, year: undefined })} className={chip(!show)} aria-current={!show ? "page" : undefined}>All shows</Link>
         {AWARD_SHOWS.map((row) => (
           <Link key={row.id} href={link({ show: row.id, year: undefined })} className={chip(show?.id === row.id)} aria-current={show?.id === row.id ? "page" : undefined}>{row.name}</Link>
+        ))}
+      </nav>
+
+      <nav aria-label="Kind of award" className="mt-3 flex flex-wrap gap-2">
+        {([["", "Film and TV"], ["film", "Film"], ["tv", "TV"], ["directing", "Directing"]] as const).map(([value, label]) => (
+          <Link key={value} href={link({ kind: value })} className={chip(kind === value)} aria-current={kind === value ? "page" : undefined}>{label}</Link>
         ))}
       </nav>
 
@@ -133,29 +145,39 @@ export default function AwardsPage() {
                 <h3 className="text-lg font-black">{night.name} {year}</h3>
                 <Link href={`/awards/night?c=${night.id}&y=${year}`} className={buttonClass("secondary")}>Watch the ceremony</Link>
               </div>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                {night.awards.map((award) => (
-                  <div key={award.id} className="border border-line">
-                    <h4 className="bg-wash px-3 py-1.5 text-sm font-semibold">{award.category}</h4>
-                    <ul className="divide-y divide-line text-sm">
-                      {award.nominees.map((nominee, index) => {
-                        const won = index === award.winnerIndex;
-                        const mine = yours(nominee);
-                        return (
-                          <li key={`${nominee.projectId}${nominee.name}`} className={`px-3 py-1.5 ${won ? "bg-alert" : ""} ${mine ? "border-l-4 border-pop" : "border-l-4 border-transparent"}`}>
-                            <span className={won ? "font-black" : ""}>
-                              {nominee.personId ? <Link href={`/actors/${nominee.personId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.name}
-                            </span>
-                            {won ? <span className="ml-2 text-xs font-black text-accent">Winner</span> : null}
-                            {mine ? <span className="sr-only"> (yours)</span> : null}
-                            {nominee.title === nominee.name ? null : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="block text-xs text-muted hover:text-accent">{nominee.title}</Link> : <span className="block text-xs text-muted">{nominee.title}</span>}
-                          </li>
-                        );
-                      })}
-                    </ul>
+              {(["film", "tv"] as const).map((medium) => {
+                const group = night.awards.filter((award) => mediumOf(award) === medium);
+                if (group.length === 0) return null;
+                const both = new Set(night.awards.map(mediumOf)).size > 1;
+                return (
+                  <div key={medium} className="mt-2">
+                    {both ? <h4 className="mb-1 mt-3 text-sm font-black uppercase tracking-widest text-brand-dark">{medium === "film" ? "Film" : "Television"}</h4> : null}
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {group.map((award) => (
+                        <div key={award.id} className="border border-line">
+                          <h4 className="bg-wash px-3 py-1.5 text-sm font-semibold">{award.category}</h4>
+                          <ul className="divide-y divide-line text-sm">
+                            {award.nominees.map((nominee, index) => {
+                              const won = index === award.winnerIndex;
+                              const mine = yours(nominee);
+                              return (
+                                <li key={`${nominee.projectId}${nominee.name}`} className={`px-3 py-1.5 ${won ? "bg-alert" : ""} ${mine ? "border-l-4 border-pop" : "border-l-4 border-transparent"}`}>
+                                  <span className={won ? "font-black" : ""}>
+                                    {nominee.personId ? <Link href={`/actors/${nominee.personId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="hover:text-accent">{nominee.name}</Link> : nominee.name}
+                                  </span>
+                                  {won ? <span className="ml-2 text-xs font-black text-accent">Winner</span> : null}
+                                  {mine ? <span className="sr-only"> (yours)</span> : null}
+                                  {nominee.title === nominee.name ? null : nominee.projectId ? <Link href={`/projects/${nominee.projectId}`} className="block text-xs text-muted hover:text-accent">{nominee.title}</Link> : <span className="block text-xs text-muted">{nominee.title}</span>}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
           ))}
           {nights.length === 0 ? (

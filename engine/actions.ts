@@ -1,3 +1,4 @@
+import { backSmallProject } from "./backing";
 import { answerDirectingJob, assignDirector, directingFilm } from "./directing";
 import { challengeBlocks } from "./records";
 import { bookFranchiseMeeting } from "./franchise-meetings";
@@ -926,11 +927,8 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     client.loyalty = clamp(client.loyalty - 8, 1, 99);
     client.mood = "Furious";
     client.stats.reputation = clamp(client.stats.reputation - 3, 1, 99);
-  } else if (client && id === "back_indie") {
-    if (state.agency.cash >= 50_000) book(state, -50_000, `Indie support · ${client.name}`);
-    client.stats.buzz = clamp(client.stats.buzz + 14, 1, 99);
-    client.stats.talent = clamp(client.stats.talent + 2, 1, 99);
-    client.loyalty = clamp(client.loyalty + 5, 1, 99);
+  } else if (client && (id === "back_indie" || id === "back_series") && catalog) {
+    outcome = backSmallProject(state, catalog, client, id === "back_series" ? "series" : "film");
   } else if (client && id === "pass_indie") {
     client.loyalty = clamp(client.loyalty - 2, 1, 99);
   } else if (client && id === "encourage_franchise") {
@@ -1001,7 +999,7 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
         outcome = `There is no room in ${client.name}'s diary for it.`;
       } else {
         book(state, -cost, `Directing development · ${client.name}`, "production");
-        assignDirector(state, film, client, id === "direct_back" ? 250_000 : 40_000);
+        assignDirector(state, film, client, id === "direct_back" ? 600_000 : 100_000);
         outcome = `${client.name} is directing ${film.title} from ${formatDate(film.shootStart)}. It is on their calendar and career.`;
       }
     }
