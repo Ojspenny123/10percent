@@ -33,7 +33,10 @@ describe("an awards season", () => {
     state = play(state, oscars.notice);
     const records = state.awards.filter((a) => a.ceremonyId === "oscars" && a.year === 2027);
     expect(records.length).toBe(round.categories.length);
-    for (const record of records) expect(record.nominees.length).toBe(5);
+    for (const record of records) {
+      expect(record.nominees.length, record.category).toBeGreaterThanOrEqual(2);
+      expect(record.nominees.length).toBeLessThanOrEqual(5);
+    }
     expect(records.map((r) => r.nominees.map((n) => n.name).join()).sort()).toEqual(round.categories.map((c) => c.nominees.map((n) => n.name).join()).sort());
     expect(state.nights?.some((night) => night.ceremonyId === "oscars")).toBe(true);
   }, 60_000);

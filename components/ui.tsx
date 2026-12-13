@@ -3,9 +3,9 @@ import type { Mood, WorkStatus } from "@/engine/types";
 
 export function PageHeader({ title, lede, children }: { title: string; lede?: string; children?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-[28px] font-black leading-none tracking-tight">{title}</h1>
         {lede ? <p className="mt-1 max-w-2xl text-muted">{lede}</p> : null}
       </div>
       {children}
@@ -16,7 +16,7 @@ export function PageHeader({ title, lede, children }: { title: string; lede?: st
 /** A story block: ruled off at the top rather than boxed. */
 export function Card({ children, className = "", id }: { children: ReactNode; className?: string; id?: string }) {
   return (
-    <section id={id} className={`border-t-2 border-brand py-4 ${className}`}>
+    <section id={id} className={`rounded-[14px] border border-line bg-white p-4 ${className}`}>
       {children}
     </section>
   );

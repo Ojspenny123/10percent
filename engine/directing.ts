@@ -1,3 +1,4 @@
+import { book } from "./actions";
 import { sideRng } from "./career";
 import { nextId, spawnFilm } from "./generate";
 import { clamp } from "./people";
@@ -19,7 +20,7 @@ export function directorRatings(client: Client): { acclaim: number; pull: number
 }
 
 export function directorRate(tier: BudgetTier, acclaim: number): number {
-  const base = { "micro-indie": 20_000, indie: 120_000, mid: 750_000, studio: 2_000_000, tentpole: 5_000_000 }[tier];
+  const base = { "micro-indie": 60_000, indie: 400_000, mid: 2_500_000, studio: 6_000_000, tentpole: 15_000_000 }[tier];
   return Math.max(5_000, Math.round((base * (0.7 + acclaim / 140)) / 1000) * 1000);
 }
 
@@ -39,7 +40,7 @@ export function assignDirector(state: GameState, project: Project, client: Clien
   if (client.primaryFocus !== "Director") client.primaryFocus = "Both";
 }
 
-function discard(state: GameState, project: Project): void {
+export function discard(state: GameState, project: Project): void {
   state.projects = state.projects.filter((row) => row.id !== project.id);
   const genre = project.genres[0];
   if (genre && state.genreTallies[genre]) state.genreTallies[genre] -= 1;
@@ -137,6 +138,14 @@ export function settleDirector(state: GameState, project: Project): void {
   client.directorReliability = clamp((client.directorReliability ?? 50) + (flop ? -8 : 4), 1, 99);
   client.directingAptitude = clamp((client.directingAptitude ?? 40) + (flop ? 0 : 3), 1, 99);
   client.loyalty = clamp(client.loyalty + (flop ? -2 : 4), 1, 99);
+  // Directors earn points on a hit, so a strong film pays well beyond the fee.
+  const gross = project.totalGross ?? 0;
+  const points = label === "blockbuster" ? 0.03 : label === "hit" ? 0.015 : 0;
+  const bonus = Math.round((gross * points * (client.contract?.commission ?? 10)) / 100 / 1000) * 1000;
+  if (bonus > 0) {
+    book(state, bonus, `Directing backend · ${client.name} · ${project.title}`, "film");
+    state.lastTurn.push(`${client.name}'s ${project.title} paid directing points. Your commission $${bonus.toLocaleString("en-US")}.`);
+  }
   // Late in a career, a good film can make directing the day job.
   const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : 40;
   if (age >= 50 && strong) client.primaryFocus = "Director";
@@ -168,7 +177,7 @@ export function upgradeOldDebuts(state: GameState, catalog: Catalog): void {
     const film = directingFilm(state, catalog, client, short ? "micro-indie" : "indie");
     state.rng = main;
     if (!film) continue;
-    assignDirector(state, film, client, short ? 40_000 : 250_000);
+    assignDirector(state, film, client, short ? 100_000 : 600_000);
     // The fee was paid when it was backed.
     film.clientDirector!.paid = true;
   }

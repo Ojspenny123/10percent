@@ -408,14 +408,16 @@ export function spawnSeries(
     genre?: string;
     openFor?: { client: Client; role: RoleType; billing: number } | null;
     excludePeople?: Set<number>;
+    /** A cheap short run, the kind a small backer can pay for. */
+    small?: boolean;
   } = {},
 ): Project | null {
   const rng = state.rng;
   const total = genreTotal(state);
   const genre = options.genre ?? pickGenre(rng, state.genreTrends ? state.genreTallies : {}, total);
-  const format = pick(rng, SERIES_FORMATS);
+  const format = options.small ? pick(rng, ["limited", "anthology"] as SeriesFormat[]) : pick(rng, SERIES_FORMATS);
   const spec = SERIES_EPISODES[format];
-  const episodes = int(rng, spec.min, spec.max);
+  const episodes = options.small ? int(rng, 6, 8) : int(rng, spec.min, spec.max);
   const schedule = spec.schedule === "either" ? (chance(rng, 0.5) ? "weekly" : "binge") : spec.schedule;
   const episodeMinutes = format === "sitcom" ? 22 : format === "streaming" || format === "limited" ? int(rng, 42, 58) : int(rng, 42, 60);
   const shootWeeks = Math.max(5, Math.round(episodes * 0.7));
@@ -428,8 +430,8 @@ export function spawnSeries(
   const director = applyDirector(rng, catalog, [genre], shootStart);
   const scriptQuality = clamp(float(rng, 40, 90) * 0.65 + director.directorAcclaim * 0.35, 30, 96);
   const prestige = clamp((PRESTIGE_GENRE[genre] ?? 55) * 0.55 + (format === "limited" || format === "miniseries" ? 18 : 0) + director.directorAcclaim * 0.2);
-  const tier: BudgetTier = format === "sitcom" ? "mid" : format === "streaming" || format === "limited" ? pick(rng, ["mid", "studio"] as BudgetTier[]) : "mid";
-  const perEp = tier === "studio" ? int(rng, 4_000_000, 9_000_000) : int(rng, 1_500_000, 4_500_000);
+  const tier: BudgetTier = options.small ? "micro-indie" : format === "sitcom" ? "mid" : format === "streaming" || format === "limited" ? pick(rng, ["mid", "studio"] as BudgetTier[]) : "mid";
+  const perEp = options.small ? int(rng, 40_000, 90_000) : tier === "studio" ? int(rng, 4_000_000, 9_000_000) : int(rng, 1_500_000, 4_500_000);
   const budget = perEp * episodes;
   const used = usedSet(state);
   const title = makeTitle(rng, genre, used);

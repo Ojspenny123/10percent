@@ -1,5 +1,6 @@
 "use client";
 
+import { Crumb } from "@/components/nav";
 import { LEVEL_NAMES, LEVEL_RANK, levelOf } from "@/engine/award-shows";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -69,6 +70,7 @@ export default function ActorPage() {
       ];
   return (
     <main>
+      <Crumb label={card.name} />
       <ProfileHeader
         name={card.name}
         path={card.profilePath}

@@ -301,7 +301,9 @@ export type Project = {
   /** First film of a franchise: a hit locks the lead in for sequels. */
   franchiseStarter?: boolean;
   /** One of your clients is directing it. */
-  clientDirector?: { personId: number; fee: number; paid: boolean };
+  clientDirector?: { personId: number; fee: number; paid: boolean; points?: number };
+  /** The agency put its own money into a small film or series for a client. */
+  backed?: { personId: number; amount: number; settled: boolean };
   /** Own films: what the release window and the series name do to the opening. */
   releaseBoost?: number;
   /** Own films: the usual marketing spend, past which each extra dollar does less. */
@@ -440,6 +442,8 @@ export type AwardRecord = {
   nominees: AwardNominee[];
   winnerIndex: number;
   level?: "top" | "major" | "small";
+  /** Film and television are judged apart. Older results carry none. */
+  medium?: "film" | "tv";
 };
 
 /** Nominations announced and not yet decided. */
@@ -447,7 +451,7 @@ export type AwardRound = {
   ceremonyId: string;
   name: string;
   year: number;
-  categories: { category: string; level: "top" | "major" | "small"; nominees: (AwardNominee & { score: number })[] }[];
+  categories: { category: string; level: "top" | "major" | "small"; medium?: "film" | "tv"; nominees: (AwardNominee & { score: number })[] }[];
 };
 
 /** A ceremony that has happened and that you have neither watched nor skipped. */
