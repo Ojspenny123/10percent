@@ -316,7 +316,7 @@ export default function ProductionDetailPage() {
     return (
       <main>
         <PageHeader title={concept?.title ?? "Development"} lede={`${production.genre} · ${tierLabel(production.tier)} · ${production.stage}.`} />
-        <Wizard title={`Make your film: ${concept?.title ?? "new script"}`} steps={wizardSteps} storeKey={production.id} start={resume} onClose={() => setWizardOpen(false)} />
+        <Wizard title={`Make your film: ${concept?.title ?? "new script"}`} steps={wizardSteps} storeKey={production.id} start={resume} onClose={() => setWizardOpen(false)} notice={query.notice} error={query.error} />
       </main>
     );
   }

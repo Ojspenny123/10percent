@@ -9,7 +9,7 @@ export type WizardStep = { id: string; label: string; done: boolean; node: React
  * A step-by-step window. It keeps its own place, so a form inside a step can save and the
  * window stays where it was. `keepMounted` holds every step in the page so one form can span several.
  */
-export function Wizard({ title, steps, storeKey, start, keepMounted = false, finish, onClose }: { title: string; steps: WizardStep[]; storeKey: string; start?: string; keepMounted?: boolean; finish?: ReactNode; onClose?: () => void }) {
+export function Wizard({ title, steps, storeKey, start, keepMounted = false, finish, onClose, notice, error }: { notice?: string; error?: string; title: string; steps: WizardStep[]; storeKey: string; start?: string; keepMounted?: boolean; finish?: ReactNode; onClose?: () => void }) {
   const first = Math.max(0, steps.findIndex((step) => step.id === start));
   const [index, setIndex] = useState(first);
   useEffect(() => {
@@ -43,6 +43,7 @@ export function Wizard({ title, steps, storeKey, start, keepMounted = false, fin
             ))}
           </ol>
         </header>
+        {error ? <p role="alert" className="bg-alert px-4 py-2 text-sm font-semibold">{error}</p> : notice ? <p className="bg-wash px-4 py-2 text-sm">{notice}</p> : null}
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {keepMounted ? steps.map((row) => <div key={row.id} hidden={row.id !== step.id}>{row.node}</div>) : step.node}
         </div>
