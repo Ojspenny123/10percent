@@ -1,5 +1,10 @@
 # Changelog
 
+## v10.7
+
+- Directed films carry a franchise tag (Film 2, and so on), and a Franchises section under them lists every film in the series, who directed each and the takings.
+- A client's Box office on their profile includes films they directed, without counting a film twice if they also starred in it.
+
 ## v10.6
 
 - Client breaks: plan 4 weeks to a year off from a client's profile. It starts after their last booked job, blocks all new work, and stops offers, directing jobs, talk invites and brand deals for them until it ends. End it early any time. You are told when it starts and when they are back.
