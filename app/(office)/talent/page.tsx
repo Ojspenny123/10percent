@@ -156,8 +156,8 @@ export default function TalentPage() {
           <ul className={`grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 ${picked ? "" : "xl:grid-cols-4"}`}>
             {slice.map((row) => (
               <li key={row.id} className="flex flex-col border-t-2 border-brand pt-2">
-                <Link href={`/actors/${row.id}`} className="block aspect-[2/3] overflow-hidden bg-wash">
-                  <Portrait path={row.actor.profilePath} name={row.actor.name} />
+                <Link href={`/actors/${row.id}`} className="block aspect-square overflow-hidden bg-wash">
+                  <Portrait path={row.actor.profilePath} name={row.actor.name} className="object-top" />
                 </Link>
                 <Link href={`/actors/${row.id}`} className="mt-2 font-black leading-tight hover:text-accent">
                   {row.actor.name}

@@ -12,6 +12,10 @@ export function AwardsReveal({ ceremony, leave }: { ceremony: Ceremony; leave: R
   const { opening, scenes } = ceremony;
   const [at, setAt] = useState(-1);
   const [open, setOpen] = useState(false);
+  const [show, setShow] = useState<"all" | "film" | "tv">("all");
+  const mineScenes = scenes.filter((scene) => scene.mine);
+  const wins = mineScenes.filter((scene) => scene.nominees[scene.winnerIndex]?.yours).length;
+  const hasBoth = scenes.some((scene) => scene.medium === "tv") && scenes.some((scene) => scene.medium === "film");
   const skip = (
     <button type="button" className="text-sm font-semibold underline underline-offset-4" onClick={() => setAt(scenes.length)}>
       Skip to the winners
@@ -34,8 +38,20 @@ export function AwardsReveal({ ceremony, leave }: { ceremony: Ceremony; leave: R
     return (
       <section className="mt-4">
         <h2 className="text-2xl font-black tracking-tight">The winners</h2>
+        <p className="mt-1 text-sm text-muted">
+          {mineScenes.length === 0
+            ? "None of yours were up tonight."
+            : `Yours: ${wins} win${wins === 1 ? "" : "s"} from ${mineScenes.length} nomination${mineScenes.length === 1 ? "" : "s"}.`}
+        </p>
+        {hasBoth ? (
+          <div className="mt-3 flex gap-2" role="group" aria-label="Show">
+            {([["all", "All"], ["film", "Film"], ["tv", "Television"]] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={show === value} onClick={() => setShow(value)} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${show === value ? "bg-brand text-white" : "border border-line text-muted"}`}>{label}</button>
+            ))}
+          </div>
+        ) : null}
         <ul className="mt-3 divide-y divide-line text-sm">
-          {scenes.map((scene) => {
+          {scenes.filter((scene) => show === "all" || scene.medium === show).map((scene) => {
             const winner = scene.nominees[scene.winnerIndex]!;
             return (
               <li key={scene.id} className={`py-2 ${winner.yours ? "border-l-4 border-pop bg-alert px-2" : ""}`}>
@@ -57,7 +73,7 @@ export function AwardsReveal({ ceremony, leave }: { ceremony: Ceremony; leave: R
   const scene = scenes[at]!;
   return (
     <section className="mt-4 border-t-[6px] border-pop bg-brand p-5 text-white">
-      <p className="text-sm">{scene.prize}. Award {at + 1} of {scenes.length}</p>
+      <p className="text-sm">{scene.prize}{hasBoth ? `, ${scene.medium === "tv" ? "television" : "film"}` : ""}. Award {at + 1} of {scenes.length}</p>
       <h2 className="text-3xl font-black leading-tight tracking-tighter !text-white">{scene.category}</h2>
       <p className="mt-2 text-white/80">{scene.intro}</p>
       <ul className="mt-4 space-y-2">

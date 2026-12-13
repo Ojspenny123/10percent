@@ -11,6 +11,9 @@ export type Scene = {
   winnerIndex: number;
   outcome: string;
   reaction: string;
+  medium: "film" | "tv";
+  /** Your client is among the nominees. */
+  mine: boolean;
 };
 
 export type Ceremony = { opening: string[]; scenes: Scene[] };
@@ -65,6 +68,8 @@ export function ceremonyScript(state: GameState, records: AwardRecord[]): Ceremo
       winnerIndex: record.winnerIndex,
       nominees: record.nominees.map((nominee, i) => ({ key: `${i}`, name: nominee.name, title: nominee.title === nominee.name ? "" : nominee.title, yours: yours(nominee) })),
       outcome: person ? `${winner.name} ${at(WINS, index)}` : `${winner.name} takes it. ${at(PICTURE_WINS, index)}`,
+      medium: record.medium ?? "film",
+      mine,
       reaction: yours(winner) ? "That is yours. Your phone will not stop all night." : mine ? "Not this time. Your table applauds politely." : "",
     };
   });

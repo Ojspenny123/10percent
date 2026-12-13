@@ -1,5 +1,14 @@
 # Changelog
 
+## v10.1
+
+- Desk: yearly targets (income, nominations, roster size) that scale with last year, plus a legacy list.
+- Ceremonies: a result line for your clients and a Film / Television filter on the winners.
+- Rivals: the poach event now picks a rival by strategy and says how they are pitching.
+- Long careers (found by playing 30 years on autopilot): Icons were still working at 90, because trophies never faded and anyone with booked work could not retire. Now old trophies count for less and everyone retires by 78. A roster under four slowly loses reputation. Reputation gains slow down past 70. Outside work older than eight years is dropped.
+- Roster and Talent portraits are square, so more clients fit on a screen.
+- `scripts/long-career.ts` plays a long career on autopilot and prints one line a year.
+
 ## v10.0
 
 - Redesign: left rail on desktop, five bottom tabs on phones (Industry and Agency under More), breadcrumbs on every page, boxed cards. New Industry section holds Awards, Charts, Rivals and Hall of fame.

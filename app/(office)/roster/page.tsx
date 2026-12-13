@@ -98,12 +98,12 @@ export default function RosterPage() {
       {clients.length === 0 ? (
         <Empty title="Nobody on the books" body="Scout an actor, or wait for someone to walk in once the shop has a reputation." href="/talent" action="Search talent" />
       ) : view === "grid" ? (
-        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           {clients.map(({ client, work, flags }) => (
             <li key={client.personId}>
               <Link href={`/actors/${client.personId}`} className="block h-full border-t-2 border-brand pt-2 hover:text-accent">
-                <div className="aspect-[2/3] bg-alert">
-                  <Portrait path={client.profilePath} name={client.name} />
+                <div className="aspect-square overflow-hidden bg-alert">
+                  <Portrait path={client.profilePath} name={client.name} className="object-top" />
                 </div>
                 <div className="space-y-2 pt-2">
                   <div className="flex items-start justify-between gap-2">

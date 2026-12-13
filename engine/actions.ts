@@ -1,3 +1,4 @@
+import { next } from "./rng";
 import { backSmallProject } from "./backing";
 import { answerDirectingJob, assignDirector, directingFilm } from "./directing";
 import { challengeBlocks } from "./records";
@@ -36,6 +37,14 @@ export function book(state: GameState, amount: number, label: string, bucket: Le
 }
 
 export function bumpRep(state: GameState, delta: number): void {
+  // The last rungs are slow: past 70 each point of gain lands less often, so the top of the ladder takes years.
+  const rep = state.agency.reputation;
+  if (delta > 0 && rep >= 70) {
+    const odds = rep >= 90 ? 0.2 : rep >= 80 ? 0.4 : 0.7;
+    let kept = 0;
+    for (let i = 0; i < Math.round(delta); i++) if (next(state.rng) < odds) kept += 1;
+    delta = kept;
+  }
   state.agency.reputation = clamp(state.agency.reputation + delta, 1, 99);
   state.agency.tier = agencyTier(state.agency.reputation);
 }

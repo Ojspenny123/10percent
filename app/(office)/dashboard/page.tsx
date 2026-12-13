@@ -12,7 +12,7 @@ import { acceptOfferAction, declineOfferAction, eventAction, readInboxAction, wh
 import { Portrait } from "@/components/portrait";
 import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
-import { absWeek, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
+import { absWeek, agencyGoals, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
 import { recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
@@ -39,6 +39,7 @@ export default function DashboardPage() {
   const [lead, ...rest] = stories;
   const upcoming = calendar(state);
   const goal = seasonGoal(state);
+  const goals = agencyGoals(state);
   const moves = recentMoney(state);
   // Open events already have their own story above.
   const happened = state.lastTurn.filter((line) => !state.events.some((event) => !event.resolved && event.title === line));
@@ -178,6 +179,29 @@ export default function DashboardPage() {
             <p className="mt-2 font-black">{goal.title}</p>
             <p className="mb-2 text-sm text-muted">{goal.detail}</p>
             <Progress value={goal.progress} />
+          </section>
+          <section>
+            <SectionTitle>This year</SectionTitle>
+            <ul className="mt-2 space-y-3">
+              {goals.filter((g) => g.span === "year").map((g) => (
+                <li key={g.id}>
+                  <p className="text-sm font-bold">{g.done ? "Done: " : ""}{g.title}</p>
+                  <p className="mb-1 text-xs text-muted">{g.detail}</p>
+                  <Progress value={g.progress} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section>
+            <SectionTitle>Your legacy</SectionTitle>
+            <ul className="mt-2 space-y-2 text-sm">
+              {goals.filter((g) => g.span === "legacy").map((g) => (
+                <li key={g.id} className="flex items-start gap-2">
+                  <span aria-hidden className={`mt-1 h-3 w-3 shrink-0 rounded-full ${g.done ? "bg-brand" : "border-2 border-line"}`} />
+                  <span><span className={g.done ? "font-bold" : ""}>{g.title}</span><span className="block text-xs text-muted">{g.detail}</span></span>
+                </li>
+              ))}
+            </ul>
           </section>
           <section>
             <SectionTitle>Your clients</SectionTitle>
