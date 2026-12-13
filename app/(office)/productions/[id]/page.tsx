@@ -146,7 +146,8 @@ export default function ProductionDetailPage() {
           {directors.length || stable.length ? (
             <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
               <input type="hidden" name="id" value={production.id} />
-              <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? undefined} className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
+              <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? ""} required className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
+                    <option value="" disabled>Choose a director…</option>
                 {stable.length ? (
                   <optgroup label="Your clients">
                     {stable.map((director) => (
@@ -308,7 +309,7 @@ export default function ProductionDetailPage() {
     { id: "director", label: "Director", done: Boolean(production.directorId), node: directorCard ?? <p className="text-sm text-muted">Pick a script first.</p>, block: production.stage === "development" ? "Pick a script first." : undefined },
     { id: "cast", label: "Cast", done: hasLead, node: production.stage === "development" ? <p className="text-sm text-muted">Pick a script first.</p> : <div className="space-y-4">{packageCard}{plannerNode}</div>, block: production.stage === "development" ? "Pick a script first." : undefined },
     { id: "release", label: "Release and marketing", done: Boolean(production.push || production.slot), node: releaseCard ?? <p className="text-sm text-muted">Pick a script first.</p> },
-    { id: "pay", label: "Who pays and greenlight", done: false, node: <div className="space-y-4">{forecastNode}{moneyCard}</div> },
+    { id: "pay", label: "Who pays and greenlight", done: false, block: !production.directorId ? "Step 2 is missing: choose a director and press Attach." : !hasLead ? "Step 3 is missing: cast a lead." : undefined, node: <div className="space-y-4">{forecastNode}{moneyCard}</div> },
   ];
   const resume = wizardSteps.find((row) => !row.done)?.id ?? "pay";
   if (wizardOn) {
