@@ -150,8 +150,8 @@ export function settleDirector(state: GameState, project: Project): void {
   client.loyalty = clamp(client.loyalty + (flop ? -2 : 4), 1, 99);
   // Directors earn points on the gross, so a strong film pays well beyond the fee.
   const gross = project.totalGross ?? 0;
-  const pct = deal!.points;
-  const points = pct != null ? pct / 100 : label === "blockbuster" ? 0.03 : label === "hit" ? 0.015 : 0;
+  const pct = deal!.points ?? directorPoints(before.acclaim, project.id);
+  const points = pct / 100;
   const owed = Math.round(gross * points);
   const bonus = Math.round((owed * (client.contract?.commission ?? 10)) / 100 / 1000) * 1000;
   if (bonus > 0) {

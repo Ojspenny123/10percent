@@ -146,7 +146,8 @@ export default function ProductionDetailPage() {
           {directors.length || stable.length ? (
             <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
               <input type="hidden" name="id" value={production.id} />
-              <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? undefined} className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
+              <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? ""} required className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
+                    <option value="" disabled>Choose a director…</option>
                 {stable.length ? (
                   <optgroup label="Your clients">
                     {stable.map((director) => (
@@ -237,6 +238,7 @@ export default function ProductionDetailPage() {
                           </div>
                         ))}
                       </dl>
+                      <p className="mt-1 text-xs text-muted">Profit is on top of getting your {money(quote.upfront)} back, so a likely +{money(Math.max(0, outlook.likely.profit))} means your money back plus that much.</p>
                       <form action={financeAction} className="mt-auto pt-3">
                         <input type="hidden" name="id" value={production.id} />
                         <input type="hidden" name="plan" value={plan.id} />
@@ -302,20 +304,51 @@ export default function ProductionDetailPage() {
     ) ;
   })() : production.stage === "released" && production.distribution === "sale" ? <p className="text-sm text-muted">You sold this film outright, so there are no disc or streaming rights left to sell.</p> : null;
 
+  const moneyIn = production.stage === "released" && project && production.settlement ? (() => {
+    const rows = (active.state.payouts ?? []).filter((row) => row.projectId === project.id && row.kind === "profit").sort((a, b) => absWeek(a.due) - absWeek(b.due));
+    const received = rows.filter((row) => row.paid).reduce((sum, row) => sum + row.amount, 0);
+    const coming = rows.filter((row) => !row.paid).reduce((sum, row) => sum + row.amount, 0);
+    const putIn = production.settlement.spent;
+    const costs = (production.aftermarket ?? []).reduce((sum, sale) => sum + sale.cost, 0);
+    const profitNow = received - putIn - costs;
+    const profitEnd = received + coming - putIn - costs;
+    const line = "flex flex-wrap justify-between gap-2 border-b border-line py-1";
+    return (
+      <Card id="money-in">
+        <h2 className="font-black tracking-tight text-xl">Money into your account</h2>
+        <p className="mt-1 text-sm text-muted">What the film earns arrives in instalments. You get your own money back first, and anything above that is profit.</p>
+        <dl className="mt-3 grid gap-px bg-line text-center sm:grid-cols-4">
+          {([["You put in", putIn + costs, ""], ["Received so far", received, ""], ["Still to come", coming, ""], [profitEnd >= 0 ? "Profit when all is in" : "Loss when all is in", Math.abs(profitEnd), profitEnd >= 0 ? "text-good" : "text-accent"]] as const).map(([name, value, tone]) => (
+            <div key={name} className="bg-white py-2"><dt className="text-xs text-muted">{name}</dt><dd className={`text-lg font-black tabular-nums ${tone}`}>{money(value)}</dd></div>
+          ))}
+        </dl>
+        <p className="mt-2 text-sm">{profitNow >= 0 ? `You are ${money(profitNow)} in profit so far.` : `You are still ${money(-profitNow)} short of getting your money back.`}</p>
+        <ul className="mt-3 text-sm">
+          {rows.map((row) => (
+            <li key={row.id} className={line}>
+              <span>{formatDate(row.due)} · {row.label ?? "Takings from the cinema run and territory sales"}</span>
+              <span className="tabular-nums">{money(row.amount)} <span className={row.paid ? "text-good" : "text-muted"}>{row.paid ? "in your account" : "to come"}</span></span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    );
+  })() : null;
+
   const wizardOn = wizardOpen && (production.stage === "development" || production.stage === "packaging");
   const wizardSteps: WizardStep[] = [
     { id: "script", label: "Script", done: Boolean(concept), node: production.stage === "development" ? <div className="space-y-3"><p className="text-sm">Three scripts came back. Pick one to develop. The hook stays hidden until a test screening.</p>{conceptList}</div> : <div className="space-y-3">{scriptCard}</div>, block: production.stage === "development" ? "Pick a script to go on." : undefined },
     { id: "director", label: "Director", done: Boolean(production.directorId), node: directorCard ?? <p className="text-sm text-muted">Pick a script first.</p>, block: production.stage === "development" ? "Pick a script first." : undefined },
     { id: "cast", label: "Cast", done: hasLead, node: production.stage === "development" ? <p className="text-sm text-muted">Pick a script first.</p> : <div className="space-y-4">{packageCard}{plannerNode}</div>, block: production.stage === "development" ? "Pick a script first." : undefined },
     { id: "release", label: "Release and marketing", done: Boolean(production.push || production.slot), node: releaseCard ?? <p className="text-sm text-muted">Pick a script first.</p> },
-    { id: "pay", label: "Who pays and greenlight", done: false, node: <div className="space-y-4">{forecastNode}{moneyCard}</div> },
+    { id: "pay", label: "Who pays and greenlight", done: false, block: !production.directorId ? "Step 2 is missing: choose a director and press Attach." : !hasLead ? "Step 3 is missing: cast a lead." : undefined, node: <div className="space-y-4">{forecastNode}{moneyCard}</div> },
   ];
   const resume = wizardSteps.find((row) => !row.done)?.id ?? "pay";
   if (wizardOn) {
     return (
       <main>
         <PageHeader title={concept?.title ?? "Development"} lede={`${production.genre} · ${tierLabel(production.tier)} · ${production.stage}.`} />
-        <Wizard title={`Make your film: ${concept?.title ?? "new script"}`} steps={wizardSteps} storeKey={production.id} start={resume} onClose={() => setWizardOpen(false)} />
+        <Wizard title={`Make your film: ${concept?.title ?? "new script"}`} steps={wizardSteps} storeKey={production.id} start={resume} onClose={() => setWizardOpen(false)} notice={query.notice} error={query.error} />
       </main>
     );
   }
@@ -355,6 +388,7 @@ export default function ProductionDetailPage() {
               )}
             </Card>
           ) : null}
+          {moneyIn}
           {sellOn}
           {packageCard}
           {directorCard}

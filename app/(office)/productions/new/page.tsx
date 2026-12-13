@@ -126,7 +126,7 @@ export default function NewProductionPage() {
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
       {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
       <form action={developAction}>
-        <Wizard title="Start a new film" steps={steps} storeKey={fresh} start="size" keepMounted onClose={() => router.push("/productions")} finish={<button className={buttonClass()}>Pay $8K and read three scripts</button>} />
+        <Wizard title="Start a new film" steps={steps} storeKey={fresh} start="size" keepMounted notice={query.notice} error={query.error} onClose={() => router.push("/productions")} finish={<button className={buttonClass()}>Pay $8K and read three scripts</button>} />
       </form>
     </main>
   );

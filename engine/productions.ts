@@ -581,7 +581,7 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
       production.merch = merch;
       production.waterfall.lines.push({ label: "Merchandise and licensing", amount: merch, note: "Toys, games and tie-ins, paid over the next year on top of the film." });
       splitAmount(merch, 3).forEach((amount, index) => {
-        if (amount > 0) pushProfit(state, project.id, amount, addWeeks(state.date, [8, 26, 52][index]!));
+        if (amount > 0) pushProfit(state, project.id, amount, addWeeks(state.date, [8, 26, 52][index]!), "Merchandise and licensing");
       });
     }
   }
