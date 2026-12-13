@@ -26,6 +26,8 @@ import {
   pitchRole,
   packageOffer,
   setGoal,
+  startBreak,
+  endBreak,
   financeProduction,
   sellLibrary,
   sellAftermarket,
@@ -621,6 +623,17 @@ export const packageAction = nav(async (formData: FormData) => {
   const offerId = String(formData.get("offerId") || "");
   const directorId = Number(formData.get("directorId"));
   await withSave(`/offers?offer=${offerId}`, formData, (state) => packageOffer(state, offerId, directorId));
+});
+
+export const startBreakAction = nav(async (formData: FormData) => {
+  const personId = Number(formData.get("personId"));
+  const weeks = Number(formData.get("weeks"));
+  await withSave(`/actors/${personId}`, formData, (state) => startBreak(state, personId, weeks));
+});
+
+export const endBreakAction = nav(async (formData: FormData) => {
+  const personId = Number(formData.get("personId"));
+  await withSave(`/actors/${personId}`, formData, (state) => endBreak(state, personId));
 });
 
 export const goalAction = nav(async (formData: FormData) => {
