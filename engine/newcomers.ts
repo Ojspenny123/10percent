@@ -16,7 +16,7 @@ export const SCOUT_PLACES = [
   { id: "sydney", name: "Sydney", nationality: "Australia", cost: 22_000, names: "au" },
 ] as const;
 
-const NAMES: Record<string, { first: [string[], string[]]; last: string[] }> = {
+export const NAMES: Record<string, { first: [string[], string[]]; last: string[] }> = {
   uk: { first: [["Imogen", "Freya", "Niamh", "Tamsin", "Orla"], ["Alfie", "Rory", "Callum", "Idris", "Jude"]], last: ["Ashcombe", "Merriweather", "Penhallow", "Okafor-Lyle", "Thackray", "Vale"] },
   us: { first: [["Marisol", "Harper", "Delaney", "Zuri", "Quinn"], ["Dashiell", "Teo", "Booker", "Anders", "Cruz"]], last: ["Vandersloot", "Okonkwo-Hayes", "Larkspur", "Bellweather", "Ostrander", "Quill"] },
   ng: { first: [["Adaeze", "Temiloluwa", "Chiamaka", "Ife"], ["Chidubem", "Olumide", "Tobenna", "Femi"]], last: ["Adebayo-Cole", "Nwachukwu", "Ogunleye", "Eze-Martins", "Balogun"] },

@@ -1,6 +1,6 @@
 import { campaignWeight, logRoom } from "./rooms";
 import { onBreak } from "./breaks";
-import { GENRES } from "./constants";
+import { GENRES, JOB_EVENT_TYPES } from "./constants";
 import { sideRng } from "./career";
 import { nextId } from "./generate";
 import { actorFit, book } from "./actions";
@@ -166,7 +166,7 @@ type Waiting = { id: string; title: string; href: string };
 export function openDecisions(state: GameState): Waiting[] {
   const rows: Waiting[] = [];
   for (const event of state.events) {
-    if (event.resolved || !event.choices?.length || event.type === "directing_job") continue;
+    if (event.resolved || !event.choices?.length || JOB_EVENT_TYPES.includes(event.type)) continue;
     if (event.expires && cmpDate(event.expires, state.date) < 0) continue;
     rows.push({ id: event.id, title: event.title, href: `/dashboard#event-${event.id}` });
   }

@@ -10,6 +10,7 @@ import {
   TITLE_PARTS,
 } from "./constants";
 import { characterName, loglineFor, scriptNote } from "./copy";
+import { applyWriter } from "./writers";
 import { awardTrack, clamp, expectedFee, genreFit, isEligible, preferredGenres, seedStats, traitsFor } from "./people";
 import { chance, float, int, pick, weightedPick, type RngState } from "./rng";
 import { addWeeks, busyPeople, shootEnd } from "./schedule";
@@ -396,6 +397,7 @@ export function spawnFilm(
   });
   noteGenre(state, genre);
   state.projects.push(project);
+  if (!options.historical) applyWriter(state, project);
   return project;
 }
 

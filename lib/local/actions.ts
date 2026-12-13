@@ -28,6 +28,8 @@ import {
   setGoal,
   startBreak,
   endBreak,
+  signWriter,
+  releaseWriter,
   financeProduction,
   sellLibrary,
   sellAftermarket,
@@ -634,6 +636,18 @@ export const startBreakAction = nav(async (formData: FormData) => {
 export const endBreakAction = nav(async (formData: FormData) => {
   const personId = Number(formData.get("personId"));
   await withSave(`/actors/${personId}`, formData, (state) => endBreak(state, personId));
+});
+
+export const signWriterAction = nav(async (formData: FormData) => {
+  const writerId = Number(formData.get("writerId"));
+  const commission = number(formData, "commission", 10, 5, 20);
+  const years = Math.round(number(formData, "years", 2, 1, 5));
+  await withSave(`/writers/${writerId}`, formData, (state) => signWriter(state, writerId, { commission, years }));
+});
+
+export const releaseWriterAction = nav(async (formData: FormData) => {
+  const writerId = Number(formData.get("writerId"));
+  await withSave("/writers", formData, (state) => releaseWriter(state, writerId));
 });
 
 export const goalAction = nav(async (formData: FormData) => {

@@ -403,3 +403,6 @@ export const STAKES = [
   "the lights come up",
   "winter closes the road",
 ];
+
+/** Invitations that lapse by themselves and never hold up the week. */
+export const JOB_EVENT_TYPES = ["directing_job", "writing_job", "director_pitch"];

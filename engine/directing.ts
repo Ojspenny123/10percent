@@ -5,6 +5,7 @@ import { nextId, spawnFilm } from "./generate";
 import { clamp } from "./people";
 import { chance } from "./rng";
 import { addWeeks, formatDate, scheduleConflict, shootEnd } from "./schedule";
+import { directorTakesWriting } from "./writers";
 import type { BudgetTier, Catalog, Client, GameState, Project } from "./types";
 
 export function canDirect(client: Client): boolean {
@@ -34,13 +35,20 @@ function roster(state: GameState): Client[] {
 export function directorPoints(acclaim: number, seed: string): number {
   let hash = 11;
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) % 10007;
-  const base = acclaim >= 85 ? 2.5 : acclaim >= 70 ? 1.8 : acclaim >= 55 ? 1.0 : 0.4;
+  const base = acclaim >= 92 ? 3.5 : acclaim >= 85 ? 2.5 : acclaim >= 70 ? 1.8 : acclaim >= 55 ? 1.0 : 0.4;
   const roll = hash % 100;
   const lift = roll < 22 ? 2 : roll < 45 ? 1.4 : 1;
   return Math.round(base * lift * 10) / 10;
 }
 
-export function assignDirector(state: GameState, project: Project, client: Client, fee: number): void {
+/** Some directors write what they direct. The same answer at the offer and when it is taken. */
+export function directorWrites(client: Client, project: Project): boolean {
+  let hash = 7;
+  for (let i = 0; i < project.id.length; i++) hash = (hash * 31 + project.id.charCodeAt(i)) % 10007;
+  return directorRatings(client).acclaim >= 50 && hash % 100 < 30;
+}
+
+export function assignDirector(state: GameState, project: Project, client: Client, fee: number, options: { writes?: boolean } = {}): void {
   const ratings = directorRatings(client);
   project.directorId = client.personId;
   project.directorName = client.name;
@@ -49,6 +57,7 @@ export function assignDirector(state: GameState, project: Project, client: Clien
   project.clientDirector = { personId: client.personId, fee, paid: false, points: directorPoints(ratings.acclaim, project.id) };
   project.playerInvolved = true;
   if (client.primaryFocus !== "Director") client.primaryFocus = "Both";
+  if (options.writes) directorTakesWriting(project, client, Math.round(ratings.acclaim * 0.95));
 }
 
 export function discard(state: GameState, project: Project): void {
@@ -77,11 +86,11 @@ export function directingFilm(state: GameState, catalog: Catalog, client: Client
 export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
   // A job nobody answered goes to someone else.
   for (const event of state.events) {
-    if (event.type !== "directing_job") continue;
+    if (event.type !== "directing_job" && event.type !== "director_pitch") continue;
     const project = state.projects.find((row) => row.id === event.projectId);
     if (!project || project.clientDirector) continue;
     if (!event.resolved && formatDate(event.expires) !== formatDate(state.date)) continue;
-    event.resolved ??= "directing_pass";
+    event.resolved ??= event.type === "director_pitch" ? "pitch_pass" : "directing_pass";
     discard(state, project);
   }
   for (const client of roster(state)) {
@@ -91,17 +100,19 @@ export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
     const rng = sideRng(state, 1300 + (client.personId % 9973));
     if (!chance(rng, client.primaryFocus === "Director" ? 0.12 : 0.05)) continue;
     const { acclaim } = directorRatings(client);
-    const tier: BudgetTier = acclaim >= 82 ? "studio" : acclaim >= 68 ? "mid" : acclaim >= 50 ? "indie" : "micro-indie";
+    // The best directors are offered the biggest pictures, about one job in three.
+    const tier: BudgetTier = acclaim >= 88 && chance(sideRng(state, 1500 + (client.personId % 9973)), 0.35) ? "tentpole" : acclaim >= 82 ? "studio" : acclaim >= 68 ? "mid" : acclaim >= 50 ? "indie" : "micro-indie";
     const main = state.rng;
     state.rng = sideRng(state, 1400 + (client.personId % 9973));
     const film = directingFilm(state, catalog, client, tier);
     state.rng = main;
     if (!film) continue;
-    const fee = directorRate(tier, acclaim);
+    const writes = directorWrites(client, film);
+    const fee = writes ? Math.round((directorRate(tier, acclaim) * 1.4) / 1000) * 1000 : directorRate(tier, acclaim);
     const stars = film.cast.slice(0, 2).map((member) => member.name).join(" and ");
     const id = nextId(state, "evt");
     const title = `Directing offer: ${film.title} for ${client.name}`;
-    const body = `${film.studio} want ${client.name} to direct this ${film.genres[0]!.toLowerCase()}${stars ? ` with ${stars}` : ""}. Fee $${fee.toLocaleString("en-US")}. Shoots from ${formatDate(film.shootStart)} for ${film.shootWeeks} weeks.`;
+    const body = `${film.studio} want ${client.name} to ${writes ? "write and direct" : "direct"} this ${film.genres[0]!.toLowerCase()}${stars ? ` with ${stars}` : ""}. Fee $${fee.toLocaleString("en-US")}${writes ? ", writing included" : ""}. Shoots from ${formatDate(film.shootStart)} for ${film.shootWeeks} weeks.`;
     state.events.unshift({
       id,
       type: "directing_job",
@@ -120,6 +131,77 @@ export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
   }
 }
 
+/** A director comes to you with a script they wrote and want to direct. */
+export function offerDirectorPitches(state: GameState, catalog: Catalog): void {
+  if (state.events.some((event) => event.type === "director_pitch" && !event.resolved)) return;
+  for (const client of roster(state)) {
+    if (onBreak(state, client.personId) || client.retired) continue;
+    if (client.primaryFocus !== "Director" && client.primaryFocus !== "Both") continue;
+    const { acclaim } = directorRatings(client);
+    if (acclaim < 45) continue;
+    const rng = sideRng(state, 1700 + (client.personId % 9973));
+    if (!chance(rng, client.primaryFocus === "Director" ? 0.045 : 0.02)) continue;
+    const tier: BudgetTier = acclaim >= 88 ? "tentpole" : acclaim >= 80 ? "studio" : acclaim >= 66 ? "mid" : "indie";
+    const main = state.rng;
+    state.rng = sideRng(state, 1800 + (client.personId % 9973));
+    const film = directingFilm(state, catalog, client, tier);
+    state.rng = main;
+    if (!film) continue;
+    const studioFee = Math.round((directorRate(tier, acclaim) * 1.4) / 1000) * 1000;
+    const id = nextId(state, "evt");
+    const title = `${client.name} has written a script: ${film.title}`;
+    const body = `A ${film.genres[0]!.toLowerCase()} they want to write and direct. Studios would make it as a ${tier} picture for about $${studioFee.toLocaleString("en-US")}, writing included, or you can back a small version yourself for $100,000 and keep more of it.`;
+    state.events.unshift({
+      id,
+      type: "director_pitch",
+      title,
+      body,
+      personId: client.personId,
+      projectId: film.id,
+      date: { ...state.date },
+      expires: addWeeks(state.date, 3),
+      choices: [
+        { id: "pitch_sell", label: "Take it to the studios", hint: "A full-size film they write and direct. Your commission lands when the shoot starts." },
+        { id: "pitch_back", label: "Back a small version ($100,000)", hint: "An indie they write and direct. You spend development money and carry the risk." },
+        { id: "pitch_pass", label: "Pass", hint: "They shelve the script." },
+      ],
+    });
+    state.inbox.unshift({ id: `in_${++state.seq}`, date: { ...state.date }, kind: "event", title, body, refId: id, href: `/dashboard#event-${id}`, read: false, resolved: false });
+    return;
+  }
+}
+
+export function answerDirectorPitch(state: GameState, catalog: Catalog | undefined, client: Client | undefined, project: Project | undefined, choice: string): string {
+  if (!project || !client) return "That script has gone.";
+  if (choice === "pitch_pass") {
+    discard(state, project);
+    return `${client.name} puts the script in a drawer.`;
+  }
+  const { acclaim } = directorRatings(client);
+  if (choice === "pitch_sell") {
+    if (scheduleConflict(state, client.personId, project.prepStart, shootEnd(project), project.id)) {
+      discard(state, project);
+      return `${client.name} is no longer free for those dates, so the studios moved on.`;
+    }
+    assignDirector(state, project, client, directorRate(project.budgetTier, acclaim), { writes: true });
+    return `${project.studio} buys it. ${client.name} is writing and directing ${project.title} from ${formatDate(project.shootStart)}.`;
+  }
+  const cost = 100_000;
+  if (state.agency.cash < cost) {
+    discard(state, project);
+    return `You cannot cover the $${cost.toLocaleString("en-US")}, so ${client.name}'s script went nowhere.`;
+  }
+  const title = project.title;
+  discard(state, project);
+  if (!catalog) return `${client.name}'s film could not be set up.`;
+  const small = directingFilm(state, catalog, client, "indie");
+  if (!small) return `There is no room in ${client.name}'s diary for it.`;
+  small.title = title;
+  book(state, -cost, `Directing development · ${client.name}`, "production");
+  assignDirector(state, small, client, 600_000, { writes: true });
+  return `${client.name} is writing and directing ${small.title} from ${formatDate(small.shootStart)}. It is on their calendar and career.`;
+}
+
 export function answerDirectingJob(state: GameState, client: Client | undefined, project: Project | undefined, take: boolean): string {
   if (!project) return "That job has gone.";
   if (!take || !client) {
@@ -131,8 +213,9 @@ export function answerDirectingJob(state: GameState, client: Client | undefined,
     return `${client.name} is no longer free for those dates, so the studio moved on.`;
   }
   const fee = directorRate(project.budgetTier, directorRatings(client).acclaim);
-  assignDirector(state, project, client, fee);
-  return `${client.name} is directing ${project.title} from ${formatDate(project.shootStart)}.`;
+  const writes = directorWrites(client, project);
+  assignDirector(state, project, client, fee, { writes });
+  return `${client.name} is ${writes ? "writing and directing" : "directing"} ${project.title} from ${formatDate(project.shootStart)}.`;
 }
 
 /** What a finished film does for the client who directed it. */

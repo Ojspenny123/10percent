@@ -41,6 +41,7 @@ export default function ProjectPage() {
             <div><dt className="text-muted">Kind</dt><dd>{project.kind === "film" ? "Film" : project.format}</dd></div>
             <div><dt className="text-muted">Genre</dt><dd>{project.genres.join(" / ")}</dd></div>
             <div><dt className="text-muted">Director</dt><dd><Explain tip={`Acclaim ${project.directorAcclaim}, commercial pull ${project.directorPull}.`}>{project.directorId ? <Link href={`/actors/${project.directorId}`} className="underline">{project.directorName}</Link> : project.directorName}</Explain></dd></div>
+            {project.writerName ? <div><dt className="text-muted">Written by</dt><dd><Explain tip={`Craft ${project.writerCraft ?? "?"}. A strong script lifts the critics and the audience.`}>{project.writtenByDirector ? `${project.writerName} (also directs)` : project.writerId ? <Link href={`/writers/${project.writerId}`} className="underline">{project.writerName}</Link> : project.writerName}</Explain></dd></div> : null}
             <div><dt className="text-muted">Studio</dt><dd>{project.studio}</dd></div>
             <div><dt className="text-muted">Budget</dt><dd><Explain tip={`${project.budgetTier}. Marketing ${money(project.marketing)}.`}>{money(project.budget)}</Explain></dd></div>
             <div><dt className="text-muted">Phase</dt><dd>{phase.label}</dd></div>

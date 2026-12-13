@@ -232,6 +232,7 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
               <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                 <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>
                 <span className="block whitespace-nowrap text-xs font-normal text-muted">{film.released}</span>
+                {film.wrote ? <span className="mt-1 mr-1 inline-block whitespace-nowrap rounded-full bg-[#fff1cc] px-2 py-0.5 text-xs font-semibold text-[#6b4500]">Wrote it too</span> : null}
                 {film.franchise ? <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-wash px-2 py-0.5 text-xs font-semibold text-brand">{film.franchise.number > 1 ? `Film ${film.franchise.number} · ` : "Film 1 · "}{film.franchise.title}</span> : null}
               </th>
               <td className={CELL}>{film.genre}</td>
