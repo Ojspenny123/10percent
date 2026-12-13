@@ -110,3 +110,18 @@ describe("rival bids", () => {
     expect(offer.status).toBe("expired");
   });
 });
+
+describe("agents and events", () => {
+  it("an agent on full autonomy settles trouble for their client, and one that asks does not", () => {
+    for (const autonomy of ["full", "important"] as const) {
+      const { state, client } = fresh(31);
+      state.agents = [{ id: "ag1", name: "Dana Reyes", tier: "Agent", specialty: "Film", genre: "Drama", negotiation: 50, network: 50, judgement: 50, loyalty: 50, salary: 1000, capacity: 5, earnings: 0, autonomy, feeThreshold: 1_000_000 } as never];
+      client.agentId = "ag1";
+      state.events.unshift({ id: "evt_a", type: "scandal", title: "A messy story", body: "", personId: client.personId, date: { ...state.date }, expires: { year: state.date.year + 1, week: 1 }, choices: [{ id: "apologize", label: "a", hint: "" }, { id: "ignore", label: "b", hint: "" }, { id: "spin", label: "c", hint: "" }] } as never);
+      const after = advanceWeeks(state, catalog, 1).state;
+      const settled = after.events.find((e) => e.id === "evt_a")?.resolved;
+      if (autonomy === "full") expect(settled).toBe("spin");
+      else expect(settled).toBeFalsy();
+    }
+  });
+});

@@ -1,5 +1,11 @@
 # Changelog
 
+## v10.3
+
+- Agents now settle events (scandal, injury, feud, poach, burnout and so on) for their clients, not only offers. "Decides everything" takes all of it, "Asks me about big or close calls" keeps franchise talks, poaching, breakdowns and unhappy clients for you. None of the agent choices spend money.
+- The Agents page lists clients who have no agent, since nobody can decide for them.
+- A week no longer stops on an event that an agent has already handled.
+
 ## v10.2
 
 - Rival bids on good offers (two weeks to answer), and rivals credited with their clients' awards.

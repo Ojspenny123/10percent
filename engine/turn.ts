@@ -204,21 +204,45 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   tickRecords(state);
   trim(state);
   tickV7(state, catalog, Boolean(options.autoResolveEvents));
-  if (!options.autoResolveEvents) settleWithAgents(state);
+  if (!options.autoResolveEvents) settleWithAgents(state, catalog);
   markInformationalRead(state);
   state.lastAutosave = { ...state.date };
   migrateCareer(state);
   resolveInsolvency(state);
   state.agency.tier = agencyTier(state.agency.reputation);
   if (!options.autoResolveEvents && openDecisions(state).length > 0) return true;
-  return paused;
+  return paused && state.events.some((e) => !e.resolved && e.choices?.length && e.type !== "directing_job");
 }
 
-function settleWithAgents(state: GameState): void {
+/** What an agent does with each kind of trouble. Nothing here spends the agency's money. */
+const AGENT_EVENT_CHOICE: Record<string, string> = {
+  scandal: "spin", injury: "delay", feud: "mediate", strike: "support_strike", leave: "grant_leave", indie: "pass_indie",
+  franchise: "caution_franchise", viral: "stay_quiet", director: "back_actor", delay: "accept_delay", poach: "persuade",
+  burnout: "rest", breakdown: "clear_calendar", comeback: "reinvent_tv",
+};
+
+function settleEventsWithAgents(state: GameState, catalog: Catalog, note: (text: string) => void): void {
+  for (const event of [...state.events]) {
+    if (event.resolved || !event.choices?.length || !event.personId) continue;
+    const choice = AGENT_EVENT_CHOICE[event.type];
+    if (!choice || !event.choices.some((c) => c.id === choice)) continue;
+    const client = state.clients.find((c) => c.personId === event.personId && c.agency === "player");
+    const agent = client?.agentId ? state.agents?.find((a) => a.id === client.agentId) : undefined;
+    // "Decides everything" takes the lot. "Big or close calls" keeps the franchise talks and the unhappy clients for you.
+    if (!client || !agent || agent.autonomy === "important") continue;
+    if (agent.autonomy === "threshold" && (event.type === "franchise" || event.type === "poach" || event.type === "breakdown" || client.loyalty < 42)) continue;
+    const label = event.choices.find((c) => c.id === choice)!.label;
+    const result = applyEventChoice(state, event.id, choice, catalog);
+    if (result.ok) note(`${agent.name} handled "${event.title}" for ${client.name}: ${label.toLowerCase()}.`);
+  }
+}
+
+function settleWithAgents(state: GameState, catalog: Catalog): void {
   const note = (text: string) => {
     state.agentNotes ??= [];
     state.agentNotes.unshift({ date: { ...state.date }, text });
   };
+  settleEventsWithAgents(state, catalog, note);
   // Best-paid first, so a clash costs the lesser job.
   const pending = state.offers.filter((offer) => offer.status === "pending").sort((x, y) => y.fee - x.fee);
   for (const offer of pending) {
