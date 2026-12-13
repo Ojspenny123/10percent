@@ -34,7 +34,7 @@ function roster(state: GameState): Client[] {
 export function directorPoints(acclaim: number, seed: string): number {
   let hash = 11;
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) % 10007;
-  const base = acclaim >= 85 ? 2.5 : acclaim >= 70 ? 1.8 : acclaim >= 55 ? 1.0 : 0.4;
+  const base = acclaim >= 92 ? 3.5 : acclaim >= 85 ? 2.5 : acclaim >= 70 ? 1.8 : acclaim >= 55 ? 1.0 : 0.4;
   const roll = hash % 100;
   const lift = roll < 22 ? 2 : roll < 45 ? 1.4 : 1;
   return Math.round(base * lift * 10) / 10;
@@ -91,7 +91,8 @@ export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
     const rng = sideRng(state, 1300 + (client.personId % 9973));
     if (!chance(rng, client.primaryFocus === "Director" ? 0.12 : 0.05)) continue;
     const { acclaim } = directorRatings(client);
-    const tier: BudgetTier = acclaim >= 82 ? "studio" : acclaim >= 68 ? "mid" : acclaim >= 50 ? "indie" : "micro-indie";
+    // The best directors are offered the biggest pictures, about one job in three.
+    const tier: BudgetTier = acclaim >= 88 && chance(sideRng(state, 1500 + (client.personId % 9973)), 0.35) ? "tentpole" : acclaim >= 82 ? "studio" : acclaim >= 68 ? "mid" : acclaim >= 50 ? "indie" : "micro-indie";
     const main = state.rng;
     state.rng = sideRng(state, 1400 + (client.personId % 9973));
     const film = directingFilm(state, catalog, client, tier);

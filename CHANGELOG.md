@@ -1,5 +1,9 @@
 # Changelog
 
+## v10.8
+
+- Directing offers: clients with acclaim 88 or more are offered tentpole films about one time in three (fees up to about $21M). Acclaim 92 and up earn 3.5% of the gross as a base, up from 2.5%.
+
 ## v10.7
 
 - Directed films carry a franchise tag (Film 2, and so on), and a Franchises section under them lists every film in the series, who directed each and the takings.
