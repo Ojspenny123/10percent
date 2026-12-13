@@ -35,3 +35,4 @@ export * from "./directing";
 export * from "./goals";
 export * from "./festivals";
 export * from "./aftermarket";
+export * from "./breaks";

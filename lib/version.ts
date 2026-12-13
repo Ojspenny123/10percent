@@ -1,10 +1,11 @@
-export const APP_VERSION = "10.5";
+export const APP_VERSION = "10.6";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Clients can take a break. Plan one from their profile: it starts after their last booked job, no new offers, directing jobs or invites come in while it lasts, and you can end it early.",
   "Own films pay you back faster: your stake and half the takings land 2 weeks after release. The Money tab now shows where money came from, where it went, and what each of your films has returned.",
   "A new look across the game: cards, rounded buttons and tags like the designs. The Desk now has a \"Needs you\" list with buttons, a clients list with status tags, and a stats panel. Client profiles, Talent, Roster, Productions and Hall of fame follow the same style.",
   "Making your own film is now a step-by-step window: size, genre, dates, scripts, director, cast, release, then who pays. The last step shows what it costs, the box office it needs to break even, and the likely profit for each way of paying.",

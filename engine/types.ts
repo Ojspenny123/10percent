@@ -491,7 +491,9 @@ export type Hold = {
   start: GameDate;
   end: GameDate;
   reason: string;
-  kind?: "personal" | "pilot" | "franchise" | "series";
+  kind?: "personal" | "pilot" | "franchise" | "series" | "break";
+  /** Break holds: set once the break has actually started. */
+  began?: boolean;
   projectId?: string;
   /** Pilot holds show a status through this date without blocking the gaps. */
   until?: GameDate;

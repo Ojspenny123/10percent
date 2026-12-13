@@ -1,4 +1,5 @@
 import { book } from "./actions";
+import { onBreak } from "./breaks";
 import { sideRng } from "./career";
 import { nextId, spawnFilm } from "./generate";
 import { clamp } from "./people";
@@ -84,6 +85,7 @@ export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
     discard(state, project);
   }
   for (const client of roster(state)) {
+    if (onBreak(state, client.personId)) continue;
     if (client.primaryFocus !== "Director" && client.primaryFocus !== "Both") continue;
     if (state.events.some((event) => event.type === "directing_job" && event.personId === client.personId && !event.resolved)) continue;
     const rng = sideRng(state, 1300 + (client.personId % 9973));

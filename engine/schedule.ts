@@ -384,12 +384,12 @@ export function workStatus(state: GameState, personId: number, date = state.date
   }
   const hold = activeHold(state.holds.filter((item) => item.kind !== "pilot"), personId, date);
   if (hold && (best.status === "AVAILABLE" || best.status === "POST_PRODUCTION" || best.status === "AIRING")) {
-    const label = hold.kind === "franchise" ? "Franchise hold" : hold.kind === "series" ? "Series lock" : "On hold";
+    const label = hold.kind === "franchise" ? "Franchise hold" : hold.kind === "series" ? "Series lock" : hold.kind === "break" ? "On a break" : "On hold";
     return {
       status: "IN_PREP",
       progress: 50,
       label,
-      detail: hold.reason,
+      detail: hold.kind === "break" ? `Back ${formatDate(hold.end)}. No new offers until then.` : hold.reason,
       weeksRemaining: Math.max(0, absWeek(hold.end) - absWeek(date)),
       projectId: hold.projectId ?? hold.id,
       title: hold.reason,

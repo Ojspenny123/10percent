@@ -1,4 +1,5 @@
 import { campaignWeight, logRoom } from "./rooms";
+import { onBreak } from "./breaks";
 import { GENRES } from "./constants";
 import { sideRng } from "./career";
 import { nextId } from "./generate";
@@ -737,7 +738,7 @@ function tickPeople(state: GameState, catalog: Catalog, autoResolve: boolean): v
 
 function maybeDirect(state: GameState, rng: ReturnType<typeof sideRng>): void {
   if (state.events.some((event) => !event.resolved && event.type === "wants_direct")) return;
-  const players = state.clients.filter((client) => client.agency === "player" && client.contract);
+  const players = state.clients.filter((client) => client.agency === "player" && client.contract && !onBreak(state, client.personId));
   if (!players.length || !chance(rng, 0.08)) return;
   const client = pick(rng, players);
   const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : 35;
@@ -773,7 +774,7 @@ function maybeDirect(state: GameState, rng: ReturnType<typeof sideRng>): void {
 }
 
 function maybeTalkInvite(state: GameState, rng: ReturnType<typeof sideRng>): void {
-  const players = state.clients.filter((client) => client.agency === "player" && client.stats.starPower >= 35);
+  const players = state.clients.filter((client) => client.agency === "player" && client.stats.starPower >= 35 && !onBreak(state, client.personId));
   if (!players.length || !chance(rng, 0.12)) return;
   const client = pick(rng, players);
   const home = cityOf(state);

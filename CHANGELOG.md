@@ -1,5 +1,9 @@
 # Changelog
 
+## v10.6
+
+- Client breaks: plan 4 weeks to a year off from a client's profile. It starts after their last booked job, blocks all new work, and stops offers, directing jobs, talk invites and brand deals for them until it ends. End it early any time. You are told when it starts and when they are back.
+
 ## v10.5
 
 - Own films pay back faster: half of your takings (the money you put in first) arrives 2 weeks after release, the rest within 4 months, instead of three slow instalments over 30 weeks. Films already released are rescheduled; nothing already paid changes.

@@ -2,6 +2,7 @@ import { fitAroundContracts, underContract } from "./series-contracts";
 import { settleBacking } from "./backing";
 import { offerDirectingJobs, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
+import { onBreak, tickBreaks } from "./breaks";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
 import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
 import { tickRecords } from "./records";
@@ -199,6 +200,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   markProgress(state);
   tickRooms(state, catalog);
   tickLife(state);
+  tickBreaks(state);
   fadeReputation(state);
   closeRuns(state);
   tickRecords(state);
@@ -310,7 +312,7 @@ function offerRegional(state: GameState, catalog: Catalog): void {
   state.rng = sideRng(state, 8800 + state.date.year * 52 + state.date.week);
   try {
     if (!chance(state.rng, city.hub === "secondary" ? 0.18 : 0.28)) return;
-    const clients = state.clients.filter((client) => client.agency === "player" && client.contract);
+    const clients = state.clients.filter((client) => client.agency === "player" && client.contract && !onBreak(state, client.personId));
     if (!clients.length) return;
     createPlayerOffer(state, catalog, pick(state.rng, clients), "film", true);
   } finally {
@@ -689,7 +691,7 @@ function generateOffers(state: GameState, catalog: Catalog): void {
   materializeFranchises(state, catalog);
   const agent = state.agency.staff.find((s) => s.role === "junior_agent")?.level ?? 0;
   for (const client of state.clients) {
-    if (client.agency !== "player" || !client.contract) continue;
+    if (client.agency !== "player" || !client.contract || onBreak(state, client.personId)) continue;
     const pending = state.offers.filter((o) => o.personId === client.personId && o.status === "pending").length;
     if (pending >= 2) continue;
     // A pure director is not sent acting parts. Their work comes as directing offers.
@@ -706,7 +708,7 @@ function generateOffers(state: GameState, catalog: Catalog): void {
   }
   if (hasUpgrade(state, "casting")) {
     for (const client of state.clients) {
-      if (client.agency !== "player" || !client.contract) continue;
+      if (client.agency !== "player" || !client.contract || onBreak(state, client.personId)) continue;
       if (state.offers.filter((offer) => offer.personId === client.personId && offer.status === "pending").length >= 2) continue;
       withSide(state, 8800 + client.personId + state.date.week, () => {
         if (!chance(state.rng, 0.04)) return;
@@ -741,6 +743,7 @@ function maybeSideOffer(state: GameState, catalog: Catalog, client: Client): voi
 }
 
 function createPlayerOffer(state: GameState, catalog: Catalog, client: Client, forcedKind?: "film" | "series", regional = false): void {
+  if (onBreak(state, client.personId)) return;
   const rng = state.rng;
   const kind = forcedKind ?? (client.fame === "Icon" ? "film" : chance(rng, 0.24) ? "series" : "film");
   const slot = roleForClient(rng, client, kind, ageOn(client.birthday, state.date));
@@ -1155,7 +1158,7 @@ function generateInbound(state: GameState, catalog: Catalog): void {
 }
 
 function generateBrands(state: GameState): void {
-  const candidates = state.clients.filter((c) => c.agency === "player" && c.contract && c.stats.marketability >= 60);
+  const candidates = state.clients.filter((c) => c.agency === "player" && c.contract && c.stats.marketability >= 60 && !onBreak(state, c.personId));
   if (candidates.length === 0 || !chance(state.rng, 0.12)) return;
   const client = pick(state.rng, candidates);
   if (state.brandDeals.some((d) => d.personId === client.personId && (d.status === "offered" || d.status === "active"))) return;
