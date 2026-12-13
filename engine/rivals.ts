@@ -1,5 +1,6 @@
 import { RIVALS } from "./constants";
-import { makeRng, next, pick } from "./rng";
+import { makeRng, next, pick, weightedPick } from "./rng";
+import { absWeek, addWeeks } from "./schedule";
 import type { Catalog, GameState, Rival, RivalSize } from "./types";
 import { CITIES, cityById } from "./places";
 
@@ -177,6 +178,43 @@ export function tickRivals(state: GameState): void {
   if (next(rng) < 0.03) collapseOne(state, rng);
   if (next(rng) < 0.05) openBoutique(state, rng);
   if (next(rng) < 0.08) rivalNews(state, rng);
+  tickRivalBids(state);
+}
+
+/**
+ * Other agencies chase the same parts. A good offer can draw a rival pitching its own client, and the studio
+ * gives you two weeks to say yes before it goes with them.
+ */
+function tickRivalBids(state: GameState): void {
+  const now = absWeek(state.date);
+  for (const offer of state.offers) {
+    if (offer.status !== "pending") continue;
+    if (offer.rivalBid) {
+      if (absWeek(offer.rivalBid.until) > now) continue;
+      offer.status = "expired";
+      const project = state.projects.find((p) => p.id === offer.projectId);
+      if (project?.openRole?.forPersonId === offer.personId) project.openRole = null;
+      const client = state.clients.find((c) => c.personId === offer.personId);
+      if (client) {
+        client.mood = client.mood === "Furious" ? "Furious" : "Unhappy";
+        client.loyalty = Math.max(1, client.loyalty - 3);
+      }
+      const rival = state.rivals.find((r) => r.id === offer.rivalBid!.rivalId);
+      if (rival) rival.relationship = Math.max(-80, (rival.relationship ?? 0) - 2);
+      state.inbox.unshift({ id: `in_${++state.seq}`, date: { ...state.date }, kind: "offer", title: `${offer.rivalBid.name} got the part`, body: `${offer.character} in ${project?.title ?? "the film"} went to their client while you were deciding.`, href: "/offers", read: false, resolved: false });
+      continue;
+    }
+    // Not on day one: the offer has to have sat for a week, and only the better parts draw a rival.
+    if (now - absWeek(offer.created) < 1 || offer.fee < 150_000 || offer.billing > 3) continue;
+    const roll = ((Math.imul(state.seed ^ now, 2654435761) ^ Math.imul(offer.id.length * 31 + offer.fee, 40503)) >>> 0) / 4294967296;
+    if (roll > 0.12) continue;
+    const project = state.projects.find((p) => p.id === offer.projectId);
+    const weights = state.rivals.map((r) => (r.size === "mega" ? 2 : r.size === "mid" ? 1.2 : 0.5) * (r.strategy === "Poacher" ? 3 : r.strategy === "Cautious" ? 0.3 : r.strategy === "Prestige" && (project?.budgetTier === "indie" || project?.budgetTier === "micro-indie") ? 3 : r.strategy === "Commercial" && (project?.budgetTier === "tentpole" || project?.budgetTier === "studio") ? 3 : 1));
+    if (!state.rivals.length) return;
+    const rival = weightedPick(state.rng, state.rivals, weights);
+    offer.rivalBid = { rivalId: rival.id, name: rival.name, until: addWeeks(state.date, 2) };
+    state.inbox.unshift({ id: `in_${++state.seq}`, date: { ...state.date }, kind: "offer", title: `${rival.name} wants ${offer.character} for their own client`, body: `The studio is weighing it. Answer on ${project?.title ?? "the offer"} within two weeks or it may go.`, href: `/offers?offer=${offer.id}`, read: false, resolved: false });
+  }
 }
 
 function mergeBoutiques(state: GameState, rng: ReturnType<typeof makeRng>): void {

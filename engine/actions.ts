@@ -1,4 +1,5 @@
 import { next } from "./rng";
+import { festivalBeforeRelease, nextFestival } from "./festivals";
 import { backSmallProject } from "./backing";
 import { answerDirectingJob, assignDirector, directingFilm } from "./directing";
 import { challengeBlocks } from "./records";
@@ -829,6 +830,7 @@ export function submitFestival(input: GameState, projectId: string, festivalId: 
   if (project.ended) return { state, ok: false, message: "It has already been released." };
   if (project.budgetTier === "tentpole" || project.budgetTier === "studio") return { state, ok: false, message: "That festival is not booking a studio tentpole." };
   if (state.festivals.some((f) => f.projectId === projectId && f.status !== "declined")) return { state, ok: false, message: "This film is already on a festival track." };
+  if (!festivalBeforeRelease(state, project, week)) return { state, ok: false, message: `${festivalName} comes after ${project.title} opens, so there is nothing left to premiere.` };
   const cost = 25_000;
   if (state.agency.cash < cost) return { state, ok: false, message: "Submission costs $25,000." };
   book(state, -cost, `Festival submission: ${project.title}`);
@@ -838,7 +840,7 @@ export function submitFestival(input: GameState, projectId: string, festivalId: 
     projectId,
     festival: festivalName,
     festivalId,
-    year: state.date.year,
+    year: nextFestival(state, week).year,
     week,
     status: "submitted",
   });
@@ -932,6 +934,52 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
     });
     client.loyalty = clamp(client.loyalty + 8, 1, 99);
     client.mood = "Content";
+  } else if (client && id === "rest") {
+    const start = firstFreeStart(state, client.personId, state.date, 8);
+    state.holds.push({ id: `hold_${++state.seq}`, personId: client.personId, start: { ...start }, end: addWeeks(start, 8), reason: "Time off" });
+    client.loyalty = clamp(client.loyalty + 8, 1, 99);
+    client.stats.talent = clamp(client.stats.talent + 1, 1, 99);
+    client.mood = "Content";
+    client.strain = 0;
+    outcome = `${client.name} takes eight weeks off from ${start.week === state.date.week && start.year === state.date.year ? "now" : "once the current job is done"}.`;
+  } else if (client && id === "push_on") {
+    client.strain = (client.strain ?? 0) + 1;
+    client.loyalty = clamp(client.loyalty - 6, 1, 99);
+    client.mood = "Unhappy";
+    outcome = (client.strain ?? 0) >= 2 ? `${client.name} is hanging on by a thread. Another push could break them.` : `${client.name} does it, and does not look happy.`;
+  } else if (client && id === "clear_calendar") {
+    const start = firstFreeStart(state, client.personId, state.date, 12);
+    state.holds.push({ id: `hold_${++state.seq}`, personId: client.personId, start: { ...start }, end: addWeeks(start, 12), reason: "Recovery" });
+    client.loyalty = clamp(client.loyalty + 12, 1, 99);
+    client.mood = "Content";
+    client.strain = 0;
+    outcome = `You clear twelve weeks for ${client.name}. The town goes quiet about it.`;
+  } else if (client && id === "cover_quietly") {
+    book(state, -50_000, "Client care", "other");
+    client.loyalty = clamp(client.loyalty + 4, 1, 99);
+    client.strain = 0;
+    outcome = `${client.name} recovers privately. They remember who paid.`;
+  } else if (client && id === "move_on") {
+    client.loyalty = clamp(client.loyalty - 25, 1, 99);
+    client.mood = "Furious";
+    client.strain = 0;
+    bumpRep(state, -3);
+    outcome = `${client.name} is furious. Other clients heard how you handled it.`;
+  } else if (client && id === "comeback_push") {
+    book(state, -40_000, "Comeback campaign", "other");
+    client.stats.buzz = clamp(client.stats.buzz + 28, 1, 99);
+    client.stats.starPower = clamp(client.stats.starPower + 3, 1, 99);
+    client.mood = "Content";
+    client.loyalty = clamp(client.loyalty + 6, 1, 99);
+    outcome = `A profile, a festival appearance and a good clip. ${client.name} is back in the conversation.`;
+  } else if (client && id === "reinvent_tv") {
+    client.tvStar = clamp(client.tvStar + 8, 1, 99);
+    client.filmStar = clamp(client.filmStar - 2, 1, 99);
+    client.nextPreference = "prestige";
+    client.stats.buzz = clamp(client.stats.buzz + 8, 1, 99);
+    outcome = `${client.name} is open to television now, and the TV offers will reflect it.`;
+  } else if (client && id === "wait_it_out") {
+    client.loyalty = clamp(client.loyalty - 3, 1, 99);
   } else if (client && id === "insist") {
     client.loyalty = clamp(client.loyalty - 8, 1, 99);
     client.mood = "Furious";

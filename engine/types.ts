@@ -175,6 +175,10 @@ export type Client = {
   agentId?: string | null;
   socialReach?: number;
   retired?: boolean;
+  /** Times you told them to push through exhaustion. Two and they break. */
+  strain?: number;
+  /** When a burnout, breakdown or comeback last came up, so it is not weekly. */
+  lifeEventAt?: number;
   /** The career plan agreed with them. */
   goal?: { kind: GoalKind; since: GameDate; done?: GameDate };
   /** Older and newer half-yearly snapshots of the player-card numbers. */
@@ -353,6 +357,8 @@ export type Offer = {
   dateShiftWeeks: number;
   studio: string;
   created: GameDate;
+  /** Another agency is pitching its own client for the part. Answer by this date or it goes. */
+  rivalBid?: { rivalId: string; name: string; until: GameDate };
   pay?: "flat" | "episode" | "pilot";
   episodeFee?: number;
   episodes?: number;
@@ -791,6 +797,8 @@ export type GameState = {
   ledger: LedgerEntry[];
   genreTallies: Record<string, number>;
   genreTrends: Record<string, number>;
+  /** Fashions that run for a few years: a genre the buyers keep wanting, or one they have had enough of. */
+  fashions?: { genre: string; dir: 1 | -1; from: number; until: number }[];
   usedTitles: string[];
   lastTurn: string[];
   insolventWeeks: number;
