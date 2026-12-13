@@ -7,7 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { ClientCalendar } from "@/components/calendar";
 import { PendingOffers } from "@/components/offer-actions";
 import { PlanAndPeople } from "@/components/plan-and-people";
-import { Attributes, DirectedTable, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
+import { Attributes, DirectedTable, DirectorFranchises, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
 import { Card, Explain, MoodDot, Pill, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
 import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, livingCatalog, personBlocks, phaseAt, workStatus } from "@/engine";
 import { money } from "@/lib/format";
@@ -17,7 +17,7 @@ import type { CatalogPerson, Client, GameState } from "@/engine/types";
 import { releaseAction, renewAction, signAction } from "@/lib/local/actions";
 import { clientCalendar, clientGlance } from "@/lib/calendar";
 import { clientWant } from "@/lib/desk";
-import { actingAttributes, directedFilms, directingAttributes, franchiseRecords, jobRecords } from "@/lib/profile";
+import { actingAttributes, directedFilms, directorFranchises, directingAttributes, franchiseRecords, jobRecords } from "@/lib/profile";
 import { useQuery, useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
 
 export default function ActorPage() {
@@ -65,7 +65,7 @@ export default function ActorPage() {
     : [
         { label: "Fame score", value: fameScore(card.stats, wins) },
         { label: "Jobs in this game", value: jobs.length },
-        { label: "Box office", value: money(jobs.reduce((sum, job) => sum + (job.gross ?? 0), 0)) },
+        { label: directed.length ? "Box office, acting and directing" : "Box office", value: money(jobs.reduce((sum, job) => sum + (job.gross ?? 0), 0) + directed.filter((film) => !jobs.some((job) => job.projectId === film.projectId)).reduce((sum, film) => sum + (film.gross ?? 0), 0)) },
         { label: "Awards won", value: wins },
       ];
   return (
@@ -191,6 +191,7 @@ function Overview({ card, person, state, directorOnly, directs }: { card: Client
         <section>
           <SectionTitle>Directed in this game</SectionTitle>
           <DirectedTable films={directedFilms(state, personId)} />
+          <DirectorFranchises franchises={directorFranchises(state, personId)} />
         </section>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -338,6 +339,7 @@ function Career({ card, state, personId, directorOnly, directs }: { card: Client
         <section>
           <SectionTitle>Directed in this game</SectionTitle>
           <DirectedTable films={directedFilms(state, personId)} />
+          <DirectorFranchises franchises={directorFranchises(state, personId)} />
           {card.directingCredits?.length ? <p className="mt-2 text-sm">Own directing projects: {card.directingCredits.map((credit) => `${credit.title}, ${credit.year} (${credit.result})`).join("; ")}</p> : null}
         </section>
       ) : null}

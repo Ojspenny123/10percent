@@ -1,10 +1,11 @@
-export const APP_VERSION = "10.6";
+export const APP_VERSION = "10.7";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Director profiles show sequels: films are tagged by franchise, and each franchise lists every film with who directed it and what it took. A client's Box office figure now counts the films they directed as well as acted in.",
   "Clients can take a break. Plan one from their profile: it starts after their last booked job, no new offers, directing jobs or invites come in while it lasts, and you can end it early.",
   "Own films pay you back faster: your stake and half the takings land 2 weeks after release. The Money tab now shows where money came from, where it went, and what each of your films has returned.",
   "A new look across the game: cards, rounded buttons and tags like the designs. The Desk now has a \"Needs you\" list with buttons, a clients list with status tags, and a stats panel. Client profiles, Talent, Roster, Productions and Hall of fame follow the same style.",

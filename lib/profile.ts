@@ -132,6 +132,8 @@ export function franchiseRecords(state: GameState, personId: number, jobs: JobRe
 }
 
 export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string;
+  /** Set when the film is part of a franchise: which one, and which film in it. */
+  franchise: { id: string; title: string; number: number } | null;
   /** Their directing deal when you represent them. */
   deal: { fee: number; feeCut: number; paid: boolean; points: number; pointsPay: number; pointsCut: number; commission: number } | null };
 
@@ -160,8 +162,37 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
       critics: project.criticScore ?? null,
       result: filmResult(project, state),
       stars: project.cast.filter((member) => !member.writtenOut).slice(0, 2).map((member) => member.name).join(", "),
+      franchise: directedFranchiseTag(state, project),
       deal: dealFor(state, project, personId),
     }));
+}
+
+function directedFranchiseTag(state: GameState, project: Project): DirectedFilm["franchise"] {
+  if (project.kind !== "film") return null;
+  const id = franchiseOf(project);
+  const films = franchiseFilms(state, id).filter((film) => !film.cancelled);
+  if (films.length < 2 && project.sequelNumber <= 1) return null;
+  return { id, title: films[0]?.title ?? project.title, number: project.sequelNumber };
+}
+
+export type DirectorFranchise = { id: string; title: string; films: { projectId: string; title: string; number: number; director: string; byThem: boolean; released: string; gross: number | null }[]; gross: number };
+
+/** Every franchise they have directed in, with all its films, so sequels made by others show too. */
+export function directorFranchises(state: GameState, personId: number): DirectorFranchise[] {
+  const ids = new Set<string>();
+  for (const project of state.projects) if (project.kind === "film" && !project.cancelled && project.directorId === personId && directedFranchiseTag(state, project)) ids.add(franchiseOf(project));
+  return [...ids].map((id) => {
+    const films = franchiseFilms(state, id).filter((film) => !film.cancelled).map((film) => ({
+      projectId: film.id,
+      title: film.title,
+      number: film.sequelNumber,
+      director: film.directorName,
+      byThem: film.directorId === personId,
+      released: releaseLine(film, state),
+      gross: film.totalGross ? takings(film, state.date).total : null,
+    }));
+    return { id, title: films[0]?.title ?? "Franchise", films, gross: films.reduce((sum, film) => sum + (film.gross ?? 0), 0) };
+  });
 }
 
 export type Attribute = { label: string; value: number; why: string; change?: number };

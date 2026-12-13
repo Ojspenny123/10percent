@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Portrait } from "@/components/portrait";
 import { SectionTitle } from "@/components/ui";
 import { money } from "@/lib/format";
-import type { Attribute, DirectedFilm, FranchiseRecord, JobRecord } from "@/lib/profile";
+import type { Attribute, DirectedFilm, DirectorFranchise, FranchiseRecord, JobRecord } from "@/lib/profile";
 
 export type Fact = { label: string; value: ReactNode };
 
@@ -232,6 +232,7 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
               <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                 <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>
                 <span className="block whitespace-nowrap text-xs font-normal text-muted">{film.released}</span>
+                {film.franchise ? <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-wash px-2 py-0.5 text-xs font-semibold text-brand">{film.franchise.number > 1 ? `Film ${film.franchise.number} · ` : "Film 1 · "}{film.franchise.title}</span> : null}
               </th>
               <td className={CELL}>{film.genre}</td>
               <td className={CELL}>{film.stars || "—"}</td>
@@ -249,6 +250,30 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+export function DirectorFranchises({ franchises }: { franchises: DirectorFranchise[] }) {
+  if (franchises.length === 0) return null;
+  return (
+    <div className="mt-4 space-y-3">
+      {franchises.map((franchise) => (
+        <section key={franchise.id} className="rounded-[14px] border border-line bg-white p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-base font-bold text-ink">{franchise.title} franchise</h3>
+            <span className="text-sm text-muted">{franchise.films.length} films · {money(franchise.gross)} at the box office</span>
+          </div>
+          <ul className="mt-2 text-sm">
+            {franchise.films.map((film) => (
+              <li key={film.projectId} className="flex flex-wrap justify-between gap-x-4 border-t border-line py-1.5 first:border-t-0">
+                <span><span className="text-muted">Film {film.number}</span> · <Link href={`/projects/${film.projectId}`} className="font-semibold hover:text-accent">{film.title}</Link> · {film.byThem ? "directed by them" : `directed by ${film.director}`}</span>
+                <span className="tabular-nums text-muted">{film.released}{film.gross != null ? ` · ${money(film.gross)}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
