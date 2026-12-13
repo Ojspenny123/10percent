@@ -84,6 +84,7 @@ export default function OffersPage() {
                 <div><dt className="text-muted">Prestige</dt><dd><Explain tip={selected.prestigeWhy}>{selected.prestige}</Explain></dd></div>
                 <div><dt className="text-muted">Risk</dt><dd><Explain tip={selected.riskWhy}>{selected.risk}</Explain></dd></div>
                 <div><dt className="text-muted">Expires</dt><dd>{formatDate(selected.expires)}</dd></div>
+                {selected.rivalBid ? <div className="col-span-2 border-l-4 border-pop bg-alert px-3 py-2"><dt className="font-bold text-accent">Rival bid</dt><dd>{selected.rivalBid.name} is pitching its own client for this part. Answer by {formatDate(selected.rivalBid.until)} or it goes to them.</dd></div> : null}
               </dl>
               <p className="mt-3 text-sm">{selected.scriptNote}</p>
               {selected.willingness ? <p className="mt-2 text-sm text-muted">{selected.willingness}</p> : null}

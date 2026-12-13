@@ -389,6 +389,7 @@ function holdNight(state: GameState, catalog: Catalog, show: AwardShow): void {
       });
     }
     involved ||= nominees.some((nominee) => isYours(state, nominee, mine));
+    if (show.kind !== "razzie" && !isYours(state, winner, mine)) creditRival(state, winner, category.level, show.name, category.category);
     if (category === categories[categories.length - 1]) {
       state.news.unshift({ id: `news_${++state.seq}`, date: { ...state.date }, headline: `${show.name}: ${winner.name} wins ${category.category}`, body: nominees.map((n) => n.title).join(" · ") });
     }
@@ -398,6 +399,17 @@ function holdNight(state: GameState, catalog: Catalog, show: AwardShow): void {
   if (involved || show.level === "top" || (show.level === "major" && show.kind !== "razzie")) {
     state.nights = [{ ceremonyId: show.id, name: show.name, year, week: state.date.week, yours: involved }, ...(state.nights ?? [])];
   }
+}
+
+/** When someone else's client wins, their agency gets the credit, and the bigger the prize the more it moves the league. */
+function creditRival(state: GameState, winner: AwardNominee, level: AwardLevel, show: string, category: string): void {
+  const client = winner.personId != null ? state.clients.find((c) => c.personId === winner.personId) : undefined;
+  const rival = client?.agency === "rival" && client.rivalId ? state.rivals.find((r) => r.id === client.rivalId) : undefined;
+  if (!rival) return;
+  rival.awards = (rival.awards ?? 0) + 1;
+  const bump = level === "top" ? 2 : level === "major" ? 1 : 0;
+  if (bump) rival.reputation = Math.min(96, (rival.reputation ?? 40) + bump);
+  if (level === "top") state.news.unshift({ id: `news_${++state.seq}`, date: { ...state.date }, headline: `${rival.name} takes ${show}`, body: `${winner.name} won ${category}. ${rival.name} is celebrating.` });
 }
 
 /** What your side took home on a night, for the notice you get whether or not you watched. */

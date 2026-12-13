@@ -8,6 +8,7 @@ import { Bars, Line } from "@/components/charts";
 import { Card, Explain, PageHeader, buttonClass } from "@/components/ui";
 import { CEREMONIES } from "@/engine/constants";
 import { formatDate, phaseAt, seasonCast, seriesStatus, yearsRunning } from "@/engine";
+import { FESTIVAL_PROFILE } from "@/engine";
 import { campaignAction, festivalAction } from "@/lib/local/actions";
 import { money, viewers } from "@/lib/format";
 import { useQuery, useRouteParams, useActive } from "@/lib/local/provider";
@@ -169,7 +170,12 @@ export default function ProjectPage() {
                   </form>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-muted">Indie, mid, and micro films only. Studio movies get a no.</p>
+              <ul className="mt-3 space-y-1 text-sm">
+                {festivals.map((festival) => (
+                  <li key={festival.id}><strong>{festival.name.replace(" Film Festival", "").replace("International ", "")}, week {festival.week}.</strong> <span className="text-muted">{FESTIVAL_PROFILE[festival.id]?.likes}</span></li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">$25,000 to submit. Indie, mid, and micro films only, and the festival has to come before the film opens. A good showing lifts the opening, and a top prize lifts the director for good.</p>
             </Card>
           ) : null}
         </div>

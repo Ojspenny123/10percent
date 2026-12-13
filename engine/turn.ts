@@ -32,6 +32,7 @@ import {
   resolvePilotDecisions,
 } from "./deals";
 import { festivalPrize, tickAwards } from "./awards";
+import { festivalScore, premiereEffects } from "./festivals";
 import { BRANDS, CEREMONIES, GENRES, STAFF_INFO, STREAMERS } from "./constants";
 import { headline, scriptNote } from "./copy";
 import {
@@ -293,11 +294,34 @@ function offerRegional(state: GameState, catalog: Catalog): void {
   }
 }
 
+/** A genre catches fire or goes stale for a few years. The buyers keep paying for it, then the cycle turns. */
+function turnFashions(state: GameState): void {
+  const rng = state.rng;
+  const year = state.date.year;
+  const before = state.fashions ?? [];
+  const over = before.filter((f) => f.until < year);
+  let fashions = before.filter((f) => f.until >= year);
+  for (const f of over) {
+    state.news.unshift({ id: `news_${++state.seq}`, date: { ...state.date }, headline: f.dir > 0 ? `${f.genre} has had its run` : `${f.genre} is getting a second look`, body: f.dir > 0 ? `Buyers have moved on. Expect fewer ${f.genre.toLowerCase()} offers.` : `After a few cold years, studios are asking about ${f.genre.toLowerCase()} again.` });
+  }
+  if (fashions.length < 2 && chance(rng, 0.7)) {
+    const free = GENRES.filter((g) => !fashions.some((f) => f.genre === g));
+    const genre = pick(rng, free);
+    const dir: 1 | -1 = chance(rng, 0.55) ? 1 : -1;
+    const fashion = { genre, dir, from: year, until: year + int(rng, 2, 4) };
+    fashions = [...fashions, fashion];
+    state.news.unshift({ id: `news_${++state.seq}`, date: { ...state.date }, headline: dir > 0 ? `${genre} is the genre of the moment` : `${genre} has gone cold`, body: dir > 0 ? `Studios are chasing ${genre.toLowerCase()}. It should hold for a couple of years.` : `Buyers are tired of ${genre.toLowerCase()}. Pitch it carefully.` });
+  }
+  state.fashions = fashions;
+}
+
 function shiftTrends(state: GameState): void {
   const rng = state.rng;
+  turnFashions(state);
   for (const genre of GENRES) {
     const current = state.genreTrends[genre] ?? 1;
-    let value = current * 0.82 + 0.18 + float(rng, -0.08, 0.08);
+    const lean = (state.fashions ?? []).find((f) => f.genre === genre)?.dir ?? 0;
+    let value = current * 0.82 + 0.18 + float(rng, -0.08, 0.08) + lean * 0.09;
     if (genre === "Horror") value = Math.max(0.96, value);
     if (genre === "Superhero" && chance(rng, 0.35)) value = Math.min(value, 0.92);
     state.genreTrends[genre] = Math.round(Math.max(0.72, Math.min(1.35, value)) * 100) / 100;
@@ -595,13 +619,21 @@ function resolveFestivals(state: GameState, catalog: Catalog): void {
       fest.status = "declined";
       continue;
     }
-    const lead = project.cast.reduce((best, c) => Math.max(best, c.talent), 40);
-    const score = project.scriptQuality * 0.5 + project.directorAcclaim * 0.3 + lead * 0.2 + float(state.rng, -8, 8);
+    const score = festivalScore(project, fest.festivalId, float(state.rng, -8, 8));
     if (score >= 62) {
       fest.status = "premiered";
       const acting = festivalPrize(state, catalog, fest.festivalId, fest.festival, project);
-      if (acting) fest.prize = `${fest.festival}: ${acting}`;
+      const top = score >= 86 && chance(state.rng, 0.45);
+      if (top) {
+        fest.prize = `${fest.festival}: Best Film`;
+        state.awards.unshift({ id: `aw_${++state.seq}`, ceremonyId: fest.festivalId, ceremony: fest.festival, year: state.date.year, category: "Best Film", nominees: [{ projectId: project.id, name: project.title, title: project.title }], winnerIndex: 0, level: "small", medium: "film" });
+        if (project.clientDirector) {
+          const director = state.clients.find((c) => c.personId === project.clientDirector!.personId);
+          if (director) director.directorAcclaim = clamp((director.directorAcclaim ?? 40) + 6, 1, 99);
+        }
+      } else if (acting) fest.prize = `${fest.festival}: ${acting}`;
       else if (score >= 82) fest.prize = `${fest.festival} jury mention`;
+      const reception = premiereEffects(project, score, top);
       for (const member of project.cast) {
         if (!member.isPlayerClient) continue;
         const client = state.clients.find((c) => c.personId === member.personId);
@@ -609,7 +641,7 @@ function resolveFestivals(state: GameState, catalog: Catalog): void {
         client.stats.buzz = clamp(client.stats.buzz + 12, 1, 99);
         if (fest.prize) client.stats.talent = clamp(client.stats.talent + 1, 1, 99);
       }
-      inbox(state, "award", `${project.title} plays ${fest.festival}`, fest.prize ?? "Accepted. Buzz is up with the cast.", "/awards");
+      inbox(state, "award", `${project.title} plays ${fest.festival}`, `${fest.prize ? `${fest.prize}. ` : ""}${reception}`, "/awards");
     } else {
       fest.status = "declined";
       inbox(state, "news", `${fest.festival} passed on ${project.title}`, "The programmers went another way.", "/news");
@@ -1198,8 +1230,10 @@ function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
   if (players.length === 0) return false;
   const publicist = state.agency.staff.find((s) => s.role === "publicist")?.level ?? 0;
   if (!chance(state.rng, Math.max(0.05, 0.16 - publicist * 0.03))) return false;
-  const event = buildEvent(state, pick(state.rng, players));
+  const life = lifeEventFor(state, players);
+  const event = life ? buildEvent(state, life.client, life.type) : buildEvent(state, pick(state.rng, players));
   if (!event) return false;
+  if (life) life.client.lifeEventAt = absWeek(state.date);
   state.events.unshift(event);
   inbox(state, "event", event.title, event.body, `/dashboard#event-${event.id}`, event.id);
   state.lastTurn.push(event.title);
@@ -1210,11 +1244,28 @@ function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
   return true;
 }
 
-function buildEvent(state: GameState, client: Client): GameState["events"][number] | null {
+type LifeType = "burnout" | "breakdown" | "comeback";
+
+/** Stories that grow out of how a client has been treated, not out of the dice. Rare, and never twice in a year for one person. */
+function lifeEventFor(state: GameState, players: Client[]): { client: Client; type: LifeType } | null {
+  const now = absWeek(state.date);
+  const free = players.filter((c) => c.lifeEventAt == null || now - c.lifeEventAt >= 52);
+  const broken = free.find((c) => (c.strain ?? 0) >= 2);
+  if (broken) return { client: broken, type: "breakdown" };
+  if (!chance(state.rng, 0.35)) return null;
+  const booked = (c: Client) => state.projects.filter((p) => !p.ended && !p.cancelled && p.cast.some((m) => m.personId === c.personId && m.active && !m.writtenOut) && absWeek(p.release) <= now + 52).length;
+  const tired = free.find((c) => booked(c) >= 3);
+  if (tired) return { client: tired, type: "burnout" };
+  const faded = free.find((c) => c.fame !== "Unknown" && c.stats.buzz <= 22 && (ageOn(c.birthday, state.date) ?? 30) >= 30 && booked(c) === 0);
+  if (faded) return { client: faded, type: "comeback" };
+  return null;
+}
+
+function buildEvent(state: GameState, client: Client, forced?: LifeType): GameState["events"][number] | null {
   const rng = state.rng;
   const project = state.projects.find((p) => p.playerInvolved && p.cast.some((c) => c.personId === client.personId && c.active) && !p.ended && !p.cancelled);
   const types = ["scandal", "injury", "feud", "strike", "leave", "indie", "franchise", "viral", "director", "delay"];
-  let type = pick(rng, types);
+  let type: string = forced ?? pick(rng, types);
   // Nobody gets courted twice at once, or while already signed to sequels.
   if (type === "franchise" && (awaitingFranchise(state, client.personId) || tiedToFranchise(client))) type = "viral";
   if (type === "scandal" && hasUpgrade(state, "privacy") && state.date.week % 2 === 0) {
@@ -1223,6 +1274,26 @@ function buildEvent(state: GameState, client: Client): GameState["events"][numbe
   }
   const expires = addWeeks(state.date, 3);
   const base = { id: nextId(state, "evt"), personId: client.personId, projectId: project?.id, date: { ...state.date }, expires, resolved: undefined };
+  if (type === "burnout") {
+    return { ...base, type, title: `${client.name} is running on empty`, body: "Three jobs back to back, and the calls have got short. They have not asked for time off. They are about to.", choices: [
+      { id: "rest", label: "Book eight weeks off now", hint: "A hold blocks new work. Loyalty and talent recover." },
+      { id: "push_on", label: "Tell them to push through", hint: "Keeps the money coming. Mood drops, and they may not hold up." },
+    ] };
+  }
+  if (type === "breakdown") {
+    return { ...base, type, title: `${client.name} has collapsed`, body: `You asked a lot and they gave it. Now they cannot work, and the town has noticed. What you do next is what they will remember.`, choices: [
+      { id: "clear_calendar", label: "Clear twelve weeks and stand by them", hint: "A long hold. Loyalty and buzz hold up, and the strain is gone." },
+      { id: "cover_quietly", label: "Cover it quietly, $50,000", hint: "A private recovery and a calm statement. Loyalty recovers, mood does not." },
+      { id: "move_on", label: "Say they are unavailable and move on", hint: "They will not forgive it. Loyalty collapses, and so does your reputation among clients." },
+    ] };
+  }
+  if (type === "comeback") {
+    return { ...base, type, title: `${client.name} wants a second act`, body: "The phone has gone quiet and they know it. They want a plan, not a pep talk.", choices: [
+      { id: "comeback_push", label: "Fund a comeback push, $40,000", hint: "Press, a profile, a festival-circuit role. Big buzz, a little star power." },
+      { id: "reinvent_tv", label: "Steer them to television", hint: "Their TV standing rises and film dips. Slow and steady." },
+      { id: "wait_it_out", label: "Wait for the right script", hint: "No spend. They hope you mean it." },
+    ] };
+  }
   if (type === "scandal") {
     return { ...base, type, title: `A messy story about ${client.name}`, body: "A fictional tabloid has a vague, unflattering story. Nothing criminal. Everyone is already texting.", choices: [
       { id: "apologize", label: "Put out a plain apology", hint: "Buzz drops, reputation steadies." },

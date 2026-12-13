@@ -1,5 +1,12 @@
 # Changelog
 
+## v10.2
+
+- Rival bids on good offers (two weeks to answer), and rivals credited with their clients' awards.
+- Client lives: burnout, breakdown (after pushing through twice) and comeback events, with real consequences.
+- Genre fashions that run hot or cold for 2 to 4 years, with news, and a "What buyers want" table on the News page.
+- Festivals: each has a taste, a premiere lifts the opening, a top prize ("Best Film") lifts the director. Submissions must come before the film opens.
+
 ## v10.1
 
 - Desk: yearly targets (income, nominations, roster size) that scale with last year, plus a legacy list.
