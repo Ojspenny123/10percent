@@ -1,5 +1,5 @@
 [build]
-command = "node scripts/provision-db.mjs && npm run build"
+command = "node scripts/provision-db.mjs && npx tsx scripts/build-catalog.ts && npm run build"
 publish = ".next"
 
 [build.environment]

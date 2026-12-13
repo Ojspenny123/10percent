@@ -8,7 +8,6 @@ import { BackupList } from "@/components/backup-list";
 import { buttonClass, FlashBanner } from "@/components/ui";
 import { CHALLENGES, CITIES } from "@/engine";
 import { formatDate, money } from "@/lib/format";
-import { LegacyImport } from "@/components/legacy-import";
 import { useBackups, useSlots } from "@/lib/local/provider";
 import { savedLabel } from "@/lib/save-diff";
 
@@ -40,7 +39,6 @@ export default function HomePage() {
     <main className="mx-auto max-w-5xl px-4 pb-12 pt-8">
       <h1 className="border-b-[6px] border-pop bg-brand px-5 pb-3 pt-5 text-5xl font-black uppercase leading-none tracking-tighter text-white sm:text-7xl">Ten Percent</h1>
       <FlashBanner error={params.error} notice={params.notice} />
-      <LegacyImport />
 
       {latest ? (
         <section className="flex flex-wrap items-end justify-between gap-4 border-b border-brand bg-wash px-5 py-6">

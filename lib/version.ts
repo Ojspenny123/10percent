@@ -1,4 +1,4 @@
-export const APP_VERSION = "9.0";
+export const APP_VERSION = "9.1";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 

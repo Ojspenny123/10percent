@@ -27,3 +27,6 @@ yarn-error.log*
 next-env.d.ts
 /prisma/*.db
 /prisma/*.db-journal
+
+# Made at build time
+/public/catalog.json
