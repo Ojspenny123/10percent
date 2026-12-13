@@ -4,6 +4,7 @@ import { absWeek, formatDate, phaseAt } from "@/engine/schedule";
 import { franchiseFilms, franchiseOf } from "@/engine/franchise-continuity";
 import { seriesRun, type SeriesRun } from "@/engine/series-runs";
 import type { CatalogPerson, Client, GameState, Project } from "@/engine/types";
+import { directorPoints, directorRatings } from "@/engine/directing";
 import { backendBook } from "@/lib/backend-money";
 
 /** One job on a client's record: the deal they signed and how the work did. */
@@ -130,7 +131,19 @@ export function franchiseRecords(state: GameState, personId: number, jobs: JobRe
   });
 }
 
-export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string };
+export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string;
+  /** Their directing deal when you represent them. */
+  deal: { fee: number; feeCut: number; paid: boolean; points: number; pointsPay: number; pointsCut: number; commission: number } | null };
+
+function dealFor(state: GameState, project: Project, personId: number): DirectedFilm["deal"] {
+  const deal = project.clientDirector;
+  const client = state.clients.find((row) => row.personId === personId && row.agency === "player" && row.contract);
+  if (!deal || deal.personId !== personId || !client?.contract) return null;
+  const commission = client.contract.commission;
+  const points = deal.points ?? directorPoints(directorRatings(client).acclaim, project.id);
+  const pointsPay = Math.round((project.totalGross ?? 0) * points / 100);
+  return { fee: deal.fee, feeCut: Math.round(deal.fee * commission / 100), paid: deal.paid, points, pointsPay, pointsCut: Math.round(pointsPay * commission / 100), commission };
+}
 
 /** Films and series in this game that name them as director. */
 export function directedFilms(state: GameState, personId: number): DirectedFilm[] {
@@ -147,6 +160,7 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
       critics: project.criticScore ?? null,
       result: filmResult(project, state),
       stars: project.cast.filter((member) => !member.writtenOut).slice(0, 2).map((member) => member.name).join(", "),
+      deal: dealFor(state, project, personId),
     }));
 }
 

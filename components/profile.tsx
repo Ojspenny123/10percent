@@ -223,6 +223,7 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
             <th className={`${HEAD} text-right`}>Box office</th>
             <th className={`${HEAD} text-right`}>Critics</th>
             <th className={HEAD}>Result</th>
+            {films.some((film) => film.deal) ? <><th className={`${HEAD} text-right`}>Their fee</th><th className={`${HEAD} text-right`}>Your cut of fee</th><th className={`${HEAD} text-right`}>Points</th><th className={`${HEAD} text-right`}>Your cut of points</th></> : null}
           </tr>
         </thead>
         <tbody className="divide-y divide-line tabular-nums">
@@ -238,6 +239,12 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
               <td className={`${CELL} text-right font-semibold`}>{film.gross == null ? "—" : money(film.gross)}</td>
               <td className={`${CELL} text-right`}>{film.critics ?? "—"}</td>
               <td className={`${CELL} font-semibold`}>{film.result ?? "—"}</td>
+              {films.some((row) => row.deal) ? (film.deal ? <>
+                <td className={`${CELL} text-right`}>{money(film.deal.fee)}</td>
+                <td className={`${CELL} text-right`}>{money(film.deal.feeCut)}<span className="block text-muted">{film.deal.commission}%{film.deal.paid ? ", paid" : ", on shoot start"}</span></td>
+                <td className={`${CELL} text-right`}>{film.deal.points}%<span className="block text-muted">{film.gross == null ? "of the gross" : money(film.deal.pointsPay)}</span></td>
+                <td className={`${CELL} text-right`}>{film.gross == null ? "when it opens" : money(film.deal.pointsCut)}</td>
+              </> : <td className={CELL} colSpan={4}>Not your deal</td>) : null}
             </tr>
           ))}
         </tbody>
