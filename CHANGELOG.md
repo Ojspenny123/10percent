@@ -2,6 +2,8 @@
 
 ## v10.5
 
+- Own films pay back faster: half of your takings (the money you put in first) arrives 2 weeks after release, the rest within 4 months, instead of three slow instalments over 30 weeks. Films already released are rescheduled; nothing already paid changes.
+- Money tab rebuilt: cash, money in with where it came from, money out with where it went, your own films (put in, back so far, still due, profit), and everything still to come in.
 - Redesign finished across the game: shared cards, headings, tags, buttons and inputs now follow the design canvas (rounded cards, pill tags, plain headings).
 - Desk rebuilt: Needs you with answer buttons, What your clients are doing with status tags, a stats panel, goals and legacy cards.
 - Client profile header, Talent and Roster cards, Productions studio panel and Hall of fame restyled to match.

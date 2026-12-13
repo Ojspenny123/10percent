@@ -617,11 +617,7 @@ export function scheduleTalentPay(state: GameState, project: Project): void {
   }
   if (production && settlement) {
     repayLoans(state, production, settlement.loanRepaid);
-    // A sale is one cheque. A cinema release pays out as the money is collected.
-    const instalments = production.distribution === "sale" ? 1 : 3;
-    splitAmount(settlement.back, instalments).forEach((amount, index) => {
-      if (amount > 0) pushProfit(state, project.id, amount, addWeeks(state.date, [1, 12, 30][index] ?? 12));
-    });
+    schedulePayback(state, project.id, settlement.back, production.distribution === "sale", state.date);
   }
 }
 
@@ -656,6 +652,28 @@ function repayLoans(state: GameState, production: Production, amount: number): v
   }
 }
 
+/** A sale is one cheque. A cinema release pays out as the box office comes in: the money you put in first, the profit after. */
+const PAYBACK_STEPS: { weeks: number; share: number }[] = [
+  { weeks: 2, share: 0.5 },
+  { weeks: 5, share: 0.3 },
+  { weeks: 9, share: 0.15 },
+  { weeks: 16, share: 0.05 },
+];
+
+function schedulePayback(state: GameState, projectId: string, total: number, sale: boolean, from: GameDate): void {
+  if (total <= 0) return;
+  if (sale) {
+    pushProfit(state, projectId, total, addWeeks(from, 1));
+    return;
+  }
+  let left = total;
+  PAYBACK_STEPS.forEach((step, index) => {
+    const amount = index === PAYBACK_STEPS.length - 1 ? left : Math.round(total * step.share);
+    left -= amount;
+    if (amount > 0) pushProfit(state, projectId, amount, addWeeks(from, step.weeks));
+  });
+}
+
 function pushProfit(state: GameState, projectId: string, amount: number, due: GameDate, label?: string): void {
   state.payouts!.push({ id: nextId(state, "pay"), projectId, personId: 0, name: state.agency.name, kind: "profit", amount, commissionRate: 0, due, paid: false, ...(label ? { label } : {}) });
 }
@@ -664,9 +682,31 @@ function pushProfit(state: GameState, projectId: string, amount: number, due: Ga
  * Own pictures used to take the budget and marketing off the takings a second time. Each released
  * one is worked out again and the difference is paid to the agency.
  */
+/** Takings that were set to arrive in three slow instalments now follow the box office. Money already paid stays paid. */
+function speedUpPayback(state: GameState): void {
+  for (const production of state.productions!) {
+    if (production.stage !== "released" || !production.projectId) continue;
+    const project = state.projects.find((row) => row.id === production.projectId);
+    if (!project) continue;
+    const waiting = state.payouts!.filter((row) => row.projectId === project.id && row.kind === "profit" && !row.paid && !row.label);
+    const total = waiting.reduce((sum, row) => sum + row.amount, 0);
+    if (total <= 0) continue;
+    state.payouts = state.payouts!.filter((row) => !waiting.includes(row));
+    const before = state.payouts.length;
+    schedulePayback(state, project.id, total, production.distribution === "sale", project.release);
+    for (const row of state.payouts.slice(before)) if (cmpDate(row.due, state.date) < 0) row.due = { ...state.date };
+  }
+}
+
 export function migrateProductions(state: GameState): void {
-  if ((state.productionModel ?? 1) >= PRODUCTION_MODEL) return;
+  const was = state.productionModel ?? 1;
+  if (was >= PRODUCTION_MODEL) return;
   lists(state);
+  if (was === 2) {
+    speedUpPayback(state);
+    state.productionModel = PRODUCTION_MODEL;
+    return;
+  }
   let films = 0;
   let owedTotal = 0;
   for (const production of state.productions!) {
