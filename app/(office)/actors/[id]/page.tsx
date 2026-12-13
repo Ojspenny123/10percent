@@ -286,6 +286,9 @@ function Schedule({ state, projects, personId }: { state: GameState; projects: G
           </div>
           <p className="text-sm text-muted">{project.kind === "film" ? "Film" : project.format} · {project.clientDirector?.personId === personId ? `Directing. ${phase.label}` : project.cast.some((member) => member.personId === personId) ? phase.label : <Link href="/offers" className="font-semibold underline">Offer waiting for your answer</Link>}</p>
           <p className="text-sm">Prep {formatDate(project.prepStart)} · Shoot {formatDate(project.shootStart)} · {project.kind === "film" ? "Release" : "Premiere"} {formatDate(project.release)}</p>
+          {project.clientDirector?.personId === personId ? ((pull) => (
+            <p className="text-sm">Directing fee <strong>{money(project.clientDirector.fee)}</strong>{pull?.contract ? `, your ${pull!.contract!.commission}% is ${money(Math.round(project.clientDirector.fee * pull!.contract!.commission / 100))}${project.clientDirector.paid ? " (paid)" : " (paid when the shoot starts)"}` : ""}{project.clientDirector.points ? ` · ${project.clientDirector.points}% of the gross as points` : ""}</p>
+          ))(state.clients.find((row) => row.personId === personId)) : null}
           {project.cast.filter((member) => member.personId === personId).slice(0, 1).map((member) => <p key={member.personId} className="text-xs text-muted">{member.role} as {member.character}</p>)}
           {(project.cast.find((member) => member.personId === personId)?.blocks ?? []).map((block, index) => (
             <p key={index} className="text-xs text-muted">Block {formatDate(block.start)} · {block.weeks} weeks · {block.episodes} episodes</p>

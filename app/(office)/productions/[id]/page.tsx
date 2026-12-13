@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Wizard, type WizardStep } from "@/components/wizard";
 import { notFound, redirect } from "next/navigation";
-import { abandonAction, conceptAction, directorAction, distributeAction, fillCastAction, financeAction, marketingAction, releasePlanAction, removeCastAction, rewriteAction, sequelAction } from "@/lib/local/actions";
+import { aftermarketAction, abandonAction, conceptAction, directorAction, distributeAction, fillCastAction, financeAction, marketingAction, releasePlanAction, removeCastAction, rewriteAction, sequelAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { ProductionPlanner } from "@/components/production-planner";
 import { ForecastPanel } from "@/components/forecast-panel";
-import { MAX_REWRITES, PUSH_SPEND, SLOTS, absWeek, canDirect, clashAt, directorRatings, clientFromCatalog, directorBusy, financeQuote, forecastFilm, formatDate, openRoles, livingCatalog, plannedRelease, previewCost, productionWindow, qualityWord, rewriteCost, sequelBlock, slotBoost, tierLabel, tierLock } from "@/engine";
+import { aftermarketRows, inputFor as aftermarketInputFor, weeksUntil, MAX_REWRITES, PUSH_SPEND, SLOTS, absWeek, canDirect, clashAt, directorRatings, clientFromCatalog, directorBusy, financeQuote, forecastFilm, formatDate, openRoles, livingCatalog, plannedRelease, previewCost, productionWindow, qualityWord, rewriteCost, sequelBlock, slotBoost, tierLabel, tierLock } from "@/engine";
 import { foldName } from "@/engine/marquee";
 import { money } from "@/lib/format";
 import { useQuery, useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
@@ -28,6 +30,7 @@ export default function ProductionDetailPage() {
   if (!production) notFound();
   const project = production.projectId ? active.state.projects.find((row) => row.id === production.projectId) : undefined;
   const catalog = useCatalog();
+  const [wizardOpen, setWizardOpen] = useState(true);
   const concept = production.conceptIndex == null ? undefined : production.concepts[production.conceptIndex];
   const cost = previewCost(production);
   const find = (query.find ?? "").trim();
@@ -63,31 +66,266 @@ export default function ProductionDetailPage() {
   const forecast = production.stage === "packaging" || (production.stage === "financed" && project && !project.ended) ? forecastFilm(active.state, production, "cash") : null;
   const shootStart = window.shootStart;
   const bigEnough = production.tier !== "micro-indie" && production.tier !== "indie";
-  const earned = (production.settlement?.net ?? 0) + (production.merch ?? 0);
+  const earned = (production.settlement?.net ?? 0) + (production.merch ?? 0) + (production.aftermarket ?? []).reduce((sum, sale) => sum + sale.price - sale.cost, 0);
   const block = production.stage === "released" ? sequelBlock(active.state, production) : null;
   const choice = "w-full border-2 px-3 py-2 text-left text-sm";
+    const conceptList = production.stage === "development" ? (
+    <div className="space-y-3">
+      {production.concepts.map((option, index) => (
+        <Card key={option.title}>
+          <h2 className="font-black tracking-tight text-2xl">{option.title}</h2>
+          <p className="mt-1 text-sm">{option.logline}</p>
+          <p className="mt-2 text-sm text-muted">Script reads {option.scriptQuality}. The hook stays in the file until a screening.</p>
+          <form action={conceptAction} className="mt-3">
+            <input type="hidden" name="id" value={production.id} />
+            <input type="hidden" name="index" value={index} />
+            <button className={buttonClass()}>Develop this</button>
+          </form>
+        </Card>
+      ))}
+      <form action={abandonAction}><input type="hidden" name="id" value={production.id} /><button className={buttonClass("secondary")}>Shelve it</button></form>
+    </div>
+  ) : null;
+        const forecastNode = forecast ? <ForecastPanel forecast={forecast} partner={production.plan === "partner"} /> : production.stage === "packaging" ? <p className="border-2 border-dashed border-line px-4 py-3 text-sm text-muted">A box office forecast appears here once there is a director and a lead.</p> : null;
+        const scriptCard = production.stage === "packaging" && concept ? (
+        <Card id="script" className="scroll-mt-4">
+          <h2 className="font-black tracking-tight text-xl">Script</h2>
+          <p className="mt-1 text-sm">{qualityWord(concept.scriptQuality)}, {concept.scriptQuality} out of 100.</p>
+          {(production.rewrites ?? 0) < MAX_REWRITES ? (
+            <form action={rewriteAction} className="mt-2">
+              <input type="hidden" name="id" value={production.id} />
+              <button className={buttonClass("secondary")}>Pay {money(rewriteCost(production.tier))} for a rewrite</button>
+            </form>
+          ) : <p className="mt-1 text-xs text-muted">Both rewrites are used.</p>}
+        </Card>
+      ) : null;
+  const packageCard = (
+      <Card id="package" className="scroll-mt-4">
+        <h2 className="font-black tracking-tight text-xl">Cast and budget</h2>
+        <p className="mt-2 text-sm">Director {production.directorName || "not attached"}{production.directorFee ? ` · ${money(production.directorFee)}` : ""}</p>
+        <ul className="mt-2 space-y-1 text-sm">
+          {production.cast.map((member) => (
+            <li key={member.personId} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-1">
+              <span>{member.name} · {member.role} · {money(member.fee)}{member.isPlayerClient ? " · your client" : ""}</span>
+              {production.stage === "packaging" ? (
+                <form action={removeCastAction}>
+                  <input type="hidden" name="id" value={production.id} />
+                  <input type="hidden" name="personId" value={member.personId} />
+                  <button className="text-xs font-semibold text-accent hover:underline">Remove</button>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {production.stage === "packaging" ? (
+          hasLead ? (
+            openRoles(production).length === 0 ? null : <form action={fillCastAction} className="mt-3">
+              <input type="hidden" name="id" value={production.id} />
+              <button className={buttonClass()}>Fill the rest of the cast</button>
+              <p className="mt-1 text-xs text-muted">Picks people who are free for your dates, at market fees that fit the budget. Your clients go first. You can remove anyone.</p>
+            </form>
+          ) : (
+            <p className="mt-3 bg-wash px-3 py-2 text-sm">Pick your lead under <a href="#cast" className="font-semibold text-accent underline">Who is free</a>, then the rest of the cast can be filled for you.</p>
+          )
+        ) : null}
+        <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+          <div><dt className="text-muted">Cast</dt><dd>{money(cost.cast)}</dd></div>
+          <div><dt className="text-muted">Director</dt><dd>{money(cost.director)}</dd></div>
+          <div><dt className="text-muted">Crew</dt><dd>{money(cost.crew)}</dd></div>
+          <div><dt className="text-muted">Production</dt><dd>{money(cost.production)}</dd></div>
+          <div><dt className="text-muted">Marketing</dt><dd>{money(cost.marketing)}</dd></div>
+          <div><dt className="text-muted">Contingency</dt><dd>{money(cost.contingency)}</dd></div>
+          <div className="col-span-2"><dt className="text-muted">All-in</dt><dd className="font-medium">{money(cost.total)}{cost.inflated ? " · cast pushed the tier up" : ""}</dd></div>
+        </dl>
+        {project ? <p className="mt-3 text-sm"><Link href={`/projects/${project.id}`} className="text-accent hover:underline">Project file</Link> · shoots {formatDate(project.shootStart)} · opens {formatDate(project.release)}</p> : null}
+      </Card>
+  );
+        const directorCard = production.stage === "packaging" ? (
+        <Card id="director" className="scroll-mt-4">
+          <h2 className="font-black tracking-tight text-xl">Director</h2>
+          {directors.length || stable.length ? (
+            <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
+              <input type="hidden" name="id" value={production.id} />
+              <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? undefined} className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
+                {stable.length ? (
+                  <optgroup label="Your clients">
+                    {stable.map((director) => (
+                      <option key={director.id} value={director.id} disabled={Boolean(director.clash)}>{director.name}, acclaim {director.acclaim}, pull {director.pull}{director.clash ? ` (busy: ${director.clash})` : " (free)"}</option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                <optgroup label="Hire a director">
+                  {directors.filter((director) => !stable.some((row) => row.id === director.id)).map((director) => (
+                    <option key={director.id} value={director.id} disabled={Boolean(director.clash)}>{director.name}{director.clash ? ` (busy: ${director.clash})` : " (free)"}</option>
+                  ))}
+                </optgroup>
+              </select>
+              <button className={buttonClass()}>Attach</button>
+            </form>
+          ) : <p className="mt-2 text-sm text-muted">No director by that name.</p>}
+          <form className="mt-2 flex flex-wrap gap-2 text-sm" action={`/productions/${production.id}`}>
+            <input name="director" defaultValue={findDirector} placeholder="Find a director by name" aria-label="Find a director by name" className="min-w-0 flex-1 border border-line px-3 py-2" />
+            <button className={buttonClass("secondary")}>Search</button>
+          </form>
+        </Card>
+      ) : null;
+        const plannerNode = production.stage === "packaging" || (production.stage === "financed" && project && !project.ended) ? (
+        <ProductionPlanner state={active.state} production={production} outsiders={outsiders} find={find} />
+      ) : null;
+        const releaseCard = production.stage === "packaging" ? (
+        <Card id="release" className="scroll-mt-4">
+          <h2 className="font-black tracking-tight text-xl">Release plan</h2>
+          <h3 className="mt-3 text-sm font-semibold">When it opens</h3>
+          <div className="mt-1 grid gap-2 sm:grid-cols-4">
+            {SLOTS.map((slot) => {
+              const date = plannedRelease({ ...production, slot: slot.id }, shootStart);
+              const effect = Math.round((slotBoost(slot.id, production.genre, date) - 1) * 100);
+              const on = (production.slot ?? "asap") === slot.id;
+              return (
+                <form key={slot.id} action={releasePlanAction}>
+                  <input type="hidden" name="id" value={production.id} />
+                  <input type="hidden" name="slot" value={slot.id} />
+                  <button aria-pressed={on} className={`${choice} h-full ${on ? "border-brand bg-wash" : "border-line hover:border-brand"}`}>
+                    <span className="block font-black">{slot.name}</span>
+                    <span className="block text-muted">{formatDate(date)}</span>
+                    <span className={`block ${effect > 0 ? "text-good" : effect < 0 ? "text-accent" : "text-muted"}`}>{effect ? `${effect > 0 ? "+" : ""}${effect}% opening` : "No change"}</span>
+                  </button>
+                </form>
+              );
+            })}
+          </div>
+          <h3 className="mt-4 text-sm font-semibold">Marketing</h3>
+          <div className="mt-1 grid gap-2 sm:grid-cols-3">
+            {([["lean", "Lean", "Saves money. Smaller opening."], ["standard", "Standard", "The usual campaign for a film this size."], ["event", "Event", "Everywhere at once. Bigger opening, but each dollar does less."]] as const).map(([id, name, blurb]) => {
+              const on = (production.push ?? "standard") === id;
+              const spend = financeQuote(active.state, { ...production, push: id }, "cash").marketing;
+              return (
+                <form key={id} action={releasePlanAction}>
+                  <input type="hidden" name="id" value={production.id} />
+                  <input type="hidden" name="push" value={id} />
+                  <button aria-pressed={on} className={`${choice} h-full ${on ? "border-brand bg-wash" : "border-line hover:border-brand"}`}>
+                    <span className="block font-black">{name}, {money(spend)}</span>
+                    <span className="block text-muted">{blurb}</span>
+                    <span className="sr-only">{Math.round(PUSH_SPEND[id] * 100)}% of the usual spend</span>
+                  </button>
+                </form>
+              );
+            })}
+          </div>
+        </Card>
+      ) : null;
+        const moneyCard = production.stage === "packaging" ? (
+        <Card id="money" className="scroll-mt-4">
+          <h2 className="font-black tracking-tight text-xl">Greenlight: who pays?</h2>
+          {production.directorId && hasLead ? (
+            <>
+              <p className="mt-1 text-sm text-muted">What you pay today comes back out of the takings first. You have {money(active.state.agency.cash)}. Each option shows what you would make or lose.</p>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {PLANS.filter((plan) => plan.id !== "partner" || bigEnough).map((plan) => {
+                  const quote = financeQuote(active.state, production, plan.id);
+                  const outlook = forecastFilm(active.state, production, plan.id)!;
+                  return (
+                    <li key={plan.id} className="flex flex-col border-2 border-line p-3 text-sm">
+                      <h3 className="font-black">{plan.name}</h3>
+                      <p className="mt-1 text-muted">{plan.blurb}</p>
+                      <p className="mt-2">You pay now <strong>{money(quote.upfront)}</strong>{quote.producerFee ? `, and receive ${money(quote.producerFee)}` : ""}</p>
+                      <dl className="mt-2 grid grid-cols-3 gap-px bg-line text-center">
+                        {([["Bad run", outlook.low], ["Likely", outlook.likely], ["Great run", outlook.high]] as const).map(([name, row]) => (
+                          <div key={name} className="bg-white py-1">
+                            <dt className="text-xs text-muted">{name}</dt>
+                            <dd className={`font-black tabular-nums ${row.profit < 0 ? "text-accent" : "text-good"}`}>{row.profit < 0 ? "-" : "+"}{money(Math.abs(row.profit))}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <form action={financeAction} className="mt-auto pt-3">
+                        <input type="hidden" name="id" value={production.id} />
+                        <input type="hidden" name="plan" value={plan.id} />
+                        <button disabled={!quote.affordable} className={`${buttonClass()} disabled:cursor-not-allowed disabled:opacity-40`}>Make the film this way</button>
+                      </form>
+                      {quote.affordable ? null : <p className="mt-1 text-xs text-accent">You need {money(quote.needed)} in cash, which includes rent for the shoot.</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          ) : <p className="mt-2 text-sm text-muted">Attach a director and a lead to see what each way of paying costs.</p>}
+          <form action={abandonAction} className="mt-4">
+            <input type="hidden" name="id" value={production.id} />
+            <button className={buttonClass("secondary")}>Shelve this film</button>
+          </form>
+        </Card>
+      ) : null;
+
+  const sellOn = production.stage === "released" && project && production.distribution !== "sale" && production.plan !== "partner" ? (() => {
+    const rows = aftermarketRows(aftermarketInputFor(production, project));
+    const done = production.aftermarket ?? [];
+    const best = rows.reduce((sum, row) => sum + (done.some((sale) => sale.kind === row.kind) ? 0 : Math.max(...row.options.map((option) => option.price - option.cost))), 0);
+    const total = done.reduce((sum, sale) => sum + sale.price - sale.cost, 0);
+    return (
+      <Card id="sell-on" className="scroll-mt-4">
+        <h2 className="font-black tracking-tight text-xl">Sell it on</h2>
+        <p className="mt-1 text-sm text-muted">The cinema run is not the end. Each market can be sold once, and the money is yours on top of the takings{(production.investorShare ?? 0) > 0 ? ", after your backers take their share" : ""}.{total ? ` Sold so far: ${money(total)} after costs.` : ""}{best > 0 ? ` Still on the table: up to ${money(best)}.` : ""}</p>
+        <div className="mt-3 space-y-4">
+          {rows.map((row) => {
+            const sale = done.find((entry) => entry.kind === row.kind);
+            const wait = weeksUntil(project, row.kind, active.state.date);
+            return (
+              <section key={row.kind} className="border-2 border-line p-3">
+                <h3 className="font-black">{row.title}</h3>
+                <p className="text-sm text-muted">{row.blurb}</p>
+                {sale ? (
+                  <p className="mt-2 text-sm font-semibold text-good">Sold: {sale.name}. You get {money(sale.price)}{sale.cost ? ` and paid ${money(sale.cost)} to make it` : ""}.</p>
+                ) : wait > 0 ? (
+                  <p className="mt-2 text-sm">Buyers open in {wait} week{wait === 1 ? "" : "s"}.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {row.options.map((option) => (
+                      <li key={option.id} className="flex flex-col border border-line p-2 text-sm">
+                        <span className="font-black">{option.name}</span>
+                        <span className="text-muted">{option.blurb}</span>
+                        <span className="mt-1 tabular-nums">You get <strong>{money(option.price)}</strong>{option.cost ? `, costs ${money(option.cost)} first` : ""}</span>
+                        <form action={aftermarketAction} className="mt-auto pt-2">
+                          <input type="hidden" name="id" value={production.id} />
+                          <input type="hidden" name="kind" value={row.kind} />
+                          <input type="hidden" name="option" value={option.id} />
+                          <button className={buttonClass()}>Sign this</button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </Card>
+    ) ;
+  })() : production.stage === "released" && production.distribution === "sale" ? <p className="text-sm text-muted">You sold this film outright, so there are no disc or streaming rights left to sell.</p> : null;
+
+  const wizardOn = wizardOpen && (production.stage === "development" || production.stage === "packaging");
+  const wizardSteps: WizardStep[] = [
+    { id: "script", label: "Script", done: Boolean(concept), node: production.stage === "development" ? <div className="space-y-3"><p className="text-sm">Three scripts came back. Pick one to develop. The hook stays hidden until a test screening.</p>{conceptList}</div> : <div className="space-y-3">{scriptCard}</div>, block: production.stage === "development" ? "Pick a script to go on." : undefined },
+    { id: "director", label: "Director", done: Boolean(production.directorId), node: directorCard ?? <p className="text-sm text-muted">Pick a script first.</p>, block: production.stage === "development" ? "Pick a script first." : undefined },
+    { id: "cast", label: "Cast", done: hasLead, node: production.stage === "development" ? <p className="text-sm text-muted">Pick a script first.</p> : <div className="space-y-4">{packageCard}{plannerNode}</div>, block: production.stage === "development" ? "Pick a script first." : undefined },
+    { id: "release", label: "Release and marketing", done: Boolean(production.push || production.slot), node: releaseCard ?? <p className="text-sm text-muted">Pick a script first.</p> },
+    { id: "pay", label: "Who pays and greenlight", done: false, node: <div className="space-y-4">{forecastNode}{moneyCard}</div> },
+  ];
+  const resume = wizardSteps.find((row) => !row.done)?.id ?? "pay";
+  if (wizardOn) {
+    return (
+      <main>
+        <PageHeader title={concept?.title ?? "Development"} lede={`${production.genre} · ${tierLabel(production.tier)} · ${production.stage}.`} />
+        <Wizard title={`Make your film: ${concept?.title ?? "new script"}`} steps={wizardSteps} storeKey={production.id} start={resume} onClose={() => setWizardOpen(false)} />
+      </main>
+    );
+  }
   return (
     <main>
       <PageHeader title={concept?.title ?? "Development"} lede={`${production.genre} · ${tierLabel(production.tier)} · ${production.stage}. ${concept?.logline ?? "Pick a concept to lock the title."}`} />
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
+      {production.stage === "development" || production.stage === "packaging" ? <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-2 border-brand bg-wash px-4 py-3 text-sm"><span>Setting this film up step by step is easier.</span><button type="button" className={buttonClass()} onClick={() => setWizardOpen(true)}>Open the step-by-step</button></div> : null}
       {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
-      {production.stage === "development" ? (
-        <div className="space-y-3">
-          {production.concepts.map((option, index) => (
-            <Card key={option.title}>
-              <h2 className="font-black tracking-tight text-2xl">{option.title}</h2>
-              <p className="mt-1 text-sm">{option.logline}</p>
-              <p className="mt-2 text-sm text-muted">Script reads {option.scriptQuality}. The hook stays in the file until a screening.</p>
-              <form action={conceptAction} className="mt-3">
-                <input type="hidden" name="id" value={production.id} />
-                <input type="hidden" name="index" value={index} />
-                <button className={buttonClass()}>Develop this</button>
-              </form>
-            </Card>
-          ))}
-          <form action={abandonAction}><input type="hidden" name="id" value={production.id} /><button className={buttonClass("secondary")}>Shelve it</button></form>
-        </div>
-      ) : null}
+      {!wizardOn ? conceptList : null}
       {production.stage === "packaging" || production.stage === "financed" || production.stage === "released" ? (
         <div className="space-y-4">
           {production.stage === "packaging" ? (
@@ -100,19 +338,8 @@ export default function ProductionDetailPage() {
               <p className="mt-3 bg-alert px-3 py-2 text-sm"><strong>Next:</strong> <a href={next.at} className="underline">{next.text}</a></p>
             </div>
           ) : null}
-          {forecast ? <ForecastPanel forecast={forecast} partner={production.plan === "partner"} /> : production.stage === "packaging" ? <p className="border-2 border-dashed border-line px-4 py-3 text-sm text-muted">A box office forecast appears here once there is a director and a lead.</p> : null}
-          {production.stage === "packaging" && concept ? (
-            <Card id="script" className="scroll-mt-4">
-              <h2 className="font-black tracking-tight text-xl">Script</h2>
-              <p className="mt-1 text-sm">{qualityWord(concept.scriptQuality)}, {concept.scriptQuality} out of 100.</p>
-              {(production.rewrites ?? 0) < MAX_REWRITES ? (
-                <form action={rewriteAction} className="mt-2">
-                  <input type="hidden" name="id" value={production.id} />
-                  <button className={buttonClass("secondary")}>Pay {money(rewriteCost(production.tier))} for a rewrite</button>
-                </form>
-              ) : <p className="mt-1 text-xs text-muted">Both rewrites are used.</p>}
-            </Card>
-          ) : null}
+          {forecastNode}
+          {scriptCard}
           {production.stage === "released" && production.settlement ? (
             <Card>
               <h2 className="font-black tracking-tight text-3xl">{earned >= 0 ? "Made" : "Lost"} {money(Math.abs(earned))}</h2>
@@ -128,160 +355,12 @@ export default function ProductionDetailPage() {
               )}
             </Card>
           ) : null}
-          <Card id="package" className="scroll-mt-4">
-            <h2 className="font-black tracking-tight text-xl">Cast and budget</h2>
-            <p className="mt-2 text-sm">Director {production.directorName || "not attached"}{production.directorFee ? ` · ${money(production.directorFee)}` : ""}</p>
-            <ul className="mt-2 space-y-1 text-sm">
-              {production.cast.map((member) => (
-                <li key={member.personId} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-1">
-                  <span>{member.name} · {member.role} · {money(member.fee)}{member.isPlayerClient ? " · your client" : ""}</span>
-                  {production.stage === "packaging" ? (
-                    <form action={removeCastAction}>
-                      <input type="hidden" name="id" value={production.id} />
-                      <input type="hidden" name="personId" value={member.personId} />
-                      <button className="text-xs font-semibold text-accent hover:underline">Remove</button>
-                    </form>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            {production.stage === "packaging" ? (
-              hasLead ? (
-                openRoles(production).length === 0 ? null : <form action={fillCastAction} className="mt-3">
-                  <input type="hidden" name="id" value={production.id} />
-                  <button className={buttonClass()}>Fill the rest of the cast</button>
-                  <p className="mt-1 text-xs text-muted">Picks people who are free for your dates, at market fees that fit the budget. Your clients go first. You can remove anyone.</p>
-                </form>
-              ) : (
-                <p className="mt-3 bg-wash px-3 py-2 text-sm">Pick your lead under <a href="#cast" className="font-semibold text-accent underline">Who is free</a>, then the rest of the cast can be filled for you.</p>
-              )
-            ) : null}
-            <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-              <div><dt className="text-muted">Cast</dt><dd>{money(cost.cast)}</dd></div>
-              <div><dt className="text-muted">Director</dt><dd>{money(cost.director)}</dd></div>
-              <div><dt className="text-muted">Crew</dt><dd>{money(cost.crew)}</dd></div>
-              <div><dt className="text-muted">Production</dt><dd>{money(cost.production)}</dd></div>
-              <div><dt className="text-muted">Marketing</dt><dd>{money(cost.marketing)}</dd></div>
-              <div><dt className="text-muted">Contingency</dt><dd>{money(cost.contingency)}</dd></div>
-              <div className="col-span-2"><dt className="text-muted">All-in</dt><dd className="font-medium">{money(cost.total)}{cost.inflated ? " · cast pushed the tier up" : ""}</dd></div>
-            </dl>
-            {project ? <p className="mt-3 text-sm"><Link href={`/projects/${project.id}`} className="text-accent hover:underline">Project file</Link> · shoots {formatDate(project.shootStart)} · opens {formatDate(project.release)}</p> : null}
-          </Card>
-          {production.stage === "packaging" ? (
-            <Card id="director" className="scroll-mt-4">
-              <h2 className="font-black tracking-tight text-xl">Director</h2>
-              {directors.length || stable.length ? (
-                <form action={directorAction} className="mt-3 flex flex-wrap gap-2">
-                  <input type="hidden" name="id" value={production.id} />
-                  <select name="directorId" aria-label="Director" defaultValue={production.directorId ?? undefined} className="min-w-0 max-w-full border border-line px-3 py-2 text-sm">
-                    {stable.length ? (
-                      <optgroup label="Your clients">
-                        {stable.map((director) => (
-                          <option key={director.id} value={director.id} disabled={Boolean(director.clash)}>{director.name}, acclaim {director.acclaim}, pull {director.pull}{director.clash ? ` (busy: ${director.clash})` : " (free)"}</option>
-                        ))}
-                      </optgroup>
-                    ) : null}
-                    <optgroup label="Hire a director">
-                      {directors.filter((director) => !stable.some((row) => row.id === director.id)).map((director) => (
-                        <option key={director.id} value={director.id} disabled={Boolean(director.clash)}>{director.name}{director.clash ? ` (busy: ${director.clash})` : " (free)"}</option>
-                      ))}
-                    </optgroup>
-                  </select>
-                  <button className={buttonClass()}>Attach</button>
-                </form>
-              ) : <p className="mt-2 text-sm text-muted">No director by that name.</p>}
-              <form className="mt-2 flex flex-wrap gap-2 text-sm" action={`/productions/${production.id}`}>
-                <input name="director" defaultValue={findDirector} placeholder="Find a director by name" aria-label="Find a director by name" className="min-w-0 flex-1 border border-line px-3 py-2" />
-                <button className={buttonClass("secondary")}>Search</button>
-              </form>
-            </Card>
-          ) : null}
-          {production.stage === "packaging" || (production.stage === "financed" && project && !project.ended) ? (
-            <ProductionPlanner state={active.state} production={production} outsiders={outsiders} find={find} />
-          ) : null}
-          {production.stage === "packaging" ? (
-            <Card id="release" className="scroll-mt-4">
-              <h2 className="font-black tracking-tight text-xl">Release plan</h2>
-              <h3 className="mt-3 text-sm font-semibold">When it opens</h3>
-              <div className="mt-1 grid gap-2 sm:grid-cols-4">
-                {SLOTS.map((slot) => {
-                  const date = plannedRelease({ ...production, slot: slot.id }, shootStart);
-                  const effect = Math.round((slotBoost(slot.id, production.genre, date) - 1) * 100);
-                  const on = (production.slot ?? "asap") === slot.id;
-                  return (
-                    <form key={slot.id} action={releasePlanAction}>
-                      <input type="hidden" name="id" value={production.id} />
-                      <input type="hidden" name="slot" value={slot.id} />
-                      <button aria-pressed={on} className={`${choice} h-full ${on ? "border-brand bg-wash" : "border-line hover:border-brand"}`}>
-                        <span className="block font-black">{slot.name}</span>
-                        <span className="block text-muted">{formatDate(date)}</span>
-                        <span className={`block ${effect > 0 ? "text-good" : effect < 0 ? "text-accent" : "text-muted"}`}>{effect ? `${effect > 0 ? "+" : ""}${effect}% opening` : "No change"}</span>
-                      </button>
-                    </form>
-                  );
-                })}
-              </div>
-              <h3 className="mt-4 text-sm font-semibold">Marketing</h3>
-              <div className="mt-1 grid gap-2 sm:grid-cols-3">
-                {([["lean", "Lean", "Saves money. Smaller opening."], ["standard", "Standard", "The usual campaign for a film this size."], ["event", "Event", "Everywhere at once. Bigger opening, but each dollar does less."]] as const).map(([id, name, blurb]) => {
-                  const on = (production.push ?? "standard") === id;
-                  const spend = financeQuote(active.state, { ...production, push: id }, "cash").marketing;
-                  return (
-                    <form key={id} action={releasePlanAction}>
-                      <input type="hidden" name="id" value={production.id} />
-                      <input type="hidden" name="push" value={id} />
-                      <button aria-pressed={on} className={`${choice} h-full ${on ? "border-brand bg-wash" : "border-line hover:border-brand"}`}>
-                        <span className="block font-black">{name}, {money(spend)}</span>
-                        <span className="block text-muted">{blurb}</span>
-                        <span className="sr-only">{Math.round(PUSH_SPEND[id] * 100)}% of the usual spend</span>
-                      </button>
-                    </form>
-                  );
-                })}
-              </div>
-            </Card>
-          ) : null}
-          {production.stage === "packaging" ? (
-            <Card id="money" className="scroll-mt-4">
-              <h2 className="font-black tracking-tight text-xl">Greenlight: who pays?</h2>
-              {production.directorId && hasLead ? (
-                <>
-                  <p className="mt-1 text-sm text-muted">What you pay today comes back out of the takings first. You have {money(active.state.agency.cash)}. Each option shows what you would make or lose.</p>
-                  <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                    {PLANS.filter((plan) => plan.id !== "partner" || bigEnough).map((plan) => {
-                      const quote = financeQuote(active.state, production, plan.id);
-                      const outlook = forecastFilm(active.state, production, plan.id)!;
-                      return (
-                        <li key={plan.id} className="flex flex-col border-2 border-line p-3 text-sm">
-                          <h3 className="font-black">{plan.name}</h3>
-                          <p className="mt-1 text-muted">{plan.blurb}</p>
-                          <p className="mt-2">You pay now <strong>{money(quote.upfront)}</strong>{quote.producerFee ? `, and receive ${money(quote.producerFee)}` : ""}</p>
-                          <dl className="mt-2 grid grid-cols-3 gap-px bg-line text-center">
-                            {([["Bad run", outlook.low], ["Likely", outlook.likely], ["Great run", outlook.high]] as const).map(([name, row]) => (
-                              <div key={name} className="bg-white py-1">
-                                <dt className="text-xs text-muted">{name}</dt>
-                                <dd className={`font-black tabular-nums ${row.profit < 0 ? "text-accent" : "text-good"}`}>{row.profit < 0 ? "-" : "+"}{money(Math.abs(row.profit))}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                          <form action={financeAction} className="mt-auto pt-3">
-                            <input type="hidden" name="id" value={production.id} />
-                            <input type="hidden" name="plan" value={plan.id} />
-                            <button disabled={!quote.affordable} className={`${buttonClass()} disabled:cursor-not-allowed disabled:opacity-40`}>Make the film this way</button>
-                          </form>
-                          {quote.affordable ? null : <p className="mt-1 text-xs text-accent">You need {money(quote.needed)} in cash, which includes rent for the shoot.</p>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              ) : <p className="mt-2 text-sm text-muted">Attach a director and a lead to see what each way of paying costs.</p>}
-              <form action={abandonAction} className="mt-4">
-                <input type="hidden" name="id" value={production.id} />
-                <button className={buttonClass("secondary")}>Shelve this film</button>
-              </form>
-            </Card>
-          ) : null}
+          {sellOn}
+          {packageCard}
+          {directorCard}
+          {plannerNode}
+          {releaseCard}
+          {moneyCard}
           {production.stage === "financed" && project && !project.ended ? (
             <Card>
               <h2 className="font-black tracking-tight text-xl">While it is being made</h2>

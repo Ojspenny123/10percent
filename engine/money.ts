@@ -201,7 +201,7 @@ export function runWaterfall(input: {
     note: `${Math.round(input.distributorRate * 100)}% of theatrical rentals. Streaming keeps a separate 20% platform fee.`,
   });
   if (streamingNet > 0) {
-    lines.push({ label: "Streaming, TV and home entertainment", amount: streamingNet, note: "After the platform fee, from quality and genre." });
+    lines.push({ label: "Territory and platform sales", amount: streamingNet, note: "Foreign territories and platforms, after their fee. Disc and streaming deals you sell yourself come later." });
   }
 
   let pot = theatricalRentals - distributorFee + streamingNet;

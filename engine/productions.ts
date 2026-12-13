@@ -1,9 +1,10 @@
-import { canDirect, directorRate, directorRatings } from "./directing";
+import { canDirect, directorPoints, directorRate, directorRatings } from "./directing";
 import { livingCatalog } from "./careers";
 import { absWeek } from "./schedule";
 import { LATEST, actorBusy, clashAt, directorBusy, productionWindow } from "./production-dates";
 import { OWN_FILM_AFTERMARKET, PARTNER_CUT, PUSH_SPEND, PARTNER_FEE, PRODUCTION_MODEL, filmCosts, financeQuote, settleFilm, settlementLines, type Settlement } from "./film-money";
 import { merchandise, plannedRelease, releaseBoost, tierLock } from "./studio";
+import { optionFor, inputFor as aftermarketInput, weeksUntil, type AftermarketKind } from "./aftermarket";
 import { logRoom } from "./rooms";
 import { book } from "./actions";
 import { sideRng } from "./career";
@@ -316,7 +317,7 @@ export function financeProduction(input: GameState, productionId: string, plan: 
   project.releaseBoost = releaseBoost(state, production, release);
   state.projects.push(project);
   const ownDirector = state.clients.find((row) => row.personId === production.directorId && row.agency === "player" && row.contract);
-  if (ownDirector) project.clientDirector = { personId: ownDirector.personId, fee: production.directorFee, paid: false };
+  if (ownDirector) project.clientDirector = { personId: ownDirector.personId, fee: production.directorFee, paid: false, points: directorPoints(ownDirector.directorAcclaim ?? 50, project.id) };
   state.genreTallies[production.genre] = (state.genreTallies[production.genre] ?? 0) + 1;
   production.projectId = project.id;
   production.stage = "financed";
@@ -371,6 +372,33 @@ export function sellLibrary(input: GameState, productionId: string): ActionResul
   book(state, price, `Library sale · ${project.title}`, "production");
   production.librarySold = true;
   return ok(state, `Sold the library rights to ${project.title} for $${price.toLocaleString("en-US")}.`, "/finance");
+}
+
+/** Sells a market for an own film that has finished in cinemas. One sale per market. */
+export function sellAftermarket(input: GameState, productionId: string, kind: AftermarketKind, optionId: string): ActionResult {
+  const state = clone(input);
+  lists(state);
+  const production = findProduction(state, productionId);
+  const project = production?.projectId ? state.projects.find((row) => row.id === production.projectId) : undefined;
+  if (!production || !project || production.stage !== "released") return fail(state, "Only a film that has opened can be sold on.");
+  if (production.distribution === "sale") return fail(state, "You sold this film outright, so the buyer owns these rights.");
+  if (production.plan === "partner") return fail(state, "The studio owns these rights.");
+  production.aftermarket ??= [];
+  if (production.aftermarket.some((row) => row.kind === kind)) return fail(state, "That market is already sold.");
+  const wait = weeksUntil(project, kind, state.date);
+  if (wait > 0) return fail(state, `Buyers are not ready yet. This market opens in ${wait} week${wait === 1 ? "" : "s"}.`);
+  const option = optionFor(aftermarketInput(production, project), kind, optionId);
+  if (!option) return fail(state, "That offer is not on the table.");
+  if (option.cost > 0 && state.agency.cash < option.cost) return fail(state, `Pressing the discs costs $${option.cost.toLocaleString("en-US")} up front and you do not have it.`);
+  if (option.cost > 0) book(state, -option.cost, `${option.name} costs · ${project.title}`, "production");
+  const parts = option.schedule.map((part) => Math.round(option.price * part.share));
+  parts[parts.length - 1]! += option.price - parts.reduce((sum, value) => sum + value, 0);
+  option.schedule.forEach((part, index) => {
+    if (parts[index]! > 0) pushProfit(state, project.id, parts[index]!, addWeeks(state.date, part.weeks), option.name);
+  });
+  production.aftermarket.push({ kind, optionId, name: option.name, gross: option.gross, price: option.price, cost: option.cost, date: { ...state.date } });
+  const share = option.price < option.gross ? ` Your share after investors is $${option.price.toLocaleString("en-US")}.` : "";
+  return ok(state, `${project.title}: ${option.name} signed for $${option.gross.toLocaleString("en-US")}.${share}`, `/productions/${production.id}`);
 }
 
 export function takeEmergencyLoan(input: GameState): ActionResult {
@@ -628,8 +656,8 @@ function repayLoans(state: GameState, production: Production, amount: number): v
   }
 }
 
-function pushProfit(state: GameState, projectId: string, amount: number, due: GameDate): void {
-  state.payouts!.push({ id: nextId(state, "pay"), projectId, personId: 0, name: state.agency.name, kind: "profit", amount, commissionRate: 0, due, paid: false });
+function pushProfit(state: GameState, projectId: string, amount: number, due: GameDate, label?: string): void {
+  state.payouts!.push({ id: nextId(state, "pay"), projectId, personId: 0, name: state.agency.name, kind: "profit", amount, commissionRate: 0, due, paid: false, ...(label ? { label } : {}) });
 }
 
 /**
@@ -863,7 +891,7 @@ export function settlePayouts(state: GameState): void {
     const project = state.projects.find((row) => row.id === payout.projectId);
     const title = project?.title ?? "a film";
     if (payout.kind === "profit") {
-      book(state, payout.amount, `Own-production takings · ${title}`, "production");
+      book(state, payout.amount, payout.label ? `${payout.label} · ${title}` : `Own-production takings · ${title}`, "production");
     } else {
       const commission = Math.round(payout.amount * payout.commissionRate / 100);
       const bucket = payout.kind === "bonus" ? "bonus" : "backend";

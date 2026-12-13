@@ -603,6 +603,8 @@ export type Production = {
   sequelNumber?: number;
   /** Merchandise and licensing earned on top of the film. */
   merch?: number;
+  /** Home video, streaming and TV sales made after the cinema run. */
+  aftermarket?: { kind: "home_video" | "licence" | "tv"; optionId: string; name: string; gross: number; price: number; cost: number; date: GameDate }[];
 };
 
 export type Loan = {
@@ -621,6 +623,8 @@ export type TalentPayout = {
   personId: number;
   name: string;
   kind: "backend" | "bonus" | "profit";
+  /** Names the money in the ledger when it is not the film's takings. */
+  label?: string;
   /** Talent receipt, or agency profit when kind is profit. */
   amount: number;
   commissionRate: number;

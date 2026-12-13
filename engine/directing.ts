@@ -29,13 +29,23 @@ function roster(state: GameState): Client[] {
 }
 
 /** Puts a client behind the camera. The film shows on their calendar and career from here. */
+/** Percent of the worldwide gross a director's deal pays. Top names get more, and some negotiate well. */
+export function directorPoints(acclaim: number, seed: string): number {
+  let hash = 11;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) % 10007;
+  const base = acclaim >= 85 ? 2.5 : acclaim >= 70 ? 1.8 : acclaim >= 55 ? 1.0 : 0.4;
+  const roll = hash % 100;
+  const lift = roll < 22 ? 2 : roll < 45 ? 1.4 : 1;
+  return Math.round(base * lift * 10) / 10;
+}
+
 export function assignDirector(state: GameState, project: Project, client: Client, fee: number): void {
   const ratings = directorRatings(client);
   project.directorId = client.personId;
   project.directorName = client.name;
   project.directorAcclaim = ratings.acclaim;
   project.directorPull = ratings.pull;
-  project.clientDirector = { personId: client.personId, fee, paid: false };
+  project.clientDirector = { personId: client.personId, fee, paid: false, points: directorPoints(ratings.acclaim, project.id) };
   project.playerInvolved = true;
   if (client.primaryFocus !== "Director") client.primaryFocus = "Both";
 }
@@ -138,13 +148,15 @@ export function settleDirector(state: GameState, project: Project): void {
   client.directorReliability = clamp((client.directorReliability ?? 50) + (flop ? -8 : 4), 1, 99);
   client.directingAptitude = clamp((client.directingAptitude ?? 40) + (flop ? 0 : 3), 1, 99);
   client.loyalty = clamp(client.loyalty + (flop ? -2 : 4), 1, 99);
-  // Directors earn points on a hit, so a strong film pays well beyond the fee.
+  // Directors earn points on the gross, so a strong film pays well beyond the fee.
   const gross = project.totalGross ?? 0;
-  const points = label === "blockbuster" ? 0.03 : label === "hit" ? 0.015 : 0;
-  const bonus = Math.round((gross * points * (client.contract?.commission ?? 10)) / 100 / 1000) * 1000;
+  const pct = deal!.points;
+  const points = pct != null ? pct / 100 : label === "blockbuster" ? 0.03 : label === "hit" ? 0.015 : 0;
+  const owed = Math.round(gross * points);
+  const bonus = Math.round((owed * (client.contract?.commission ?? 10)) / 100 / 1000) * 1000;
   if (bonus > 0) {
     book(state, bonus, `Directing backend · ${client.name} · ${project.title}`, "film");
-    state.lastTurn.push(`${client.name}'s ${project.title} paid directing points. Your commission $${bonus.toLocaleString("en-US")}.`);
+    state.lastTurn.push(`${client.name}'s ${project.title} paid ${pct != null ? `${pct}% directing points ($${owed.toLocaleString("en-US")})` : "directing points"}. Your commission $${bonus.toLocaleString("en-US")}.`);
   }
   // Late in a career, a good film can make directing the day job.
   const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : 40;

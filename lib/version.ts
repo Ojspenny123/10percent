@@ -1,10 +1,13 @@
-export const APP_VERSION = "10.3";
+export const APP_VERSION = "10.4";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Making your own film is now a step-by-step window: size, genre, dates, scripts, director, cast, release, then who pays. The last step shows what it costs, the box office it needs to break even, and the likely profit for each way of paying.",
+  "After a film opens you can sell it on: DVD and Blu-ray (standard or collector's), a streaming licence (one year, three years or buy-out) and a TV and airline package. Each pays on top of the takings.",
+  "Directors on your books now show their fee, your cut and their points on the career screen. Some negotiate bigger points, and the best names get more.",
   "Agents on \"Decides everything\" now also handle trouble for their clients (scandals, injuries, poaching, burnout), not only offers. Clients with no agent still come to you, and the Agents page now lists them.",
   "Rival bids: another agency can pitch its own client for a good part. Answer within two weeks or it goes to them.",
   "Rivals get credit when their clients win awards, and big wins lift their reputation.",

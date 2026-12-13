@@ -34,3 +34,4 @@ export * from "./studio-actions";
 export * from "./directing";
 export * from "./goals";
 export * from "./festivals";
+export * from "./aftermarket";

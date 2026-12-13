@@ -1,5 +1,12 @@
 # Changelog
 
+## v10.4
+
+- Own films: new step-by-step window for starting a film and for packaging it (script, director, cast, release and marketing, who pays).
+- Own-film money: the forecast now says how much box office pays back the cost (cinemas and the distributor keep about half of every ticket) and what selling on could add. The hidden streaming income on own films is cut to territory sales only.
+- Sell it on: DVD and Blu-ray (standard or collector's, which costs to press), a streaming licence (1 year, 3 years or buy-out, one per film) and a TV and airline package. Each opens some weeks after release, pays in instalments, and shares with investors or a studio.
+- Directors you represent: the career screen shows their fee, your commission and their points. Points are a share of the gross, higher for acclaimed directors, and some negotiate more. You get your cut when the film is out.
+
 ## v10.3
 
 - Agents now settle events (scandal, injury, feud, poach, burnout and so on) for their clients, not only offers. "Decides everything" takes all of it, "Asks me about big or close calls" keeps franchise talks, poaching, breakdowns and unhappy clients for you. None of the agent choices spend money.
