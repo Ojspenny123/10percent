@@ -1,5 +1,10 @@
 # Changelog
 
+## v9.1
+
+- The actor and director list is written to a plain file at build time and served from the CDN. A new device no longer needs the database to start a game, so the free temporary database expiring cannot break the site.
+- Removed the one-time copy of old server saves: the temporary database that held them expired, so there was nothing left to copy.
+
 ## v9.0
 
 - Saves now live on the player's device (the browser's own storage), not in the database. The game runs in the browser, so a server or database fault can no longer break a save or a week.

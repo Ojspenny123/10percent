@@ -9,13 +9,27 @@ type Held = { fetchedAt: number; catalog: Catalog };
 let loaded: Promise<Catalog> | null = null;
 
 async function download(): Promise<Catalog> {
-  let response: Response;
-  try {
-    response = await fetch("/api/catalog", { cache: "no-store" });
-  } catch {
-    throw new Error("The actor list could not be downloaded. The first visit on a device needs a connection. Check it and try again.");
+  // A plain file made at build time. The server route is the fallback.
+  let response: Response | null = null;
+  let offline = false;
+  for (const url of ["/catalog.json", "/api/catalog"]) {
+    try {
+      const attempt = await fetch(url, { cache: "no-cache" });
+      if (attempt.ok) {
+        response = attempt;
+        break;
+      }
+    } catch {
+      offline = true;
+    }
   }
-  if (!response.ok) throw new Error(`The actor list could not be downloaded (${response.status}). Try again in a minute.`);
+  if (!response) {
+    throw new Error(
+      offline
+        ? "The actor list could not be downloaded. The first visit on a device needs a connection. Check it and try again."
+        : "The actor list could not be downloaded. Try again in a minute.",
+    );
+  }
   const catalog = (await response.json()) as Catalog;
   if (!catalog.actors?.length) throw new Error("The actor list came back empty.");
   try {
