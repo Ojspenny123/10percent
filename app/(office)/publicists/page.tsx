@@ -1,10 +1,10 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { assignPublicistAction, hirePublicistAction, publicityAction } from "@/lib/actions";
+import { assignPublicistAction, hirePublicistAction, publicityAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const KINDS = ["press", "charity", "interviews", "social", "brand", "crisis", "fyc"] as const;
 
@@ -19,9 +19,9 @@ const CAMPAIGNS: Record<(typeof KINDS)[number], string> = {
   fyc: "Awards campaign, $50K",
 };
 
-export default async function PublicistsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function PublicistsPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const clients = state.clients.filter((client) => client.agency === "player");

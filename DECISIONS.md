@@ -1,7 +1,7 @@
 # Decisions
 
 - Start years are 1995, 2005, and 2026. A year is 52 weeks. Advancing a month moves four weeks.
-- Saves are JSON documents in Postgres, one per slot (five slots). The catalog stays in normalized tables. The engine never imports Prisma.
+- Saves (v9.0 on) live in the player's browser, in IndexedDB: one JSON document per slot (five slots), plus rolling backups. The game runs in the browser; the server only serves the actor and director list (`/api/catalog`), which each device keeps a copy of. The catalog stays in normalized tables. The engine never imports Prisma. Before v9.0, saves were JSON in Postgres; `/api/save/slots` and `/api/save/export` still read those once so a device can copy them across, and can be deleted once everyone has.
 - Hidden traits are hashed from the TMDB id so they stay stable across saves. The roster only shows hints the scouts or verdicts have revealed.
 - People with no birthday, or who died before the start year, are not eligible. "Today" also excludes anyone with a death date.
 - Genre mix comes from `known_for` plus a cached set of popular and top-rated films, because person credits do not include genre ids. Romantic Comedy is added when Comedy and Romance co-occur. Superhero, Sports, and Biopic are game genres only.

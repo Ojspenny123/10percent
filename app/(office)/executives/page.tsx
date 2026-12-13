@@ -1,17 +1,17 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { execLimitsAction, hireExecAction } from "@/lib/actions";
+import { execLimitsAction, hireExecAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { execsUnlocked, projectedBonus, yearNet } from "@/engine";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const ROLES = ["CFO", "COO", "CPO", "CCO", "CMO", "GC"] as const;
 
-export default async function ExecutivesPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function ExecutivesPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const profit = yearNet(state, state.date.year);

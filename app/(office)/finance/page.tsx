@@ -1,15 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { emergencyLoanAction, libraryAction } from "@/lib/actions";
+import { emergencyLoanAction, libraryAction } from "@/lib/local/actions";
 import { Line } from "@/components/charts";
 import { ProfitTables } from "@/components/profit";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { cashWarning, formatDate, incomeTimeline, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
 import { backendBook } from "@/lib/backend-money";
 import { backendLabel, money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const SPLIT = [
   ["film", "Upfront commissions"],
@@ -20,9 +20,9 @@ const SPLIT = [
   ["production", "Own productions"],
 ] as const;
 
-export default async function FinancePage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function FinancePage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const worth = netWorth(state);

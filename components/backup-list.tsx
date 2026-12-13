@@ -1,11 +1,12 @@
 import { PressScreen } from "@/components/press";
 import { buttonClass } from "@/components/ui";
-import { restoreAutoBackupAction } from "@/lib/actions";
+import { restoreAutoBackupAction } from "@/lib/local/actions";
 import { formatDate, money } from "@/lib/format";
-import type { BackupSummary } from "@/lib/persist";
+import type { BackupSummary } from "@/lib/local/types";
+import { DownloadButton } from "@/components/download-button";
 import { savedLabel } from "@/lib/save-diff";
 
-const WHY = { update: "Before the v8.7 update", auto: "Taken while playing", deleted: "Slot deleted", replaced: "Slot replaced" } as const;
+const WHY = { auto: "Taken while playing", deleted: "Slot deleted", replaced: "Slot replaced", imported: "Copied over from the old server" } as const;
 
 export function BackupList({ backups, back, now }: { backups: BackupSummary[]; back: "/" | "/game"; now: number }) {
   if (!backups.length) return <p className="mt-3 text-sm text-muted">None yet. One is taken the next time the game saves.</p>;
@@ -26,7 +27,7 @@ export function BackupList({ backups, back, now }: { backups: BackupSummary[]; b
               <button className={buttonClass("secondary")}>Restore to a free slot</button>
               <PressScreen kind="load" headline="Restoring your save" />
             </form>
-            <a href={`/api/save/export?backup=${backup.id}`} download className={buttonClass("secondary")}>Download</a>
+            <DownloadButton backupId={backup.id} label="Download" />
           </div>
         </li>
       ))}

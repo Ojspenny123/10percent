@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui";
-import { acceptOfferAction, declineOfferAction } from "@/lib/actions";
+import { acceptOfferAction, declineOfferAction } from "@/lib/local/actions";
 import { money } from "@/lib/format";
 import type { GameState } from "@/engine/types";
 

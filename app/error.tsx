@@ -27,17 +27,13 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
     <main className="mx-auto max-w-xl px-4 py-16">
       <h1 className="font-black tracking-tight text-4xl">Something in the office broke</h1>
       <p className="mt-3 text-muted">
-        This page did not load. It is usually a brief hiccup: the game was just updated, or the database was slow to
-        answer. Your saved weeks are safe. Reload to carry on.
+        This page did not load. It is usually a brief hiccup, such as the game having just been updated. Your saves are kept on
+        this device and are safe. Reload to carry on.
       </p>
       <button type="button" onClick={() => window.location.reload()} className="mt-6 bg-accent px-4 py-2 text-sm font-medium text-white">
         Reload the page
       </button>
-      {error.digest ? (
-        <p className="mt-6 text-sm text-muted">
-          If it keeps happening, search the host&apos;s function logs for <code>{error.digest}</code>.
-        </p>
-      ) : null}
+      <p className="mt-6 text-sm text-muted">If it keeps happening, download a backup from the Game page, then tell me what you were doing.</p>
     </main>
   );
 }

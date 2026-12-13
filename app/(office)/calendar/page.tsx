@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarKey, Timeline } from "@/components/calendar";
@@ -6,15 +8,13 @@ import { PendingOffers } from "@/components/offer-actions";
 import { Empty, FlashBanner, MoodDot, PageHeader, buttonClass } from "@/components/ui";
 import { absWeek } from "@/engine/schedule";
 import { clientGlance, monthHeadings } from "@/lib/calendar";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const WEEKS = 26;
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ page?: string; notice?: string; error?: string; warn?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function CalendarPage() {
+  const query = useQuery() as { page?: string; notice?: string; error?: string; warn?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const page = Math.min(19, Math.max(0, Math.floor(Number(query.page) || 0)));
   const today = absWeek(active.state.date);

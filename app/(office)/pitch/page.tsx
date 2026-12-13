@@ -1,14 +1,14 @@
+"use client";
+
 import { redirect } from "next/navigation";
 import { Empty, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
 import { formatDate, pitchOdds, pitchedRecently, tierLabel } from "@/engine";
-import { pitchAction } from "@/lib/actions";
-import { readSlot } from "@/lib/game";
+import { pitchAction } from "@/lib/local/actions";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function PitchPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function PitchPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const calls = state.castingCalls ?? [];

@@ -1,21 +1,20 @@
+"use client";
+
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Card, PageHeader } from "@/components/ui";
 import { cityById } from "@/engine";
 import { money } from "@/lib/format";
-import { loadCatalog } from "@/lib/catalog";
-import { readSlot } from "@/lib/game";
+import { useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function RivalPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const active = await readSlot();
+export default function RivalPage() {
+  const { id } = useRouteParams<{ id: string }>();
+  const active = useActive();
   if (!active) redirect("/");
   const rival = active.state.rivals.find((row) => row.id === id);
   if (!rival) notFound();
-  const catalog = await loadCatalog();
+  const catalog = useCatalog();
   const clients = active.state.clients.filter((client) => client.agency === "rival" && client.rivalId === rival.id);
   const notables = (rival.notableIds ?? []).map((personId) => catalog.actors.find((actor) => actor.id === personId)).filter((row) => row != null);
   return (

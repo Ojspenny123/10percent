@@ -1,14 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { CompareOffers } from "@/components/compare-offers";
 import { CastHistory, PackageDeal } from "@/components/offer-extras";
-import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/actions";
+import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/local/actions";
 import { Card, Empty, Explain, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
 import { canNegotiatePoints, formatDate, hasUpgrade, pendingConflictMessage } from "@/engine";
 import { backendLabel, billingLabel, money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
 import { redirect } from "next/navigation";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const STATUS_TABS = [
   ["pending", "Open"],
@@ -20,9 +20,9 @@ const STATUS_TABS = [
   ["all", "All"],
 ] as const;
 
-export default async function OffersPage({ searchParams }: { searchParams: Promise<{ offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string; view?: string }> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function OffersPage() {
+  const params = useQuery() as { offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string; view?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const status = params.status || "pending";
   const offers = active.state.offers.filter((offer) => (status === "all" ? true : offer.status === status));

@@ -1,15 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { agentSettingsAction, assignAgentAction, fireAgentAction, hireAgentAction, raiseAgentAction } from "@/lib/actions";
+import { agentSettingsAction, assignAgentAction, fireAgentAction, hireAgentAction, raiseAgentAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function AgentsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function AgentsPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const clients = state.clients.filter((client) => client.agency === "player");

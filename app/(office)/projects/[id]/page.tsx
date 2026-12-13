@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { takings } from "@/engine/box-office";
 import { notFound, redirect } from "next/navigation";
@@ -5,16 +7,14 @@ import { Bars, Line } from "@/components/charts";
 import { Card, Explain, PageHeader, buttonClass } from "@/components/ui";
 import { CEREMONIES } from "@/engine/constants";
 import { formatDate, phaseAt, seasonCast, seriesStatus, yearsRunning } from "@/engine";
-import { campaignAction, festivalAction } from "@/lib/actions";
+import { campaignAction, festivalAction } from "@/lib/local/actions";
 import { money, viewers } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useQuery, useRouteParams, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const { id } = await params;
-  const query = await searchParams;
-  const active = await readSlot();
+export default function ProjectPage() {
+  const { id } = useRouteParams<{ id: string }>();
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const project = active.state.projects.find((item) => item.id === id);
   if (!project) notFound();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { buttonClass } from "@/components/ui";
 import { absWeek, formatDate, pendingConflictMessage } from "@/engine";
-import { acceptOfferAction, declineOfferAction } from "@/lib/actions";
+import { acceptOfferAction, declineOfferAction } from "@/lib/local/actions";
 import { backendLabel, money } from "@/lib/format";
 import type { GameState, Offer, Project } from "@/engine/types";
 

@@ -1,21 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { Portrait } from "@/components/portrait";
 import { Empty, MediumMark, MoodDot, PageHeader, Progress, STATUS_LABEL, StatusBadge, buttonClass } from "@/components/ui";
 import { clientWant } from "@/lib/desk";
 import { absWeek, clientAttention, contractEnd, workStatus } from "@/engine";
 import type { Client, FameTier, Mood, WorkStatus } from "@/engine/types";
-import { readSlot } from "@/lib/game";
 import { redirect } from "next/navigation";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const FAME: FameTier[] = ["Unknown", "Working", "Known", "A-list", "Icon"];
 const MOODS: Mood[] = ["Thrilled", "Content", "Uneasy", "Unhappy", "Furious"];
 const STATUSES: WorkStatus[] = ["AVAILABLE", "IN_PREP", "SHOOTING", "POST_PRODUCTION", "AIRING"];
 
-export default async function RosterPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function RosterPage() {
+  const params = useQuery() as Record<string, string | undefined>;
+  const active = useActive();
   if (!active) redirect("/");
   const view = params.view === "list" ? "list" : "grid";
   const clients = active.state.clients

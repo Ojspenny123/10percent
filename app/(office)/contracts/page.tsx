@@ -1,15 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { renewAction } from "@/lib/actions";
+import { renewAction } from "@/lib/local/actions";
 import { Card, Empty, PageHeader, buttonClass } from "@/components/ui";
 import { contractEnd, formatDate } from "@/engine";
 import { backendLabel, billingLabel, money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function ContractsPage() {
-  const active = await readSlot();
+export default function ContractsPage() {
+  const active = useActive();
   if (!active) redirect("/");
   const clients = active.state.clients.filter((client) => client.agency === "player" && client.contract);
   const deals = active.state.projects.flatMap((project) =>

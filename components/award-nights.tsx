@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui";
 import { levelOf } from "@/engine/award-shows";
 import type { GameState } from "@/engine/types";
-import { closeNightAction } from "@/lib/actions";
+import { closeNightAction } from "@/lib/local/actions";
 
 /** Ceremonies waiting to be watched or skipped. Neither is required to move on. */
 export function AwardNights({ state }: { state: GameState }) {

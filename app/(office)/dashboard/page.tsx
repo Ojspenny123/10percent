@@ -1,3 +1,5 @@
+"use client";
+
 import { AwardNights } from "@/components/award-nights";
 import { takings } from "@/engine/box-office";
 import { clientGlance } from "@/lib/calendar";
@@ -6,17 +8,15 @@ import { WeeklySummary } from "@/components/weekly-summary";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { acceptOfferAction, declineOfferAction, eventAction, readInboxAction, whatsNewAction } from "@/lib/actions";
+import { acceptOfferAction, declineOfferAction, eventAction, readInboxAction, whatsNewAction } from "@/lib/local/actions";
 import { Portrait } from "@/components/portrait";
 import { Empty, FlashBanner, Kicker, MoodDot, Progress, SectionTitle, buttonClass } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
 import { absWeek, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
 import { recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 type Story = {
   id: string;
@@ -28,9 +28,9 @@ type Story = {
   actions: (lead: boolean) => ReactNode;
 };
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string; warn?: string; saveError?: string }> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function DashboardPage() {
+  const params = useQuery() as { notice?: string; error?: string; warn?: string; saveError?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   for (const approach of state.approaches) presentApproach(approach);

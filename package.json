@@ -33,6 +33,7 @@
     "create-db": "^1.2.1",
     "eslint": "^9",
     "eslint-config-next": "15.5.27",
+    "fake-indexeddb": "^6.2.9",
     "prisma": "^6.16.2",
     "tailwindcss": "^4",
     "tsx": "^4.20.5",

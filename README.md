@@ -17,7 +17,7 @@ npm run dev
 
 | Variable | What it is for |
 | --- | --- |
-| `DATABASE_URL` | Postgres connection string. Saves live here. |
+| `DATABASE_URL` | Postgres connection string. Holds the actor and director list only. Saves live in each player's browser. |
 | `TMDB_READ_TOKEN` | TMDB v4 read token. Server side only. |
 | `ADMIN_SECRET` | Protects `/admin` and the seed API. |
 
@@ -54,7 +54,7 @@ Design decisions are recorded in [DECISIONS.md](DECISIONS.md), releases in [CHAN
 
 ## Deploy (Netlify)
 
-**Set `DATABASE_URL` in Netlify.** Without it the build creates a temporary database that is deleted after 24 hours unless claimed, and your save slots go with it. The claim link is printed in the build log.
+**Set `DATABASE_URL` in Netlify.** Without it the build creates a temporary database that is deleted after 24 hours unless claimed, and the actor list goes with it. Player saves are not in the database: since v9.0 they live in the browser (IndexedDB).
 
 The build runs `scripts/provision-db.mjs`, which updates the database schema and loads the bundled catalog if the database is empty.
 

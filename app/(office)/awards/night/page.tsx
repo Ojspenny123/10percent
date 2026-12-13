@@ -1,16 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AwardsReveal } from "@/components/awards-reveal";
 import { PageHeader, buttonClass } from "@/components/ui";
-import { closeNightAction } from "@/lib/actions";
+import { closeNightAction } from "@/lib/local/actions";
 import { ceremonyScript } from "@/lib/ceremony";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function AwardsNightPage({ searchParams }: { searchParams: Promise<{ c?: string; y?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function AwardsNightPage() {
+  const query = useQuery() as { c?: string; y?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const records = state.awards.filter((award) => award.ceremonyId === query.c && award.year === Number(query.y)).reverse();

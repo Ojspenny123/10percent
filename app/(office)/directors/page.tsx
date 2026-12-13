@@ -1,19 +1,18 @@
+"use client";
+
 import { redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Explain, PageHeader } from "@/components/ui";
 import { preferredGenres } from "@/engine";
-import { signAction } from "@/lib/actions";
+import { signAction } from "@/lib/local/actions";
 import { buttonClass } from "@/components/ui";
-import { loadCatalog } from "@/lib/catalog";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive, useCatalog } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function DirectorsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function DirectorsPage() {
+  const params = useQuery() as { q?: string };
+  const active = useActive();
   if (!active) redirect("/");
-  const catalog = await loadCatalog();
+  const catalog = useCatalog();
   const q = (params.q || "").toLowerCase();
   const directors = catalog.directors.filter((director) => !q || director.name.toLowerCase().includes(q)).slice(0, 60);
   const actorDirectors = active.state.clients.filter((client) => (client.directingCredits?.length ?? 0) > 0 || client.primaryFocus === "Director" || client.primaryFocus === "Both");

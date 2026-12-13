@@ -1,14 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { cityById, leagueScore } from "@/engine";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function RivalsPage({ searchParams }: { searchParams: Promise<{ q?: string; city?: string; size?: string }> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function RivalsPage() {
+  const params = useQuery() as { q?: string; city?: string; size?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const playerClients = state.clients.filter((client) => client.agency === "player");

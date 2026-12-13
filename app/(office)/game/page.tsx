@@ -1,25 +1,30 @@
-import { deleteSlotAction, loadSlotAction, saveAsAction, saveNowAction } from "@/lib/actions";
+"use client";
+
+import { deleteSlotAction, loadSlotAction, saveAsAction, saveNowAction } from "@/lib/local/actions";
 import { RestoreForm } from "@/components/restore-form";
 import { BackupList } from "@/components/backup-list";
 import { buttonClass, Card, FlashBanner, PageHeader } from "@/components/ui";
 import { formatDate, money } from "@/lib/format";
-import { listBackups, listSummaries, readSlot } from "@/lib/game";
 import { savedLabel } from "@/lib/save-diff";
 import { APP_COMMIT, APP_DEPLOYED_AT, APP_VERSION, WHATS_NEW } from "@/lib/version";
 import { redirect } from "next/navigation";
+import { useActive, useBackups, useQuery, useSlots } from "@/lib/local/provider";
+import { DownloadButton } from "@/components/download-button";
+import { Edition } from "@/components/press";
 
-export const dynamic = "force-dynamic";
-
-export default async function GamePage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function GamePage() {
+  const params = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
-  const slots = await listSummaries();
-  const backups = await listBackups();
+  const slotRows = useSlots();
+  const backupRows = useBackups();
+  if (!slotRows || !backupRows) return <Edition kind="open" quick headline="Opening the office" />;
+  const slots = slotRows;
+  const backups = backupRows;
   const now = Date.now();
   return (
     <main>
-      <PageHeader title="Game" lede={`Ten Percent v${APP_VERSION}${APP_COMMIT ? ` · ${APP_COMMIT}` : ""}${APP_DEPLOYED_AT ? ` · ${APP_DEPLOYED_AT.slice(0, 16).replace("T", " ")} UTC` : ""}. The open slot is saved each time you move time on, and the game keeps its own backups as you play.`} />
+      <PageHeader title="Game" lede={`Ten Percent v${APP_VERSION}${APP_COMMIT ? ` · ${APP_COMMIT}` : ""}${APP_DEPLOYED_AT ? ` · ${APP_DEPLOYED_AT.slice(0, 16).replace("T", " ")} UTC` : ""}. Saves are kept on this device, in this browser. The open slot is saved each time you move time on, and the game keeps its own backups as you play. Download a backup file now and then, because clearing the browser data would delete the saves.`} />
       <Card className="mb-6">
         <h2 className="font-black tracking-tight text-2xl">What is new in v{APP_VERSION}</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
@@ -54,7 +59,7 @@ export default async function GamePage({ searchParams }: { searchParams: Promise
                       <button className={buttonClass()}>Load game</button>
                     </form>
                   )}
-                  <a href={`/api/save/export?id=${slot.id}`} download className={buttonClass("secondary")}>Download backup</a>
+                  <DownloadButton slotId={slot.id} label="Download backup" />
                   <form action={deleteSlotAction}>
                     <input type="hidden" name="id" value={slot.id} />
                     <button className={buttonClass("danger")}>Delete slot</button>

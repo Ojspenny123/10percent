@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui";
 import { SOONEST, LATEST, absWeek, actorBusy, attachedDiaries, canMoveDates, clashAt, directorBusy, firstOpenStart, formatDate, fromAbs, marketFee, moveFee, productionWindow, shortDate } from "@/engine";
 import type { Client, GameState, Production } from "@/engine/types";
-import { castAction, shootDatesAction } from "@/lib/actions";
+import { castAction, shootDatesAction } from "@/lib/local/actions";
 import { monthHeadings } from "@/lib/calendar";
 import { money } from "@/lib/format";
 

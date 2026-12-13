@@ -1,15 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, SectionTitle } from "@/components/ui";
 import { ChallengeLine } from "@/components/challenge-line";
 import { ACHIEVEMENTS, formatDate, hallOfFame } from "@/engine";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function LegacyPage() {
-  const active = await readSlot();
+export default function LegacyPage() {
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const fame = hallOfFame(state);

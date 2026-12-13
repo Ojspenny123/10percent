@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { saveAsAction, saveNowAction } from "@/lib/actions";
+import { saveAsAction, saveNowAction } from "@/lib/local/actions";
 import { buttonClass } from "@/components/ui";
 
-export function SaveStatus({ lastSaved, version }: { lastSaved: string; version: number }) {
+export function SaveStatus({ lastSaved }: { lastSaved: string }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const saveError = params.get("saveError") || "";
-
-  useEffect(() => {
-    (window as Window & { __TEN_VERSION?: string }).__TEN_VERSION = String(version);
-  }, [version]);
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-3">

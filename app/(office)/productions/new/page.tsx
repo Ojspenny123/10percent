@@ -1,13 +1,13 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { developAction } from "@/lib/actions";
+import { developAction } from "@/lib/local/actions";
 import { PageHeader, buttonClass } from "@/components/ui";
 import { absWeek, actorBusy, clashAt, formatDate, fromAbs, tierLock } from "@/engine";
 import { BUDGETS, GENRES } from "@/engine/constants";
 import type { BudgetTier } from "@/engine/types";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const SIZES: { tier: BudgetTier; name: string; blurb: string }[] = [
   { tier: "micro-indie", name: "Micro", blurb: "Cheap to make. A good horror can pay back many times over." },
@@ -17,9 +17,9 @@ const SIZES: { tier: BudgetTier; name: string; blurb: string }[] = [
   { tier: "tentpole", name: "Blockbuster", blurb: "Hundreds of millions in, billions possible. The one franchises are made of." },
 ];
 
-export default async function NewProductionPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function NewProductionPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const state = active.state;
   const diaries = state.clients.filter((client) => client.agency === "player" && client.contract).map((client) => actorBusy(state, client.personId));

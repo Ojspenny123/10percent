@@ -54,7 +54,7 @@ export function Edition({ kind, headline, quick = false }: { kind: PressKind; he
             <span key={line} className="press-line bg-white [grid-area:1/1]" style={{ animationDelay: `${i * 1600}ms` }}>{line}</span>
           ))}
         </p>
-        <p className="press-line mt-1 text-sm text-muted" style={{ animationDelay: "9s" }}>Still working. A database that has been asleep can take a few seconds to wake.</p>
+        <p className="press-line mt-1 text-sm text-muted" style={{ animationDelay: "9s" }}>Still working. A long career can take a few seconds a week.</p>
         <GiveUp />
       </div>
     </div>
