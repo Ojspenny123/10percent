@@ -1,5 +1,5 @@
 import { AWARD_SHOW_LIST } from "./award-shows";
-import { CEREMONIES, MONTHS } from "./constants";
+import { CEREMONIES, JOB_EVENT_TYPES, MONTHS } from "./constants";
 import type { Client, GameDate, GameState, Hold, Project, WorkStatus } from "./types";
 
 export function absWeek(date: GameDate): number {
@@ -487,7 +487,7 @@ export function contractEnd(client: Client): GameDate | null {
 
 export function weeksUntilNextEvent(state: GameState): number {
   const now = absWeek(state.date);
-  if (state.events.some((e) => !e.resolved && e.type !== "directing_job")) return 1;
+  if (state.events.some((e) => !e.resolved && !JOB_EVENT_TYPES.includes(e.type))) return 1;
   let best = now + 12;
   const consider = (date: GameDate) => {
     const abs = absWeek(date);

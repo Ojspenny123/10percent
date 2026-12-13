@@ -1,7 +1,8 @@
 import { next } from "./rng";
 import { festivalBeforeRelease, nextFestival } from "./festivals";
 import { backSmallProject } from "./backing";
-import { answerDirectingJob, assignDirector, directingFilm } from "./directing";
+import { answerDirectingJob, answerDirectorPitch, assignDirector, directingFilm } from "./directing";
+import { answerWritingJob } from "./writers";
 import { challengeBlocks } from "./records";
 import { bookFranchiseMeeting } from "./franchise-meetings";
 import { feelAboutCast, historyOn, settlePackage } from "./life";
@@ -1060,6 +1061,10 @@ export function applyEventChoice(state: GameState, eventId: string, choiceId: st
         outcome = `${client.name} is directing ${film.title} from ${formatDate(film.shootStart)}. It is on their calendar and career.`;
       }
     }
+  } else if (id === "writing_take" || id === "writing_pass") {
+    outcome = answerWritingJob(state, event.personId, project, id === "writing_take");
+  } else if (id === "pitch_sell" || id === "pitch_back" || id === "pitch_pass") {
+    outcome = answerDirectorPitch(state, catalog, client, project, id);
   } else if (id === "directing_take" || id === "directing_pass") {
     outcome = answerDirectingJob(state, client, project, id === "directing_take");
   } else if (id === "bid_match" && event.personId) {

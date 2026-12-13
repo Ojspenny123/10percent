@@ -1,4 +1,5 @@
 import { book } from "./actions";
+import { payWriterCommission } from "./writers";
 import {
   buildBlocks,
   bumpedFee,
@@ -79,6 +80,7 @@ function payFilmOrPilotLump(state: GameState, project: Project): void {
     directing.paid = true;
     state.lastTurn.push(`${director.name} started directing ${project.title}. Commission $${cut.toLocaleString("en-US")}.`);
   }
+  payWriterCommission(state, project);
   const pilot = project.origin === "pilot" || project.pilot?.status === "awaiting" || project.pilot?.status === "shooting";
   for (const member of project.cast) {
     if (!member.active || member.writtenOut || !member.isPlayerClient) continue;

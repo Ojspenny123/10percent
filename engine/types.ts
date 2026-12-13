@@ -114,6 +114,25 @@ export type Contract = {
   exitClause: boolean;
 };
 
+/** An invented screenwriter. Writers shape the script on every film, and you can sign them. */
+export type Writer = {
+  id: number;
+  name: string;
+  gender: number;
+  birthday: string;
+  nationality: string;
+  /** How good the pages are, 1 to 99. Lifts script quality on every film they write. */
+  craft: number;
+  /** How much their name sells a film, 1 to 99. */
+  pull: number;
+  genres: string[];
+  agency: "player" | "unsigned";
+  contract: Contract | null;
+  loyalty: number;
+  joined: number;
+  credits: { projectId: string; title: string; year: number; critic?: number; gross?: number }[];
+};
+
 export type Verdict = {
   id: string;
   projectId: string;
@@ -305,7 +324,14 @@ export type Project = {
   /** First film of a franchise: a hit locks the lead in for sequels. */
   franchiseStarter?: boolean;
   /** One of your clients is directing it. */
-  clientDirector?: { personId: number; fee: number; paid: boolean; points?: number };
+  clientDirector?: { personId: number; fee: number; paid: boolean; points?: number; /** They also wrote it: the fee and points include the script. */ writes?: boolean };
+  /** The screenwriter. A director who writes their own film has writtenByDirector and no writerId. */
+  writerId?: number | null;
+  writerName?: string;
+  writerCraft?: number;
+  writtenByDirector?: boolean;
+  /** One of your signed writers wrote it. */
+  clientWriter?: { personId: number; fee: number; paid: boolean; points: number };
   /** The agency put its own money into a small film or series for a client. */
   backed?: { personId: number; amount: number; settled: boolean };
   /** Own films: what the release window and the series name do to the opening. */
@@ -848,6 +874,10 @@ export type GameState = {
   /** What changed in the last advance, for the weekly summary. */
   recap?: Recap;
   newcomers?: CatalogPerson[];
+  writers?: Writer[];
+  writersInvented?: number;
+  /** The last January new writers arrived. */
+  writersYear?: number;
   invented?: number;
   scouts?: { place: string; due: GameDate }[];
   scoutFinds?: { personId: number; place: string; date: GameDate }[];

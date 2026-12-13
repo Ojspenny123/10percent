@@ -1,5 +1,12 @@
 # Changelog
 
+## v11.0
+
+- Writers: an invented pool of 40 screenwriters (three more arrive each January). Every new film has a writer whose craft moves the script quality, and so the reviews and the box office. Films also show "Written by".
+- Sign writers from Talent, Writers (commission and term, needs agency reputation). Studios offer them writing jobs, paying a fee and points on the gross. Your commission lands when the shoot starts, and on the points at release. Their record builds up credit by credit.
+- Directors who write: some directing jobs include the script, with a bigger fee and extra points, and the film is tagged "Wrote it too".
+- Director pitches: a director on your roster brings you a script they wrote. Take it to the studios (full-size, they write and direct), back a small version for $100,000, or pass.
+
 ## v10.8
 
 - Directing offers: clients with acclaim 88 or more are offered tentpole films about one time in three (fees up to about $21M). Acclaim 92 and up earn 3.5% of the gross as a base, up from 2.5%.

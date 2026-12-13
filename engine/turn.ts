@@ -1,6 +1,6 @@
 import { fitAroundContracts, underContract } from "./series-contracts";
 import { settleBacking } from "./backing";
-import { offerDirectingJobs, settleDirector, upgradeOldDebuts } from "./directing";
+import { offerDirectingJobs, offerDirectorPitches, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
 import { onBreak, tickBreaks } from "./breaks";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
@@ -34,7 +34,8 @@ import {
 } from "./deals";
 import { festivalPrize, tickAwards } from "./awards";
 import { festivalScore, premiereEffects } from "./festivals";
-import { BRANDS, CEREMONIES, GENRES, STAFF_INFO, STREAMERS } from "./constants";
+import { BRANDS, CEREMONIES, GENRES, JOB_EVENT_TYPES, STAFF_INFO, STREAMERS } from "./constants";
+import { offerWritingJobs, settleWriting, tickWriters } from "./writers";
 import { headline, scriptNote } from "./copy";
 import {
   genreTotal,
@@ -190,6 +191,9 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   generateWorld(state, catalog);
   generateOffers(state, catalog);
   offerDirectingJobs(state, catalog);
+  offerDirectorPitches(state, catalog);
+  tickWriters(state);
+  offerWritingJobs(state);
   generateInbound(state, catalog);
   generateBrands(state);
   offerRegional(state, catalog);
@@ -213,7 +217,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   resolveInsolvency(state);
   state.agency.tier = agencyTier(state.agency.reputation);
   if (!options.autoResolveEvents && openDecisions(state).length > 0) return true;
-  return paused && state.events.some((e) => !e.resolved && e.choices?.length && e.type !== "directing_job");
+  return paused && state.events.some((e) => !e.resolved && e.choices?.length && !JOB_EVENT_TYPES.includes(e.type));
 }
 
 /** What an agent does with each kind of trouble. Nothing here spends the agency's money. */
@@ -403,6 +407,7 @@ function resolveReleases(state: GameState, catalog: Catalog): void {
     considerFranchise(state, project);
     applyReleaseVerdict(state, project);
     settleDirector(state, project);
+    settleWriting(state, project);
     settleBacking(state, project);
     const opening = project.openingWeekend ?? 0;
     state.news.unshift({
@@ -1243,7 +1248,7 @@ function poachPitch(strategy: string | undefined, client: Client): string {
 
 function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
   // A directing job is an invitation: it lapses by itself and holds nothing up.
-  const open = state.events.find((e) => !e.resolved && e.type !== "directing_job");
+  const open = state.events.find((e) => !e.resolved && !JOB_EVENT_TYPES.includes(e.type));
   if (open) {
     if (cmpDate(open.expires, state.date) < 0) {
       const fallback = open.choices[0];

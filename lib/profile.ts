@@ -134,6 +134,8 @@ export function franchiseRecords(state: GameState, personId: number, jobs: JobRe
 export type DirectedFilm = { projectId: string; title: string; released: string; genre: string; budget: number; gross: number | null; critics: number | null; result: string | null; stars: string;
   /** Set when the film is part of a franchise: which one, and which film in it. */
   franchise: { id: string; title: string; number: number } | null;
+  /** They wrote it as well as directing it. */
+  wrote: boolean;
   /** Their directing deal when you represent them. */
   deal: { fee: number; feeCut: number; paid: boolean; points: number; pointsPay: number; pointsCut: number; commission: number } | null };
 
@@ -163,6 +165,7 @@ export function directedFilms(state: GameState, personId: number): DirectedFilm[
       result: filmResult(project, state),
       stars: project.cast.filter((member) => !member.writtenOut).slice(0, 2).map((member) => member.name).join(", "),
       franchise: directedFranchiseTag(state, project),
+      wrote: Boolean(project.writtenByDirector && project.writerName === project.directorName),
       deal: dealFor(state, project, personId),
     }));
 }
