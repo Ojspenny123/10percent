@@ -32,3 +32,4 @@ export * from "./franchise-continuity";
 export * from "./studio";
 export * from "./studio-actions";
 export * from "./directing";
+export * from "./goals";

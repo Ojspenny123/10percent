@@ -155,10 +155,11 @@ function ageClient(state: GameState, client: Client): void {
     client.filmStar = clamp(client.filmStar - 1, 1, 99);
     client.tvStar = clamp(client.tvStar - (age >= 65 ? 2 : 0), 1, 99);
   }
-  const wins = awardWeight(client);
+  // Old trophies count for less as the years pass, so nobody is an Icon at ninety on the strength of one good decade.
+  const wins = awardWeight(client) * (age >= 75 ? 0.25 : age >= 65 ? 0.6 : 1);
   client.fame = fameFromStar(stats.starPower, wins);
   client.careerStage = careerStageFor(age, stats.starPower, 0);
-  if (age >= 68 && !hasWorkAhead(state, client.personId) && chance(rng, Math.min(0.5, (age - 67) * 0.04))) retire(state, client);
+  if (age >= 68 && (age >= 78 || !hasWorkAhead(state, client.personId)) && chance(rng, Math.min(0.5, (age - 67) * 0.04))) retire(state, client);
 }
 
 /** Runs once, in the first week of each year. */
@@ -167,6 +168,7 @@ export function newYearForPeople(state: GameState, catalog: Catalog): void {
   for (const client of state.clients) if (!client.retired) ageClient(state, client);
   moveTheWorld(state, catalog);
   welcomeNewcomers(state);
+  archiveOldWork(state);
 }
 
 function welcomeNewcomers(state: GameState): void {
@@ -232,8 +234,30 @@ export function applySeasonEffects(state: GameState, project: Project, season: S
     client.stats.buzz = clamp(client.stats.buzz + bound(swing * (0.5 + weight)), 1, 99);
     client.statWhy.starPower = `Season ${season.number} of ${project.title}.`;
     client.statWhy.talent = `Critics gave ${project.title} ${critic}.`;
-    const wins = awardWeight(client);
+    const years = ageOn(client.birthday, state.date) ?? 40;
+    const wins = awardWeight(client) * (years >= 75 ? 0.25 : years >= 65 ? 0.6 : 1);
     client.fame = fameFromStar(client.stats.starPower, wins);
     client.careerStage = careerStageFor(ageOn(client.birthday, state.date), client.stats.starPower, tv);
   }
+}
+
+/**
+ * A long career piles up work nobody will open again: after eight years, films and series that never touched
+ * your agency, and the award lines about them, are dropped. Anything of yours, and every franchise, stays.
+ * This keeps a thirty-year save from growing without limit.
+ */
+export function archiveOldWork(state: GameState): void {
+  const cutoff = state.date.year - 8;
+  const mine = new Set(state.clients.filter((client) => client.agency === "player").map((client) => client.personId));
+  const keep = (project: Project) =>
+    project.release.year >= cutoff ||
+    project.playerInvolved ||
+    Boolean(project.franchiseId || project.franchiseStarter || project.clientDirector || project.packaged || project.backed) ||
+    project.cast.some((member) => member.isPlayerClient || mine.has(member.personId)) ||
+    (project.kind !== "film" && !project.ended);
+  const gone = new Set(state.projects.filter((project) => !keep(project)).map((project) => project.id));
+  if (gone.size === 0) return;
+  state.projects = state.projects.filter((project) => !gone.has(project.id));
+  state.offers = state.offers.filter((offer) => !gone.has(offer.projectId));
+  state.awards = state.awards.filter((record) => record.year >= cutoff || !record.nominees.some((nominee) => gone.has(nominee.projectId)) || record.nominees.some((nominee) => nominee.personId != null && mine.has(nominee.personId)));
 }

@@ -48,7 +48,7 @@ import { advanceMoney, applySleeper, resolveInsolvency, scheduleTalentPay } from
 import { cityOf, blocksStudioOffer, markInformationalRead, openDecisions, tickV7, agentVerdict, agentHandles, resolveTalk, hasUpgrade } from "./v7";
 import { sameCountry } from "./rivals";
 import { agencyTier, ageOn, clamp, clientFromCatalog, expectedFee, isEligible, traitHints } from "./people";
-import { chance, float, int, pick } from "./rng";
+import { chance, float, int, pick, weightedPick } from "./rng";
 import {
   absWeek,
   addWeeks,
@@ -74,6 +74,7 @@ import {
   updatePeopleForRelease,
 } from "./results";
 import type {
+  Rival,
   CastMember,
   Catalog,
   Client,
@@ -197,6 +198,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   markProgress(state);
   tickRooms(state, catalog);
   tickLife(state);
+  fadeReputation(state);
   closeRuns(state);
   tickRecords(state);
   trim(state);
@@ -1139,12 +1141,12 @@ function rivalAct(state: GameState, catalog: Catalog): void {
   const prized = state.date.week % 13 === 0 ? state.clients.find((c) => c.agency === "player" && c.loyalty < 65 && (c.fame === "A-list" || c.fame === "Icon")) : undefined;
   const vulnerable = unhappy ?? prized;
   if (vulnerable && !state.events.some((e) => !e.resolved && e.type === "poach")) {
-    const rival = pick(state.rng, state.rivals);
+    const rival = poacherFor(state, vulnerable);
     state.events.unshift({
       id: nextId(state, "evt"),
       type: "poach",
       title: `${rival.name} is circling ${vulnerable.name}`,
-      body: `${rival.name} has made ${vulnerable.name} an offer. Loyalty is ${vulnerable.loyalty}. This may take more than one round.`,
+      body: `${rival.name} has made ${vulnerable.name} an offer. ${poachPitch(rival.strategy, vulnerable)} Loyalty is ${vulnerable.loyalty}. This may take more than one round.`,
       personId: vulnerable.personId,
       date: { ...state.date },
       expires: addWeeks(state.date, 3),
@@ -1156,6 +1158,27 @@ function rivalAct(state: GameState, catalog: Catalog): void {
       ],
     });
     inbox(state, "event", state.events[0]!.title, state.events[0]!.body, `/dashboard#event-${state.events[0]!.id}`, state.events[0]!.id);
+  }
+}
+
+/** Rivals do not all hunt the same way. Poachers go after anyone shaky, prestige shops after award winners, commercial shops after box office names. */
+function poacherFor(state: GameState, client: Client): Rival {
+  const winner = state.awards.some((a) => a.nominees[a.winnerIndex]?.personId === client.personId);
+  const weights = state.rivals.map((rival) => {
+    const size = rival.size === "mega" ? 2 : rival.size === "mid" ? 1.2 : 0.6;
+    const hunt = rival.strategy === "Poacher" ? 4 : rival.strategy === "Cautious" ? 0.3 : rival.strategy === "Prestige" ? (winner ? 4 : 0.7) : rival.strategy === "Commercial" ? (client.stats.starPower >= 60 ? 4 : 0.7) : 1;
+    return Math.max(0.05, hunt * size);
+  });
+  return weightedPick(state.rng, state.rivals, weights);
+}
+
+function poachPitch(strategy: string | undefined, client: Client): string {
+  switch (strategy) {
+    case "Poacher": return `They are known for going after other shops' clients and have promised ${client.name} a bigger cut of everything.`;
+    case "Prestige": return `They pitch themselves as the home of serious work and have promised ${client.name} the best scripts.`;
+    case "Commercial": return `They run the big franchises and have promised ${client.name} the biggest paydays.`;
+    case "Developer": return `They make their own films and have promised ${client.name} a first-look deal.`;
+    default: return "They are slow and careful, so this offer is a serious one.";
   }
 }
 
@@ -1281,6 +1304,15 @@ function writeNews(state: GameState): void {
     });
   }
   if (state.news.length > 80) state.news.length = 80;
+}
+
+/** A name needs feeding. With a thin roster, reputation slips a point every quarter, down to a floor of 25. */
+function fadeReputation(state: GameState): void {
+  if (state.date.week % 13 !== 0) return;
+  const mine = state.clients.filter((c) => c.agency === "player").length;
+  if (mine >= 4 || state.agency.reputation <= 25) return;
+  state.agency.reputation = Math.max(25, state.agency.reputation - (mine === 0 ? 2 : 1));
+  state.agency.tier = agencyTier(state.agency.reputation);
 }
 
 function trim(state: GameState): void {
