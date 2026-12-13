@@ -1,14 +1,16 @@
-import { createGameAction, loadSlotAction } from "@/lib/actions";
+"use client";
+
+import { createGameAction, loadSlotAction } from "@/lib/local/actions";
+import { useQuery } from "@/lib/local/provider";
 import { RestoreForm } from "@/components/restore-form";
-import { PressScreen } from "@/components/press";
+import { Edition, PressScreen } from "@/components/press";
 import { BackupList } from "@/components/backup-list";
 import { buttonClass, FlashBanner } from "@/components/ui";
 import { CHALLENGES, CITIES } from "@/engine";
 import { formatDate, money } from "@/lib/format";
-import { listBackups, listSummaries } from "@/lib/game";
+import { LegacyImport } from "@/components/legacy-import";
+import { useBackups, useSlots } from "@/lib/local/provider";
 import { savedLabel } from "@/lib/save-diff";
-
-export const dynamic = "force-dynamic";
 
 const ERAS = [
   ["1990s", "1995", "Working actors of the mid-90s"],
@@ -18,10 +20,13 @@ const ERAS = [
 
 const CHOICE = "group block cursor-pointer border border-line p-3 text-sm has-[:checked]:border-pop has-[:checked]:bg-wash has-[:checked]:ring-1 has-[:checked]:ring-pop has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
-  const params = await searchParams;
-  const slots = await listSummaries();
-  const backups = await listBackups();
+export default function HomePage() {
+  const params = useQuery() as { error?: string; notice?: string };
+  const slotRows = useSlots();
+  const backupRows = useBackups();
+  if (!slotRows || !backupRows) return <Edition kind="open" quick headline="Opening the office" />;
+  const slots = slotRows;
+  const backups = backupRows;
   const bySlot = new Map(slots.map((slot) => [slot.slot, slot]));
   const recent = [...slots].sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime());
   const [latest, ...others] = recent;
@@ -35,9 +40,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <main className="mx-auto max-w-5xl px-4 pb-12 pt-8">
       <h1 className="border-b-[6px] border-pop bg-brand px-5 pb-3 pt-5 text-5xl font-black uppercase leading-none tracking-tighter text-white sm:text-7xl">Ten Percent</h1>
       <FlashBanner error={params.error} notice={params.notice} />
-      {process.env.TENPERCENT_TEMP_DB ? (
-        <FlashBanner warn="Your saves are in the automatic starter database. Unless it has been claimed, it is deleted a day after it is made. Set DATABASE_URL in Netlify to keep them." />
-      ) : null}
+      <LegacyImport />
 
       {latest ? (
         <section className="flex flex-wrap items-end justify-between gap-4 border-b border-brand bg-wash px-5 py-6">

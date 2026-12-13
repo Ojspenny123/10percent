@@ -1,5 +1,14 @@
 # Changelog
 
+## v9.0
+
+- Saves now live on the player's device (the browser's own storage), not in the database. The game runs in the browser, so a server or database fault can no longer break a save or a week.
+- The only thing still fetched from the server is the actor and director list, once per device and then kept.
+- Saves made before this version are copied across from the server with one button on the start page. The server copies are only read, never changed.
+- Automatic backups are kept on the device too: one every half hour of play (last 10), plus a copy of any slot that is deleted or replaced. Backup files download and restore as before.
+- A reminder appears if no backup file has been downloaded for two weeks. The browser is asked not to clear the saves.
+- Two tabs on the same device stay in step; an older tab cannot overwrite a newer save.
+
 ## v8.9
 
 - Awards rebuilt. Oscars and Emmys are the top prizes; Globes, BAFTAs and SAG are major; Critics Circle, People's Choice, Independent Spirit, Gotham, Saturn, Rising Star and festival acting prizes are smaller ones.

@@ -1,16 +1,16 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { officeTierAction, relocateAction, satelliteAction, upgradeAction } from "@/lib/actions";
+import { officeTierAction, relocateAction, satelliteAction, upgradeAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { CITIES, OFFICE_UPGRADES, ROOM_TALLY, cityOf, formatDate, hasUpgrade, nextOfficeTier } from "@/engine";
 import type { GameState } from "@/engine/types";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function OfficePage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function OfficePage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const city = cityOf(state);

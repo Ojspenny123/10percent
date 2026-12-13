@@ -1,15 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { takings } from "@/engine/box-office";
 import { redirect } from "next/navigation";
 import { Bars } from "@/components/charts";
 import { Card, Explain, PageHeader } from "@/components/ui";
 import { money, viewers } from "@/lib/format";
-import { readSlot } from "@/lib/game";
+import { useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function ChartsPage() {
-  const active = await readSlot();
+export default function ChartsPage() {
+  const active = useActive();
   if (!active) redirect("/");
   const year = active.state.date.year;
   const weekend = active.state.projects.filter((project) => project.kind === "film" && project.release.year === active.state.date.year && project.release.week === active.state.date.week && (project.openingWeekend ?? 0) > 0);

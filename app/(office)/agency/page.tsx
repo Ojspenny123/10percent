@@ -1,20 +1,20 @@
+"use client";
+
 import { redirect } from "next/navigation";
-import { brandAction, staffAction } from "@/lib/actions";
+import { brandAction, staffAction } from "@/lib/local/actions";
 import { Card, Explain, PageHeader, buttonClass } from "@/components/ui";
 import { STAFF_INFO } from "@/engine/constants";
 import { cityOf } from "@/engine";
 import { formatDate } from "@/engine";
 import type { LedgerBucket, StaffRole } from "@/engine/types";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const ROLES: StaffRole[] = ["junior_agent", "scout", "publicist", "lawyer"];
 
-export default async function AgencyPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function AgencyPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
   const monthlyPay = state.ledger.filter((entry) => entry.amount > 0).slice(0, 8).reduce((sum, entry) => sum + entry.amount, 0);

@@ -1,23 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { livingCatalog } from "@/engine/careers";
 import { redirect } from "next/navigation";
 import { Portrait } from "@/components/portrait";
 import { Card, Empty, FlashBanner, PageHeader, StatBar, buttonClass } from "@/components/ui";
-import { meetingAction } from "@/lib/actions";
-import { loadCatalog } from "@/lib/catalog";
+import { meetingAction } from "@/lib/local/actions";
 import { formatDate } from "@/lib/format";
-import { readSlot } from "@/lib/game";
 import { approachBlocker, clientFromCatalog, presentApproach, rosterCap } from "@/engine";
+import { useQuery, useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function MeetingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string; warn?: string }> }) {
-  const { id } = await params;
-  const query = await searchParams;
-  const active = await readSlot();
+export default function MeetingPage() {
+  const { id } = useRouteParams<{ id: string }>();
+  const query = useQuery() as { notice?: string; error?: string; warn?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
-  const catalog = await loadCatalog();
+  const catalog = useCatalog();
   const approach = state.approaches.find((row) => row.id === id);
   if (!approach) {
     return (

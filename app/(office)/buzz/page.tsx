@@ -1,13 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { buzzFeed, formatDate } from "@/engine";
-import { readSlot } from "@/lib/game";
+import { useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function BuzzPage() {
-  const active = await readSlot();
+export default function BuzzPage() {
+  const active = useActive();
   if (!active) redirect("/");
   const posts = buzzFeed(active.state);
   return (

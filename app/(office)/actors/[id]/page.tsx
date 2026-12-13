@@ -1,3 +1,5 @@
+"use client";
+
 import { LEVEL_NAMES, LEVEL_RANK, levelOf } from "@/engine/award-shows";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,23 +13,20 @@ import { money } from "@/lib/format";
 import { genderLabel } from "@/engine/people";
 import { absWeek, contractEnd } from "@/engine/schedule";
 import type { CatalogPerson, Client, GameState } from "@/engine/types";
-import { releaseAction, renewAction, signAction } from "@/lib/actions";
+import { releaseAction, renewAction, signAction } from "@/lib/local/actions";
 import { clientCalendar, clientGlance } from "@/lib/calendar";
-import { loadCatalog } from "@/lib/catalog";
 import { clientWant } from "@/lib/desk";
-import { readSlot } from "@/lib/game";
 import { actingAttributes, directedFilms, directingAttributes, franchiseRecords, jobRecords } from "@/lib/profile";
+import { useQuery, useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function ActorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; page?: string; notice?: string; error?: string }> }) {
-  const { id } = await params;
-  const query = await searchParams;
+export default function ActorPage() {
+  const { id } = useRouteParams<{ id: string }>();
+  const query = useQuery() as { tab?: string; page?: string; notice?: string; error?: string };
   const personId = Number(id);
-  const active = await readSlot();
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
-  const catalog = await loadCatalog();
+  const catalog = useCatalog();
   const asActor = livingCatalog(state, catalog).actors.find((row) => row.id === personId) ?? catalog.actors.find((row) => row.id === personId);
   const asDirector = catalog.directors.find((row) => row.id === personId);
   const person = asActor ?? asDirector;
@@ -257,7 +256,7 @@ function Unsigned({ personId, name }: { personId: number; name: string }) {
   );
 }
 
-function Schedule({ state, projects, personId }: { state: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]; projects: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["projects"]; personId: number }) {
+function Schedule({ state, projects, personId }: { state: GameState; projects: GameState["projects"]; personId: number }) {
   const stateDate = state.date;
   const rows = projects.map((project) => ({ project, phase: phaseAt(project, stateDate) })).sort((a, b) => absWeek(a.project.prepStart) - absWeek(b.project.prepStart));
   const blocked = personBlocks(state, personId).map((block) => ({ start: block.start, end: block.end, title: state.projects.find((project) => project.id === block.projectId)?.title ?? "Hold" }));
@@ -301,7 +300,7 @@ function fromAbsLocal(n: number): { year: number; week: number } {
   return { year: Math.floor(n / 52), week: (n % 52) + 1 };
 }
 
-function Verdicts({ client }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number] | undefined }) {
+function Verdicts({ client }: { client: GameState["clients"][number] | undefined }) {
   if (!client || client.verdicts.length === 0) return <p className="text-sm text-muted">No verdicts yet. They write one when a shoot wraps, and another after release.</p>;
   return (
     <ul className="space-y-3">
@@ -366,7 +365,7 @@ function RealCredits({ title, credits }: { title: string; credits: Client["realC
   );
 }
 
-function Contract({ client, personId, date }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number] | undefined; personId: number; date: { year: number; week: number } }) {
+function Contract({ client, personId, date }: { client: GameState["clients"][number] | undefined; personId: number; date: { year: number; week: number } }) {
   if (!client || client.agency !== "player" || !client.contract) {
     return (
       <div>
@@ -396,7 +395,7 @@ function Contract({ client, personId, date }: { client: NonNullable<Awaited<Retu
   );
 }
 
-function Awards({ client }: { client: NonNullable<Awaited<ReturnType<typeof readSlot>>>["state"]["clients"][number] | undefined }) {
+function Awards({ client }: { client: GameState["clients"][number] | undefined }) {
   if (!client || client.awards.length === 0) return <p className="text-sm text-muted">No nominations yet. It takes strong work; late-year releases and campaigns help a little.</p>;
   return (
     <ul className="space-y-2 text-sm">

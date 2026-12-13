@@ -1,16 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { abandonAction, conceptAction, directorAction, distributeAction, fillCastAction, financeAction, marketingAction, releasePlanAction, removeCastAction, rewriteAction, sequelAction } from "@/lib/actions";
+import { abandonAction, conceptAction, directorAction, distributeAction, fillCastAction, financeAction, marketingAction, releasePlanAction, removeCastAction, rewriteAction, sequelAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { ProductionPlanner } from "@/components/production-planner";
 import { ForecastPanel } from "@/components/forecast-panel";
 import { MAX_REWRITES, PUSH_SPEND, SLOTS, absWeek, canDirect, clashAt, directorRatings, clientFromCatalog, directorBusy, financeQuote, forecastFilm, formatDate, openRoles, livingCatalog, plannedRelease, previewCost, productionWindow, qualityWord, rewriteCost, sequelBlock, slotBoost, tierLabel, tierLock } from "@/engine";
 import { foldName } from "@/engine/marquee";
-import { loadCatalog } from "@/lib/catalog";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useRouteParams, useActive, useCatalog } from "@/lib/local/provider";
 
 const PLANS = [
   { id: "partner", name: "Studio partnership", blurb: "The studio pays for the film and the marketing. You get a 5% producer fee now and 30% of the profit, and cannot lose money." },
@@ -20,15 +19,15 @@ const PLANS = [
   { id: "studio", name: "Studio deal", blurb: "The studio pays 70% of the budget, takes 40% of the profit and charges a higher distribution fee." },
 ] as const;
 
-export default async function ProductionDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; error?: string; find?: string; director?: string }> }) {
-  const { id } = await params;
-  const query = await searchParams;
-  const active = await readSlot();
+export default function ProductionDetailPage() {
+  const { id } = useRouteParams<{ id: string }>();
+  const query = useQuery() as { notice?: string; error?: string; find?: string; director?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const production = active.state.productions?.find((row) => row.id === id);
   if (!production) notFound();
   const project = production.projectId ? active.state.projects.find((row) => row.id === production.projectId) : undefined;
-  const catalog = await loadCatalog();
+  const catalog = useCatalog();
   const concept = production.conceptIndex == null ? undefined : production.concepts[production.conceptIndex];
   const cost = previewCost(production);
   const find = (query.find ?? "").trim();

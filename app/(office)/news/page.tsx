@@ -1,12 +1,12 @@
+"use client";
+
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { formatDate } from "@/engine";
-import { readSlot } from "@/lib/game";
+import { useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function NewsPage() {
-  const active = await readSlot();
+export default function NewsPage() {
+  const active = useActive();
   if (!active) redirect("/");
   return (
     <main>

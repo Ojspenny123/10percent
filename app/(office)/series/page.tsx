@@ -1,14 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, buttonClass } from "@/components/ui";
 import { seriesStatus, yearsRunning } from "@/engine";
-import { readSlot } from "@/lib/game";
+import { useQuery, useActive } from "@/lib/local/provider";
 
-export const dynamic = "force-dynamic";
-
-export default async function SeriesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function SeriesPage() {
+  const params = useQuery() as Record<string, string | undefined>;
+  const active = useActive();
   if (!active) redirect("/");
   const series = active.state.projects.filter((project) => project.kind === "series");
   const networks = [...new Set(series.map((project) => project.network).filter(Boolean))].sort() as string[];

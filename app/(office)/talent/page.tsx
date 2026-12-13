@@ -1,5 +1,6 @@
+"use client";
+
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CompareActors } from "@/components/compare-actors";
 import { Portrait } from "@/components/portrait";
@@ -7,23 +8,20 @@ import { Empty, Kicker, MediumMark, PageHeader, buttonClass } from "@/components
 import { ageOn, fameFromStar, homeMarket, isEligible, livingCatalog, openingProfile, preferredGenres, seedStats } from "@/engine";
 import { foldName, reputationNeeded } from "@/engine/marquee";
 import { genderLabel } from "@/engine/people";
-import { shortlistAction, signAction } from "@/lib/actions";
-import { loadCatalog } from "@/lib/catalog";
-import { readSlot } from "@/lib/game";
+import { shortlistAction, signAction } from "@/lib/local/actions";
 import { CHIPS, matchesChip } from "@/lib/scouting";
-import { SHORTLIST_COOKIE, parseShortlist } from "@/lib/shortlist";
-
-export const dynamic = "force-dynamic";
+import { readShortlist } from "@/lib/local/shortlist";
+import { useQuery, useActive, useCatalog } from "@/lib/local/provider";
 
 const PAGE_SIZE = 24;
 
-export default async function TalentPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const params = await searchParams;
-  const active = await readSlot();
+export default function TalentPage() {
+  const params = useQuery() as Record<string, string | undefined>;
+  const active = useActive();
   if (!active) redirect("/");
   const { state } = active;
-  const catalog = await loadCatalog();
-  const shortlist = parseShortlist((await cookies()).get(SHORTLIST_COOKIE)?.value);
+  const catalog = useCatalog();
+  const shortlist = readShortlist();
   const signed = new Map(state.clients.map((client) => [client.personId, client]));
   const chip = params.chip || "";
   const compared = (params.compare ?? "").split(",").map(Number).filter(Boolean).slice(0, 3);

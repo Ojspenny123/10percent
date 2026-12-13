@@ -1,6 +1,6 @@
 import { buttonClass } from "@/components/ui";
 import { historyOn, packageDirectors, packageOdds } from "@/engine";
-import { packageAction } from "@/lib/actions";
+import { packageAction } from "@/lib/local/actions";
 import { money } from "@/lib/format";
 import type { GameState, Offer, Project } from "@/engine/types";
 

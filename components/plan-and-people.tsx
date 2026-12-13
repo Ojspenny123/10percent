@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SectionTitle, buttonClass } from "@/components/ui";
 import { CAREER_GOALS, bondsFor, formatDate } from "@/engine";
-import { goalAction } from "@/lib/actions";
+import { goalAction } from "@/lib/local/actions";
 import type { Client, GameState, GoalKind } from "@/engine/types";
 
 const WORDS = { friends: "Friends with", rivals: "Feuding with", couple: "Seeing" } as const;

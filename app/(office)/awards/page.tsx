@@ -1,21 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { campaignAction } from "@/lib/actions";
+import { campaignAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { CEREMONIES } from "@/engine/constants";
 import { formatDate } from "@/engine";
 import { AWARD_SHOWS, agencyTallies, awardYears, yoursChecker } from "@/lib/awards";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export default async function AwardsPage({ searchParams }: { searchParams: Promise<{ show?: string; year?: string; mine?: string }> }) {
-  const active = await readSlot();
+export default function AwardsPage() {
+  const active = useActive();
   if (!active) redirect("/");
-  const query = await searchParams;
+  const query = useQuery() as { show?: string; year?: string; mine?: string };
   const state = active.state;
   const show = AWARD_SHOWS.find((row) => row.id === query.show);
   const onlyMine = query.mine === "1";

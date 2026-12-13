@@ -1,13 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { sequelAction } from "@/lib/actions";
+import { sequelAction } from "@/lib/local/actions";
 import { PageHeader, buttonClass } from "@/components/ui";
 import { LEVELS, levelNeed, levelOpen, ownSeries, sequelBlock, studioRecord, takings, tierLabel, tierLock } from "@/engine";
 import type { BudgetTier, GameState, Production } from "@/engine/types";
 import { money } from "@/lib/format";
-import { readSlot } from "@/lib/game";
-
-export const dynamic = "force-dynamic";
+import { useQuery, useActive } from "@/lib/local/provider";
 
 const TIERS: BudgetTier[] = ["micro-indie", "indie", "mid", "studio", "tentpole"];
 
@@ -28,9 +28,9 @@ function nextStep(state: GameState, production: Production): string {
   return project.ended ? "Out now" : `Opens ${project.release.year}, being made`;
 }
 
-export default async function ProductionsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
-  const query = await searchParams;
-  const active = await readSlot();
+export default function ProductionsPage() {
+  const query = useQuery() as { notice?: string; error?: string };
+  const active = useActive();
   if (!active) redirect("/");
   const state = active.state;
   const all = state.productions ?? [];

@@ -1,6 +1,6 @@
 import { PressScreen } from "@/components/press";
 import { buttonClass } from "@/components/ui";
-import { restoreBackupAction } from "@/lib/actions";
+import { restoreBackupAction } from "@/lib/local/actions";
 
 export function RestoreForm({ back }: { back: "/" | "/game" }) {
   return (
