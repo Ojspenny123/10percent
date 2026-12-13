@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // Plays a long career on autopilot and prints one line a year. Usage: npx tsx scripts/long-career.ts [years] [seed]
 import { writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
