@@ -8,7 +8,7 @@ import { ClientCalendar } from "@/components/calendar";
 import { PendingOffers } from "@/components/offer-actions";
 import { PlanAndPeople } from "@/components/plan-and-people";
 import { Attributes, DirectedTable, Facts, JobsTable, ProfileHeader, type Fact } from "@/components/profile";
-import { Card, Explain, MoodDot, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
+import { Card, Explain, MoodDot, Pill, Progress, SectionTitle, StatusBadge, buttonClass } from "@/components/ui";
 import { ageOn, clientFromCatalog, fameScore, formatDate, homeMarket, livingCatalog, personBlocks, phaseAt, workStatus } from "@/engine";
 import { money } from "@/lib/format";
 import { genderLabel } from "@/engine/people";
@@ -78,20 +78,20 @@ export default function ActorPage() {
         figures={figures}
         badges={
           <>
-            <span className="bg-white px-2 py-0.5 text-xs font-semibold">{card.retired ? "Retired" : mine ? "Your client" : card.agency === "rival" ? "With a rival" : "Unsigned"}</span>
+            <Pill tone={mine ? "good" : "teal"}>{card.retired ? "Retired" : mine ? "Your client" : card.agency === "rival" ? "With a rival" : "Unsigned"}</Pill>
             {directorOnly ? null : (
               <>
-                <span className="bg-white px-2 py-0.5 text-xs font-semibold">{card.fame}, {card.careerStage.toLowerCase()}</span>
-                <span className="inline-flex bg-white"><StatusBadge status={work.status} /></span>
+                <Pill>{card.fame}, {card.careerStage.toLowerCase()}</Pill>
+                <StatusBadge status={work.status} />
               </>
             )}
-            {mine ? <span className="bg-white px-2"><MoodDot mood={card.mood} /></span> : null}
+            {mine ? <span className="rounded-full bg-wash px-2.5 py-0.5"><MoodDot mood={card.mood} /></span> : null}
           </>
         }
       />
       {query.notice ? <p className="mt-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
       {query.error ? <p className="mt-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
-      <nav aria-label="Profile pages" className="flex gap-5 overflow-x-auto border-b-2 border-brand py-3 text-sm">
+      <nav aria-label="Profile pages" className="mt-4 flex gap-5 overflow-x-auto border-b border-line py-3 text-sm">
         {tabs.map((item) => (
           <Link key={item} href={`/actors/${personId}?tab=${item}`} aria-current={tab === item ? "page" : undefined} className={tab === item ? "font-semibold capitalize text-accent" : "capitalize text-muted"}>
             {item}
@@ -146,7 +146,7 @@ function Overview({ card, person, state, directorOnly, directs }: { card: Client
             ]}
           />
         </div>
-        <div className="space-y-6 bg-wash p-4">
+        <div className="space-y-4">
           <Facts
             title="Representation"
             rows={
@@ -410,7 +410,7 @@ function Awards({ client }: { client: GameState["clients"][number] | undefined }
           const level = award.level ?? levelOf(award.ceremony);
           const won = award.result === "won";
           return (
-            <li key={`${award.ceremony}${award.year}${index}`} className={`border px-4 py-3 ${won && level === "top" ? "border-pop bg-alert text-base" : won ? "border-brand bg-wash" : "border-line bg-white"}`}>
+            <li key={`${award.ceremony}${award.year}${index}`} className={`rounded-[14px] border px-4 py-3 ${won && level === "top" ? "border-pop bg-alert text-base" : won ? "border-brand bg-wash" : "border-line bg-white"}`}>
               <span className={won ? "font-black" : "font-medium"}>{won ? "Won" : "Nominated"}</span> {award.category} · {award.ceremony} {award.year} · {award.projectTitle}
               <span className="ml-2 text-xs text-muted">{LEVEL_NAMES[level]}</span>
             </li>

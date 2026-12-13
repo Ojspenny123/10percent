@@ -101,11 +101,11 @@ export default function RosterPage() {
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           {clients.map(({ client, work, flags }) => (
             <li key={client.personId}>
-              <Link href={`/actors/${client.personId}`} className="block h-full border-t-2 border-brand pt-2 hover:text-accent">
+              <Link href={`/actors/${client.personId}`} className="block h-full overflow-hidden rounded-[14px] border border-line bg-white hover:border-brand">
                 <div className="aspect-square overflow-hidden bg-alert">
                   <Portrait path={client.profilePath} name={client.name} className="object-top" />
                 </div>
-                <div className="space-y-2 pt-2">
+                <div className="space-y-2 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-medium leading-tight">{client.name}</h2>
                     <StatusBadge status={work.status} />

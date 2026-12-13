@@ -99,7 +99,7 @@ export default function AwardsPage() {
 
       {state.nominations?.length ? (
         <section className="mt-6">
-          <h2 className="border-b-2 border-brand pb-2 text-xl font-black tracking-tight">Nominations out now</h2>
+          <h2 className="pb-2 text-lg font-bold tracking-tight text-ink">Nominations out now</h2>
           {state.nominations.map((round) => (
             <details key={round.ceremonyId} className="border-b border-line py-2" open={round.categories.some((c) => c.nominees.some(yours))}>
               <summary className="cursor-pointer font-semibold">

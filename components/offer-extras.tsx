@@ -20,7 +20,7 @@ export function CastHistory({ state, personId, project }: { state: GameState; pe
 export function PackageDeal({ state, offer }: { state: GameState; offer: Offer }) {
   const project = state.projects.find((row) => row.id === offer.projectId);
   if (project?.packaged) {
-    return <p className="mt-3 border-2 border-brand px-3 py-2 text-sm">Package deal: {project.directorName} directs. Packaging fee {money(project.packaged.fee)}{project.packaged.paid ? ", paid" : " when you sign"}.</p>;
+    return <p className="mt-3 rounded-[10px] border border-brand px-3 py-2 text-sm">Package deal: {project.directorName} directs. Packaging fee {money(project.packaged.fee)}{project.packaged.paid ? ", paid" : " when you sign"}.</p>;
   }
   const directors = packageDirectors(state, offer);
   if (directors.length === 0) return null;

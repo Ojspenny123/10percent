@@ -1,5 +1,11 @@
 # Changelog
 
+## v10.5
+
+- Redesign finished across the game: shared cards, headings, tags, buttons and inputs now follow the design canvas (rounded cards, pill tags, plain headings).
+- Desk rebuilt: Needs you with answer buttons, What your clients are doing with status tags, a stats panel, goals and legacy cards.
+- Client profile header, Talent and Roster cards, Productions studio panel and Hall of fame restyled to match.
+
 ## v10.4
 
 - Own films: new step-by-step window for starting a film and for packaging it (script, director, cast, release and marketing, who pays).

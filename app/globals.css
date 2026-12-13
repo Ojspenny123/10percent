@@ -35,13 +35,14 @@ body {
   h1,
   h2,
   h3 {
-    color: var(--color-brand);
+    color: var(--color-ink);
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
   select,
   textarea {
-    border: 1px solid #8a8a8a;
+    border: 1px solid #8fb0ab;
+    border-radius: 10px;
     background: #ffffff;
     min-height: 2.25rem;
   }
@@ -50,6 +51,14 @@ body {
   input[type="radio"] {
     accent-color: var(--color-brand);
   }
+}
+
+/* A section that opens with a SectionTitle becomes a card, so older pages match the design. */
+main section:has(> [data-section-title]:first-child):not([class*="rounded-"]):not([class*="bg-"]) {
+  background: #ffffff;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 1.25rem;
 }
 
 ::selection {

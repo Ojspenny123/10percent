@@ -6,7 +6,7 @@ import type { Recap } from "@/engine/types";
 export function WeeklySummary({ recap }: { recap: Recap }) {
   const sign = recap.money > 0 ? "+" : recap.money < 0 ? "−" : "";
   return (
-    <details className="border-2 border-brand bg-white">
+    <details className="rounded-[14px] border border-line bg-white">
       <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 font-black">
         <span>Summary since {formatDate(recap.from)}</span>
         <span className={`tabular-nums ${recap.money < 0 ? "text-accent" : "text-good"}`}>{sign}{money(Math.abs(recap.money))}</span>

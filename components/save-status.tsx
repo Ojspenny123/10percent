@@ -14,7 +14,7 @@ export function SaveStatus({ lastSaved, up = false }: { lastSaved: string; up?: 
       <p className="text-xs text-muted">Last saved: {lastSaved}</p>
       <details className="relative">
         <summary className="cursor-pointer list-none text-sm font-semibold underline underline-offset-4">Save and load</summary>
-        <div className={`absolute z-30 w-56 border-2 border-brand bg-white p-3 ${up ? "bottom-full left-0 mb-2" : "right-0 mt-2"}`}>
+        <div className={`absolute z-30 w-56 rounded-[14px] border border-line bg-white p-3 shadow-lg ${up ? "bottom-full left-0 mb-2" : "right-0 mt-2"}`}>
           <form action={saveNowAction}>
             <input type="hidden" name="back" value={pathname} />
             <button className={`${buttonClass("secondary")} w-full`}>Save now</button>
