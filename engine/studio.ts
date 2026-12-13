@@ -1,3 +1,4 @@
+import { aftermarketBest } from "./aftermarket";
 import { OWN_FILM_AFTERMARKET, PARTNER_CUT, financeQuote, settleFilm } from "./film-money";
 import { runWaterfall, streamingIncome, type WaterfallTalent } from "./money";
 import { productionWindow } from "./production-dates";
@@ -136,7 +137,7 @@ export function merchandise(project: Project): number {
 // ---------- Forecast ----------
 
 export type ForecastCase = { gross: number; opening: number; critic: number; label: ProfitLabel; profit: number };
-export type Forecast = { release: GameDate; budget: number; marketing: number; upfront: number; low: ForecastCase; likely: ForecastCase; high: ForecastCase; tips: string[] };
+export type Forecast = { release: GameDate; budget: number; marketing: number; upfront: number; /** Worldwide box office needed to get your money back, before disc and streaming sales. */ breakEven: number; /** Most that disc, streaming and TV sales could add on the likely run. */ aftermarket: number; low: ForecastCase; likely: ForecastCase; high: ForecastCase; tips: string[] };
 
 const LUCK = {
   low: { opening: 0.84, critic: -6, audience: -6, overseas: 0.88 },
@@ -180,7 +181,8 @@ export function forecastFilm(state: GameState, production: Production, plan: Fin
     commissionRate: member.commissionRate ?? 10,
   }));
   const partner = quote.plan === "partner";
-  const run = (luck: (typeof LUCK)["low"]): ForecastCase => {
+  let extra = { rentals: 0.5, other: 0, gross: 0, critic: 50, audience: 50 };
+  const run = (luck: (typeof LUCK)["low"], remember = false): ForecastCase => {
     const numbers = filmNumbers(state, draft, luck);
     const label = profitLabelFor(numbers.total, budget, marketing);
     const streaming = OWN_FILM_AFTERMARKET[production.tier] * streamingIncome({ budget, tier: production.tier, genre: production.genre, critic: numbers.critic, audience: numbers.audience, hook: draft.scriptQuality });
@@ -188,6 +190,7 @@ export function forecastFilm(state: GameState, production: Production, plan: Fin
     const money = partner
       ? Math.max(0, surplus) + quote.producerFee
       : settleFilm({ surplus, budget, marketing, funded: quote.funded, loanPrincipal: quote.loan, loanBalance: quote.loan }).net;
+    if (remember) extra = { rentals: (numbers.domestic * 0.5 + numbers.international * 0.6) / Math.max(1, numbers.total), other: streaming * 0.8, gross: numbers.total, critic: numbers.critic, audience: numbers.audience };
     const merch = merchandise({ ...draft, totalGross: numbers.total, profitLabel: label } as Project) * (partner ? PARTNER_CUT : 1);
     return { gross: Math.round(numbers.total), opening: Math.round(numbers.opening), critic: Math.round(numbers.critic), label, profit: Math.round(money + merch) };
   };
@@ -203,7 +206,11 @@ export function forecastFilm(state: GameState, production: Production, plan: Fin
   tips.push(...brandBoost(state, production).notes);
   if (absWeek(release) > absWeek(state.date) && sellsMerch(production.genre)) tips.push("If it is a hit, this genre also sells merchandise.");
   const big = production.tier === "studio" || production.tier === "tentpole";
-  return { release: draft.release, budget, marketing, upfront: quote.upfront, low: run(big ? { ...LUCK.low, opening: 0.68 } : LUCK.low), likely: run(LUCK.likely), high: run(LUCK.high), tips };
+  const fee = quote.plan === "studio" ? Math.max(0.25, production.distributorFee) : production.distributorFee;
+  const need = quote.plan === "partner" ? 0 : budget + marketing - extra.other;
+  const breakEven = Math.max(0, Math.round(need / Math.max(0.05, extra.rentals * (1 - fee)) / 1000) * 1000);
+  const aftermarket = quote.plan === "partner" ? 0 : aftermarketBest({ id: production.id, tier: production.tier, genre: production.genre, budget, gross: extra.gross, critic: extra.critic, audience: extra.audience, hook: draft.scriptQuality, keep: 1 - quote.investorShare });
+  return { release: draft.release, budget, marketing, upfront: quote.upfront, low: run(big ? { ...LUCK.low, opening: 0.68 } : LUCK.low), likely: run(LUCK.likely, true), high: run(LUCK.high), tips, breakEven, aftermarket };
 }
 
 export function qualityWord(value: number): string {

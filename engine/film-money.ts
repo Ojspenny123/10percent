@@ -5,8 +5,8 @@ import type { BudgetTier, FinancePlan, GameState, MarketingPush, Production, Wat
 /** Bump when the way an own picture pays back changes, so saves are corrected once. */
 export const PRODUCTION_MODEL = 2;
 
-/** How much more an own film makes after cinemas than the studios' pictures are credited with. */
-export const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 1.7, indie: 2.1, mid: 2.7, studio: 2.7, tentpole: 3.2 };
+/** Territory, airline and TV sales an own film makes without you doing anything. Home video and streaming licences are sold by the player on top. */
+export const OWN_FILM_AFTERMARKET: Record<BudgetTier, number> = { "micro-indie": 0.8, indie: 0.9, mid: 1.1, studio: 1.1, tentpole: 1.3 };
 
 export const PUSH_SPEND: Record<MarketingPush, number> = { lean: 0.6, standard: 1, event: 1.6 };
 

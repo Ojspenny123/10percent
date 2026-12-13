@@ -28,6 +28,8 @@ import {
   setGoal,
   financeProduction,
   sellLibrary,
+  sellAftermarket,
+  type AftermarketKind,
   setMarketing,
   takeEmergencyLoan,
   openDecisions,
@@ -625,4 +627,11 @@ export const goalAction = nav(async (formData: FormData) => {
   const personId = Number(formData.get("personId"));
   const kind = oneOf(formData, "kind", ["awards", "box_office", "prestige", "tv", "franchise"] as const, "prestige");
   await withSave(`/actors/${personId}`, formData, (state) => setGoal(state, personId, kind));
+});
+
+export const aftermarketAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const kind = oneOf(formData, "kind", ["home_video", "licence", "tv"] as const, "home_video") as AftermarketKind;
+  const optionId = String(formData.get("option") || "");
+  await withSave(`/productions/${id}`, formData, (state) => sellAftermarket(state, id, kind, optionId));
 });

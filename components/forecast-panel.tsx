@@ -23,6 +23,9 @@ export function ForecastPanel({ forecast, partner }: { forecast: Forecast; partn
           </div>
         ))}
       </dl>
+      {!partner && forecast.breakEven > 0 ? (
+        <p className="bg-brand-dark px-4 py-2 text-sm">It needs about <strong>{money(forecast.breakEven)}</strong> worldwide to pay back {money(forecast.budget + forecast.marketing)} of cost, because cinemas and the distributor keep roughly half of every ticket.{forecast.aftermarket > 0 ? ` Selling discs, streaming and TV after release could add up to ${money(forecast.aftermarket)} more.` : ""}</p>
+      ) : null}
       {forecast.tips.length ? (
         <ul className="space-y-1 bg-brand-dark px-4 py-3 text-sm">
           {forecast.tips.map((tip) => <li key={tip}>{tip}</li>)}

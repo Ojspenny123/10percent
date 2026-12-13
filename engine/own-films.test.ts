@@ -4,6 +4,9 @@ import { fillCast, removeCast } from "./casting-fill";
 import { createGame } from "./create";
 import { fixtureCatalog } from "./fixture";
 import { upfrontFee } from "./money";
+import { sellAftermarket } from "./productions";
+import { aftermarketRows, inputFor } from "./aftermarket";
+import { directorPoints } from "./directing";
 import { attachCast, attachDirector, chooseConcept, chooseDistribution, developProduction, financeProduction, migrateProductions, scheduleTalentPay } from "./productions";
 import type { GameState } from "./types";
 
@@ -77,5 +80,39 @@ describe("making your own film", () => {
     expect(owed).toBe(right.spent);
     migrateProductions(financed);
     expect(financed.payouts!.filter((row) => row.kind === "profit" && !row.paid)).toHaveLength(1);
+  });
+
+  it("sells discs and a streaming licence once the film is out, one deal per market", () => {
+    const { state, id } = packaged();
+    let made = chooseDistribution(financeProduction(state, id, "cash").state, id, "theatrical").state;
+    const production = made.productions![0]!;
+    const project = made.projects.find((row) => row.id === production.projectId)!;
+    project.domesticTotal = project.budget * 3;
+    project.internationalTotal = project.budget;
+    project.totalGross = project.domesticTotal + project.internationalTotal;
+    project.criticScore = 70;
+    project.audienceScore = 72;
+    scheduleTalentPay(made, project);
+    expect(sellAftermarket(made, id, "licence", "licence_mid").ok).toBe(false);
+    made.date = { ...made.date, year: made.date.year + 2 };
+    const rows = aftermarketRows(inputFor(made.productions![0]!, project));
+    const before = made.agency.cash;
+    const disc = sellAftermarket(made, id, "home_video", "disc_collector");
+    expect(disc.ok).toBe(true);
+    made = disc.state;
+    expect(made.agency.cash).toBeLessThan(before);
+    expect(sellAftermarket(made, id, "home_video", "disc_standard").ok).toBe(false);
+    const licence = sellAftermarket(made, id, "licence", "licence_forever");
+    expect(licence.ok).toBe(true);
+    const coming = licence.state.payouts!.filter((row) => row.label && !row.paid).reduce((sum, row) => sum + row.amount, 0);
+    const option = (kind: string, optionId: string) => rows.find((row) => row.kind === kind)!.options.find((o) => o.id === optionId)!;
+    expect(coming).toBe(option("home_video", "disc_collector").price + option("licence", "licence_forever").price);
+  });
+
+  it("pays directors points that rise with their name", () => {
+    expect(directorPoints(90, "a")).toBeGreaterThan(directorPoints(40, "a"));
+    expect(directorPoints(60, "x")).toBeGreaterThan(0);
+    const seen = new Set(Array.from({ length: 60 }, (_, i) => directorPoints(60, `p${i}`)));
+    expect(seen.size).toBeGreaterThan(1);
   });
 });

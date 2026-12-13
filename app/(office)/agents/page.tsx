@@ -20,6 +20,11 @@ export default function AgentsPage() {
       </PageHeader>
       {query.notice ? <p className="mb-3 bg-wash px-3 py-2 text-sm">{query.notice}</p> : null}
       {query.error ? <p className="mb-3 bg-alert px-3 py-2 text-sm">{query.error}</p> : null}
+      {clients.filter((client) => !client.agentId).length > 0 ? (
+        <p className="mb-3 border-l-4 border-pop bg-alert px-3 py-2 text-sm">
+          <strong>No agent: {clients.filter((client) => !client.agentId).map((client) => client.name).join(", ")}.</strong> Nobody can decide for them, so every offer and every bit of trouble for these clients comes to you. Assign them below.
+        </p>
+      ) : null}
       <div className="space-y-4">
         {(state.agents ?? []).map((agent) => {
           const roster = clients.filter((client) => client.agentId === agent.id);
