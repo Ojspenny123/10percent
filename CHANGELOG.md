@@ -1,5 +1,11 @@
 # Changelog
 
+## v11.1
+
+- Own productions: a director on a break, a franchise hold or another booking is now treated as busy, so they cannot be attached or have the shoot moved onto those weeks.
+- Moving a shoot date now refuses when the director is busy then (it used to only warn).
+- Anyone you have lined up for a picture still being packaged no longer gets an offer that overlaps it.
+
 ## v11.0
 
 - Writers: an invented pool of 40 screenwriters (three more arrive each January). Every new film has a writer whose craft moves the script quality, and so the reviews and the box office. Films also show "Written by".

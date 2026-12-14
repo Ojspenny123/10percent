@@ -38,6 +38,11 @@ export function directorBusy(state: GameState, directorId: number, production?: 
     if (project.directorId !== directorId || project.cancelled || project.ended || project.id === production?.projectId) continue;
     for (let abs = absWeek(project.prepStart); abs < absWeek(project.shootStart) + project.shootWeeks; abs++) busy.set(abs, project.title);
   }
+  // Holds, breaks and booked blocks count for a director who is also a client.
+  for (const block of personBlocks(state, directorId, production?.projectId ?? undefined)) {
+    const title = state.projects.find((row) => row.id === block.projectId)?.title ?? state.holds.find((row) => (row.projectId ?? row.id) === block.projectId)?.reason ?? "a hold";
+    for (let abs = block.start; abs <= block.end; abs++) if (!busy.has(abs)) busy.set(abs, title);
+  }
   for (const other of otherPackages(state, production)) if (other.directorId === directorId) addPackage(state, other, busy);
   return busy;
 }
@@ -103,6 +108,8 @@ export function setShootDates(input: GameState, productionId: string, start: num
     return title ? [`${member.name} (${title})`] : [];
   });
   if (clashes.length) return refuse(`Those dates clash for ${clashes.join(", ")}.`);
+  const directorClash = production.directorId ? clashAt(directorBusy(state, production.directorId, production), start, length) : null;
+  if (directorClash) return refuse(`${production.directorName} is on ${directorClash} then.`);
   const shootStart = fromAbs(start);
   if (project) {
     if (absWeek(shootStart) === absWeek(project.shootStart)) return refuse("It already shoots then.");
@@ -119,11 +126,10 @@ export function setShootDates(input: GameState, productionId: string, start: num
   production.shootStart = shootStart;
   production.shootWeeks = length;
   production.shootInWeeks = start - now;
-  const director = production.directorId ? clashAt(directorBusy(state, production.directorId, production), start, length) : null;
   return {
     state,
     ok: true,
-    message: `Shoot set for ${formatDate(shootStart)}, ${length} weeks.${director ? ` Note: ${production.directorName} is also on ${director} then.` : ""}`,
+    message: `Shoot set for ${formatDate(shootStart)}, ${length} weeks.`,
     href: `/productions/${production.id}`,
   };
 }
