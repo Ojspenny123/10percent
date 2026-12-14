@@ -41,3 +41,4 @@ export * from "./runway";
 export * from "./decisions";
 export * from "./partners";
 export * from "./writers";
+export * from "./priorities";
