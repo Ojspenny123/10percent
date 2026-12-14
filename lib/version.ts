@@ -1,10 +1,11 @@
-export const APP_VERSION = "12.3";
+export const APP_VERSION = "12.4";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Many more made-up names and film titles, and every sequel is now named Franchise: Subtitle.",
   "Clients now care most about money, serious work or a manageable schedule, and answering an offer moves their loyalty with the reason shown in Decision history. The same kind of event no longer hits the same person twice within eight weeks.",
   "Bigger tap targets on touch screens, a Skip to content link, a Credits page, and a Report a problem page that writes a note you can copy.",
   "Money now shows your cash runway, and starting the game tells you plainly if it is slow instead of sitting on a loading screen.",

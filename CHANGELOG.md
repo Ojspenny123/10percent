@@ -1,5 +1,11 @@
 # Changelog
 
+## v12.4
+
+- Many more made-up names: 170 first names and 130 surnames (was 40 and 30), and about six more words in each part of every genre's film title list, so titles repeat far less.
+- Sequels are always named "Franchise: Subtitle", whatever the number of films, with 50 subtitles and numbered chapters after that. They no longer sometimes get an unrelated title. Films already in a save keep their names.
+- A client who directs and writes a film that a director had already written now gets the writing credit.
+
 ## v12.3
 
 - Client priorities: each client cares most about money, serious work or a manageable schedule. It is fixed for the person and made up for the game. Accepting or declining an offer that fits or cuts against it moves loyalty by 1 or 2, and the reason is written in Decision history.

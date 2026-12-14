@@ -1,29 +1,41 @@
 import { sideRng } from "./career";
-import { makeTitle, rememberTitle } from "./generate";
-import { chance, int, type RngState } from "./rng";
+import { rememberTitle } from "./generate";
+import { int, type RngState } from "./rng";
 import { scheduleConflict, shootEnd } from "./schedule";
 import type { CastMember, GameState, Project } from "./types";
 
 export const FRANCHISE_MODEL = 2;
 
-const SUBTITLES = ["Reckoning", "Afterlight", "Homecoming", "The Long Way", "Fallout", "Dead Reckoning", "New Blood", "Aftermath", "The Last Stand", "Crossfire", "Legacy", "Nightfall", "Unfinished Business", "The Reunion", "Higher Ground", "No Way Back"];
+const SUBTITLES = [
+  "Reckoning", "Afterlight", "Homecoming", "The Long Way", "Fallout", "Dead Reckoning", "New Blood", "Aftermath", "The Last Stand", "Crossfire",
+  "Legacy", "Nightfall", "Unfinished Business", "The Reunion", "Higher Ground", "No Way Back", "Rising Tide", "The Reckoning Deep", "Second Chances", "Breaking Point",
+  "Origins", "Redemption", "Revenge", "Ground Zero", "Back to the Start", "The Final Hour", "Blood Ties", "Shadow Line", "Retribution", "Point of No Return",
+  "The Long Night", "Dark Horizon", "Old Debts", "Return Fire", "Under Siege", "The Next Chapter", "Last Light", "Burning Bridges", "Wild Card", "Full Circle",
+  "Zero Hour", "The Hunt", "Open Season", "Borrowed Time", "Cold Front", "The Turning", "Endgame", "Iron Will", "House Rules", "The Long Goodbye",
+];
 
 /**
- * A sequel gets a name of its own rather than a number: either the series name with a subtitle, or
- * something new altogether. The franchise keeps the first film's name, which is how they are grouped.
+ * Every sequel is named "Franchise: Subtitle", the same way each time, so a series is easy to follow.
+ * The franchise keeps the first film's name, which is how they are grouped. A sequel never gets an unrelated name.
  */
-export function franchiseTitle(state: GameState, series: string, genre: string, salt: number): string {
+export function franchiseTitle(state: GameState, series: string, _genre: string, salt: number): string {
+  void _genre;
   const rng: RngState = sideRng(state, salt);
   const used = new Set(state.usedTitles);
   const root = series.split(":")[0]!.trim();
-  if (chance(rng, 0.5)) {
-    const from = int(rng, 0, SUBTITLES.length - 1);
-    for (let step = 0; step < SUBTITLES.length; step++) {
-      const title = `${root}: ${SUBTITLES[(from + step) % SUBTITLES.length]}`;
-      if (!used.has(title.toLowerCase())) return title;
-    }
+  const from = int(rng, 0, SUBTITLES.length - 1);
+  for (let step = 0; step < SUBTITLES.length; step++) {
+    const title = `${root}: ${SUBTITLES[(from + step) % SUBTITLES.length]}`;
+    if (!used.has(title.toLowerCase())) return title;
   }
-  return makeTitle(rng, genre, used);
+  // Every subtitle is taken, so number the chapters.
+  for (let chapter = 2; chapter < 99; chapter++) {
+    const title = `${root}: Chapter ${chapter}`;
+    if (!used.has(title.toLowerCase())) return title;
+  }
+  let chapter = 100;
+  while (used.has(`${root}: chapter ${chapter}`.toLowerCase())) chapter += 1;
+  return `${root}: Chapter ${chapter}`;
 }
 
 export function franchiseOf(project: Project): string {

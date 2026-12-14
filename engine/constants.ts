@@ -246,12 +246,35 @@ export const FIRST_NAMES = [
   "Elena", "Marcus", "Priya", "Jonah", "Nora", "Felix", "Hana", "Omar", "Lucia", "Theo",
   "Mina", "Callum", "Yara", "Leo", "Sable", "Idris", "June", "Rafa", "Cleo", "Nate",
   "Amira", "Hugo", "Ines", "Paolo", "Willa", "Kenji", "Rosa", "Micah", "Ade", "Noor",
+  "Tessa", "Dominic", "Imani", "Soren", "Maren", "Bastian", "Leila", "Everett", "Zadie", "Anders",
+  "Camila", "Dmitri", "Esme", "Gideon", "Halima", "Isaiah", "Jada", "Kofi", "Lena", "Mateo",
+  "Nadia", "Orla", "Pascal", "Remy", "Saoirse", "Tobias", "Uma", "Viktor", "Wren", "Xavier",
+  "Yusuf", "Zara", "Arlo", "Beatrix", "Cormac", "Delphine", "Emeka", "Freya", "Gael", "Hattie",
+  "Ilan", "Junia", "Kira", "Lorcan", "Mirela", "Niall", "Odalys", "Petra", "Ravi", "Selma",
+  "Tomas", "Ula", "Vera", "Wilder", "Ximena", "Yasmin", "Zane", "Anika", "Bram", "Chiara",
+  "Dario", "Elio", "Fenna", "Greta", "Hector", "Isla", "Jules", "Kaito", "Linnea", "Milo",
+  "Naomi", "Otis", "Pilar", "Rhys", "Sunny", "Tariq", "Una", "Val", "Wes", "Yael",
+  "Zofia", "Aiden", "Bea", "Cyrus", "Dina", "Eli", "Fiona", "Gus", "Holly", "Ivo",
+  "Jasmine", "Kai", "Lila", "Mo", "Nico", "Opal", "Pia", "Rex", "Suki", "Tam",
+  "Ugo", "Vi", "Wynn", "Yuki", "Zeke", "Amara", "Boaz", "Calista", "Darius", "Esi",
+  "Faisal", "Gwen", "Hiro", "Iris", "Jasper", "Keira", "Luca", "Marisol", "Nikhil", "Oren",
+  "Paloma", "Quentin", "Rune", "Stella", "Thandi",
 ];
 
 export const LAST_NAMES = [
   "Voss", "Okoye", "Marlow", "Chen", "Adler", "Ibarra", "Singh", "Duval", "Hart", "Nguyen",
   "Berg", "Costa", "Ellison", "Farouk", "Greene", "Hale", "Ivers", "Cho", "Lang", "Moreau",
   "Petrova", "Sato", "Ward", "Abebe", "Rossi", "Klein", "Diaz", "Frost", "Rahman", "Blake",
+  "Achterberg", "Bellamy", "Castellano", "Delgado", "Eriksen", "Fontaine", "Gallagher", "Haddad", "Iyer", "Jovanovic",
+  "Kowalski", "Laurent", "Mbeki", "Novak", "Osei", "Pereira", "Quigley", "Ramos", "Santoro", "Tanaka",
+  "Underhill", "Vasquez", "Whitlock", "Xu", "Yilmaz", "Zhao", "Ashby", "Brennan", "Calloway", "Donovan",
+  "Everhart", "Finch", "Garrity", "Holloway", "Imanov", "Jansen", "Kessler", "Lindqvist", "Maddox", "Navarro",
+  "Okafor", "Prescott", "Quinlan", "Roark", "Sandoval", "Thorne", "Ueda", "Valdez", "Winslow", "Yoon",
+  "Zielinski", "Abara", "Banerjee", "Cardoso", "Dumont", "Engel", "Fitzroy", "Grayson", "Hollis", "Ito",
+  "Jaramillo", "Kingsley", "Lombardi", "Mercer", "Nakamura", "Oyelaran", "Pryce", "Rask", "Sterling", "Tremaine",
+  "Utley", "Vidal", "Walsh", "Yamada", "Zeller", "Agarwal", "Brandt", "Cavanagh", "Dahl", "Estrada",
+  "Fenwick", "Gupta", "Harlow", "Inoue", "Jorgensen", "Kaplan", "Lockhart", "Mehta", "Nilsson", "Orsini",
+  "Pratt", "Rivera", "Sinclair", "Tran", "Varga", "Weller", "Zamora",
 ];
 
 export const TITLE_PARTS: Record<string, { a: string[]; b: string[]; c: string[] }> = {
@@ -277,6 +300,38 @@ export const TITLE_PARTS: Record<string, { a: string[]; b: string[]; c: string[]
   Documentary: { a: ["After", "The Making of", "Notes on", "While", "Inside", "What We"], b: ["the Flood", "a City", "Silence", "the Band Was", "the Factory", "Owed"], c: ["a Film", "Still Here", "Talking", "Working", "Leaving", "the Truth"] },
   Sports: { a: ["One", "The", "Extra", "Home", "Undefeated", "Last"], b: ["More Game", "Tryout", "Innings", "Field", "Season", "Whistle"], c: ["for the Cup", "on Friday", "Advantage", "Night", "Under Lights", "and Glory"] },
 };
+
+/** More words per genre. They are mixed in with the first lists, so titles repeat far less. */
+const TITLE_EXTRAS: Record<string, { a: string[]; b: string[]; c: string[] }> = {
+  Drama: { a: ["Under the", "Every", "What Remains of", "The Slow", "Three", "Between"], b: ["Orchard", "Ledger", "Tenant", "Candle", "Cousins", "Ferry"], c: ["Letters", "Seasons", "Silence", "Debts", "Promises", "Shore"] },
+  Comedy: { a: ["Unreasonably", "Mostly", "Somehow", "Tragically", "Surprisingly", "Dangerously"], b: ["Single", "Qualified", "Related", "Late", "Booked", "Insured"], c: ["by Friday", "at Sea", "in Law", "Out of Office", "on Mute", "After Hours"] },
+  "Romantic Comedy": { a: ["Just Another", "The Wrong", "Every", "Plus", "Fake", "Second"], b: ["Wedding Date", "Roommate", "Flight", "Bakery", "Match", "Group Chat"], c: ["in Paris", "by Accident", "Over Brunch", "in Love", "at Midnight", "Again"] },
+  Romance: { a: ["Waiting for", "The Last", "Letters to", "Return to", "Dancing in", "Somewhere in"], b: ["Autumn", "the Harbour", "September", "Verona", "the Rain", "Cornwall"], c: ["Lanterns", "Promise", "Evenings", "Memory", "Songs", "Embers"] },
+  Action: { a: ["Hard", "Dead", "Zero", "Maximum", "Black", "Total"], b: ["Strike", "Pursuit", "Overdrive", "Redline", "Breach", "Gridlock"], c: ["Zone", "Order", "Down", "Force", "Reach", "Clock"] },
+  Thriller: { a: ["No", "The Quiet", "Hidden", "Dark", "The Other", "Last"], b: ["Alibi", "Stranger", "Tape", "Informant", "Exit", "Verdict"], c: ["Watching", "Lies", "Follows", "Counts", "Calls", "Remains"] },
+  Crime: { a: ["Blood", "The Long", "Red", "Gold", "Hard", "Night"], b: ["Heist", "Alley", "Syndicate", "Confession", "Wire", "Pavement"], c: ["Brothers", "Games", "Streets", "Hours", "Business", "Code"] },
+  Mystery: { a: ["The Case of the", "Nobody", "Behind the", "The Missing", "Murder at the", "After the"], b: ["Locked Door", "Understudy", "Lighthouse", "Letter", "Glasshouse", "Witness"], c: ["Remembers", "Told", "Found", "Forgot", "Lied", "Heard"] },
+  Horror: { a: ["Before the", "Do Not", "Something in the", "The Thing Under the", "Whispers in the", "Behind"], b: ["Cellar", "Wake", "Mirror", "Hollow", "Vigil", "Nursery"], c: ["Screams", "Rots", "Hungers", "Crawls", "Beneath", "Tonight"] },
+  "Sci-Fi": { a: ["Deep", "Lost", "Project", "Last Signal from", "Beyond", "The Long"], b: ["Atlas", "Halo", "Singularity", "Meridian", "Relay", "Terraform"], c: ["Awakens", "Descends", "Transmits", "Collapses", "Returns Home", "Begins"] },
+  Fantasy: { a: ["The Hollow", "Blade of", "Throne of", "Heir to", "Wings of", "Keeper of"], b: ["Winter", "Starfall", "Marrow", "Lantern", "Briar", "Tide"], c: ["Crown", "Storm", "Kingdom", "Song", "Flame", "Covenant"] },
+  Superhero: { a: ["Captain", "Nova", "Dawn of", "Legend of", "Shadow of", "Rebirth of"], b: ["Meridian", "Ironclad", "Skyline", "Quasar", "Bulwark", "Stormfront"], c: ["Rising", "Reborn", "Assemble", "Protocol", "Unbound", "Eternal"] },
+  Animation: { a: ["Captain", "Pip and the", "The Little", "Mr.", "Professor", "The Secret of"], b: ["Pickle", "Cloud", "Button", "Marmalade", "Tumbleweed", "Lighthouse"], c: ["Adventure", "Picnic", "Parade", "Express", "Treasure", "Mystery"] },
+  Family: { a: ["Grandma's", "The Great", "Our Summer at", "A Dog Named", "Super", "Home for"], b: ["Treehouse", "Road Trip", "Holiday", "Garden", "Sleepover", "Camp"], c: ["Surprise", "Rescue", "Reunion", "Big Day", "Mix-Up", "Rescue Club"] },
+  War: { a: ["Hill", "Beyond", "The Long", "Silent", "Operation", "Dawn at"], b: ["Ridge", "Winter", "Convoy", "Crossing", "Garrison", "Bridgehead"], c: ["Orders", "March", "Fire", "Front", "Letters Home", "Honour"] },
+  Western: { a: ["High", "Lonesome", "A Fistful of", "Ride to", "Blood on the", "Last Train to"], b: ["Noon", "Canyon", "Territory", "Sheriff", "Saloon", "Prairie"], c: ["Justice", "Gold", "Creek", "Reckoning", "Trail", "Dust"] },
+  Musical: { a: ["Dancing in the", "Curtain", "Showtime at", "Last Night at the", "Stage Door", "Sing Out"], b: ["Rain", "Overture", "Footlights", "Cabaret", "Encore", "Ballroom"], c: ["Tonight", "Forever", "Reprise", "Lights Up", "Finale", "Jubilee"] },
+  Biopic: { a: ["Becoming", "The Making of", "Rise of", "Portrait of", "Being", "The Trials of"], b: ["a Legend", "the Maestro", "the Pioneer", "the Prodigy", "a Nobody", "the Outsider"], c: ["Unbowed", "Unfiltered", "in Full", "Unwritten", "Entire", "Unbroken"] },
+  Historical: { a: ["The Queen's", "Under the", "A Winter at", "The Last Days of", "Sword of", "The Siege of"], b: ["Court", "Crown", "Abbey", "Empire", "Treaty", "Citadel"], c: ["Gambit", "Succession", "Banners", "Reign", "Tribute", "Edict"] },
+  Documentary: { a: ["Inside", "Chasing", "The Race for", "Voices of", "Becoming", "Life After"], b: ["the Archive", "Tomorrow", "the River", "the Machine", "the Strike", "the Glacier"], c: ["Uncovered", "Revealed", "Remembered", "Up Close", "Unfiltered", "in Focus"] },
+  Sports: { a: ["Two Minutes to", "Underdogs of", "Fourth", "Home", "Full", "Chasing"], b: ["Glory", "the League", "Quarter", "Stretch", "Court", "Finals"], c: ["Rematch", "Season", "Comeback", "Crowd", "Whistle", "Dynasty"] },
+};
+for (const [genre, extra] of Object.entries(TITLE_EXTRAS)) {
+  const base = TITLE_PARTS[genre];
+  if (!base) continue;
+  base.a.push(...extra.a);
+  base.b.push(...extra.b);
+  base.c.push(...extra.c);
+}
 
 export const LOGLINES: Record<string, string[]> = {
   Drama: [

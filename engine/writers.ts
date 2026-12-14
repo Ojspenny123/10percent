@@ -123,7 +123,7 @@ export function applyWriter(state: GameState, project: Project): void {
 /** A client who directs a film can write it too, and takes a writing fee and points on top of the directing deal. */
 export function directorTakesWriting(project: Project, client: Client, craft: number): void {
   const deal = project.clientDirector;
-  if (!deal || deal.writes || project.writtenByDirector) return;
+  if (!deal || deal.writes || (project.writtenByDirector && project.writerName === client.name)) return;
   const old = project.writerCraft ?? 60;
   project.writtenByDirector = true;
   project.writerId = null;
