@@ -28,15 +28,15 @@ export function CompareOffers({ state }: { state: GameState }) {
         };
         const rows: [string, (offer: Offer) => string][] = [
           ["Role", (offer) => offer.role],
-          ["Fee", (offer) => money(offer.fee)],
-          [`Your cut (${rate}%)`, (offer) => money(Math.round((offer.fee * rate) / 100))],
-          ["Backend", (offer) => backendLabel(offer.backendStyle, offer.backend)],
+          ["Fee (guaranteed)", (offer) => money(offer.fee)],
+          [`Your cut of fee (${rate}%, guaranteed)`, (offer) => money(Math.round((offer.fee * rate) / 100))],
+          ["Backend (an estimate, depends on box office)", (offer) => backendLabel(offer.backendStyle, offer.backend)],
           ["Prep starts", (offer) => formatDate(projectOf(offer).prepStart)],
           ["Shoot", (offer) => `${formatDate(projectOf(offer).shootStart)}, ${projectOf(offer).shootWeeks} weeks`],
           ["Genre", (offer) => projectOf(offer).genres.join(", ")],
           ["Budget", (offer) => money(projectOf(offer).budget)],
           ["Prestige", (offer) => String(offer.prestige)],
-          ["Risk", (offer) => String(offer.risk)],
+          ["Risk (higher is riskier, a rating not a probability)", (offer) => String(offer.risk)],
           ["Clashes", clash],
           ["Answer by", (offer) => formatDate(offer.expires)],
         ];

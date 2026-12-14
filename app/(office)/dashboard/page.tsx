@@ -1,5 +1,7 @@
 "use client";
 
+import { GuideCard } from "@/components/guide-card";
+import { setGuideAction } from "@/lib/local/actions";
 import { AwardNights } from "@/components/award-nights";
 import { takings } from "@/engine/box-office";
 import { clientGlance } from "@/lib/calendar";
@@ -68,12 +70,13 @@ export default function DashboardPage() {
       {warning ? <FlashBanner error={warning} /> : null}
       <AwardNights state={state} />
       <ChallengeLine state={state} />
+      <div className="mb-5"><GuideCard state={state} /></div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-5">
           {need.length > 0 ? (
             <Panel title={<>Needs you <Pill tone="bad" className="ml-1.5">{need.length}</Pill></>}>
               <ul>
-                {need.map((story, index) => (
+                {need.slice(0, 3).map((story, index) => (
                   <li key={story.id} id={story.anchor} className="scroll-mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[#e3eeec] py-3 first:border-t-0">
                     {story.face ? <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-wash"><Portrait path={story.face.path} name={story.face.name} /></div> : null}
                     <div className="min-w-0 flex-1 basis-64">
@@ -84,6 +87,23 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              {need.length > 3 ? (
+                <details className="mt-1 border-t border-[#e3eeec]">
+                  <summary className="cursor-pointer py-2.5 text-sm font-semibold text-brand">Show {need.length - 3} more</summary>
+                  <ul>
+                    {need.slice(3).map((story) => (
+                      <li key={story.id} id={story.anchor} className="scroll-mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[#e3eeec] py-3 first:border-t-0">
+                    {story.face ? <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-wash"><Portrait path={story.face.path} name={story.face.name} /></div> : null}
+                    <div className="min-w-0 flex-1 basis-64">
+                      <p className="text-[15px] font-bold leading-snug text-ink">{story.headline}</p>
+                      <p className="text-[13px] leading-snug text-muted">{story.body}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">{story.actions(false)}</div>
+                  </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
             </Panel>
           ) : clients.length === 0 ? (
             <Panel>
@@ -242,6 +262,7 @@ export default function DashboardPage() {
           ) : null}
         </aside>
       </div>
+      {state.guideHidden ? <form action={setGuideAction} className="mt-6 text-sm"><input type="hidden" name="hidden" value="0" /><button className="text-muted underline underline-offset-4">Show the getting started guide</button></form> : null}
       {!lead && clients.length === 0 && notes.length === 0 ? <Empty title="No news yet" body="Headlines arrive once the weeks start moving." /> : null}
     </main>
   );

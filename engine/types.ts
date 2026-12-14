@@ -742,6 +742,19 @@ export type FirmAgent = {
   scouting?: boolean;
 };
 
+export type DecisionRecord = {
+  id: string;
+  date: GameDate;
+  kind: "offer" | "decline" | "expired" | "sign" | "renew";
+  title: string;
+  choice: string;
+  /** Things the player had a hand in. */
+  controllable: string[];
+  /** Things that were down to luck. */
+  chance: string[];
+  outcome?: string;
+};
+
 export type PartnerProposal = {
   id: string;
   kind: "sign" | "renew";
@@ -899,6 +912,8 @@ export type GameState = {
   scouts?: { place: string; due: GameDate; by?: string }[];
   scoutFinds?: { personId: number; place: string; date: GameDate; by?: string }[];
   partnerProposals?: PartnerProposal[];
+  decisionLog?: DecisionRecord[];
+  guideHidden?: boolean;
   /** Week until which a partner will not raise this person again. */
   partnerDeclined?: Record<number, number>;
   castingCalls?: CastingCall[];

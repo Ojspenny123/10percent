@@ -1,4 +1,5 @@
 import { fitAroundContracts, underContract } from "./series-contracts";
+import { logDecision } from "./decisions";
 import { settleBacking } from "./backing";
 import { offerDirectingJobs, offerDirectorPitches, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
@@ -608,6 +609,7 @@ function expirePaperwork(state: GameState): void {
     const project = state.projects.find((p) => p.id === offer.projectId);
     if (project?.openRole?.forPersonId === offer.personId) project.openRole = null;
     const client = state.clients.find((c) => c.personId === offer.personId);
+    logDecision(state, "expired", `${client?.name ?? "Client"}: ${project?.title ?? "an offer"}`, "Left unanswered", ["Not answered before the deadline"], []);
     inbox(state, "offer", `Offer expired: ${project?.title ?? "a project"}`, `${client?.name ?? "Your client"} did not answer ${offer.studio} in time.`, `/offers?offer=${offer.id}&status=expired`);
   }
   for (const approach of state.approaches) {

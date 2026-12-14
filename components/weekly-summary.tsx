@@ -24,6 +24,7 @@ export function WeeklySummary({ recap }: { recap: Recap }) {
             ))}
           </ul>
         </div>
+        <p><Link href="/history" className="underline">Decision history</Link>: what you chose and what was luck.</p>
         <div>
           <p className="font-semibold">Mood changes</p>
           {recap.moods.length === 0 ? <p className="text-muted">Everyone feels the same.</p> : null}

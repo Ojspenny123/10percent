@@ -2,7 +2,7 @@ import Link from "next/link";
 import { advanceAction, dismissDecisionAction } from "@/lib/local/actions";
 import { formatDate, money } from "@/lib/format";
 import type { GameState } from "@/engine/types";
-import { openDecisions } from "@/engine";
+import { expiringSoon, openDecisions } from "@/engine";
 import { Breadcrumbs, RailLinks, SectionTabs, TabBar } from "@/components/nav";
 import { PressScreen, type PressKind } from "@/components/press";
 import { SaveStatus } from "@/components/save-status";
@@ -33,6 +33,7 @@ const skipButton = "flex h-[38px] w-full items-center justify-center rounded-[10
 export function Shell({ state, version, slotId, children }: { state: GameState; version: number; slotId: string; children: React.ReactNode }) {
   const decisions = openDecisions(state);
   const first = decisions[0];
+  const expiring = expiringSoon(state);
   const blocked = Boolean(state.gameOver) || decisions.length > 0;
   const repMax = 30;
   const repPct = Math.min(100, Math.round((state.agency.reputation / repMax) * 100));
@@ -60,6 +61,7 @@ export function Shell({ state, version, slotId, children }: { state: GameState; 
               <div className="h-1.5 rounded-full bg-[#c4e2dd]"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${repPct}%` }} /></div>
             </div>
           </div>
+          {expiring.length > 0 ? <p className="text-[12.5px] leading-snug text-muted" aria-label="Closing soon">Closing soon: {expiring.join("; ")}.</p> : null}
           <Advance mode="week" label="Next week →" className={nextButton} version={version} disabled={blocked} />
           <div className="grid grid-cols-2 gap-2">
             <Advance mode="month" label="Skip a month" className={skipButton} version={version} disabled={blocked} />

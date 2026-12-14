@@ -543,6 +543,14 @@ export const agentSettingsAction = nav(async (formData: FormData) => {
   await withSave("/agents", formData, (state) => ({ state, ...setAgent(state, id, { autonomy: autonomy || undefined, tier: tier || undefined, feeThreshold: feeThreshold || undefined, scouting }) }));
 });
 
+export const setGuideAction = nav(async (formData: FormData) => {
+  const hidden = formData.get("hidden") === "1";
+  await withSave("/dashboard", formData, (state) => {
+    state.guideHidden = hidden;
+    return { state, ok: true, message: hidden ? "Guide hidden. You can bring it back from the bottom of the Desk." : "Guide is back." };
+  });
+});
+
 export const approveProposalAction = nav(async (formData: FormData) => {
   const id = String(formData.get("id") || "");
   const catalog = await getCatalog();
