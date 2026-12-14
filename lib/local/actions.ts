@@ -8,6 +8,7 @@ import {
   hireOrUpgrade,
   releaseClient,
   renewContract,
+  setFocus,
   resolveBrand,
   resolveEvent,
   respondApproach,
@@ -625,6 +626,12 @@ export const packageAction = nav(async (formData: FormData) => {
   const offerId = String(formData.get("offerId") || "");
   const directorId = Number(formData.get("directorId"));
   await withSave(`/offers?offer=${offerId}`, formData, (state) => packageOffer(state, offerId, directorId));
+});
+
+export const setFocusAction = nav(async (formData: FormData) => {
+  const personId = Number(formData.get("personId"));
+  const focus = Number(formData.get("focus"));
+  await withSave(`/actors/${personId}`, formData, (state) => setFocus(state, personId, focus));
 });
 
 export const startBreakAction = nav(async (formData: FormData) => {

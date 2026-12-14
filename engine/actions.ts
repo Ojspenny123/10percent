@@ -465,6 +465,7 @@ export function signClient(
   client.loyalty = clamp(client.loyalty + (poach ? -4 : 6), 1, 99);
   if (person?.department === "Directing") {
     client.primaryFocus = "Director";
+    client.focus = 90;
     client.directingAptitude = Math.max(client.directingAptitude ?? 0, 72);
     client.directorAcclaim = Math.round(person.avgRating * 10);
     client.directorPull = Math.min(99, Math.round(person.popularity));

@@ -3,6 +3,7 @@ import { settleBacking } from "./backing";
 import { offerDirectingJobs, offerDirectorPitches, settleDirector, upgradeOldDebuts } from "./directing";
 import { tickLife } from "./life";
 import { onBreak, tickBreaks } from "./breaks";
+import { directingShare } from "./focus";
 import { carryOver, firstOutingFor, franchiseOf, franchiseFilms, franchiseTitle } from "./franchise-continuity";
 import { FRANCHISE_ANSWER_WEEKS, awaitingFranchise, franchiseRead, passReason, tiedToFranchise } from "./franchise-meetings";
 import { tickRecords } from "./records";
@@ -620,7 +621,11 @@ function expirePaperwork(state: GameState): void {
     if (client.agency !== "player" || !client.contract) continue;
     const end = addWeeks(client.contract.start, client.contract.termYears * 52);
     const weeks = end.year * 52 + (end.week - 1) - (state.date.year * 52 + (state.date.week - 1));
-    if (weeks === 8) inbox(state, "system", `${client.name}'s contract is close`, "Eight weeks left. Renew them from Contracts before they walk.", `/actors/${client.personId}?tab=contract`);
+    const warn: Record<number, string> = { 26: "Six months left", 13: "Three months left", 8: "Eight weeks left", 4: "Four weeks left", 1: "One week left" };
+    if (warn[weeks]) {
+      inbox(state, "system", `${client.name}'s contract ends ${formatDate(end)}`, `${warn[weeks]}. Open their contract to extend it before they walk.`, `/actors/${client.personId}?tab=contract`);
+      state.lastTurn.push(`${client.name}'s contract ends ${formatDate(end)}. Extend it from their contract tab.`);
+    }
     if (weeks <= 0) {
       client.agency = "unsigned";
       client.rivalId = null;
@@ -701,9 +706,11 @@ function generateOffers(state: GameState, catalog: Catalog): void {
     if (pending >= 2) continue;
     // A pure director is not sent acting parts. Their work comes as directing offers.
     if (client.primaryFocus === "Director" && !catalog.actors.some((actor) => actor.id === client.personId)) continue;
-    if (client.primaryFocus === "Director") {
+    const share = directingShare(client);
+    if (share > 0) {
+      // The more of their career goes to directing, the fewer acting parts come in.
       const side = sideRng(state, 990 + client.personId + state.date.week);
-      if (!chance(side, 0.22)) continue;
+      if (!chance(side, 1 - 0.9 * (share / 100))) continue;
     }
     const fameP = { Unknown: 0.12, Working: 0.18, Known: 0.28, "A-list": 0.4, Icon: 0.48 }[client.fame];
     const p = Math.min(0.8, fameP + client.stats.buzz / 350 + state.agency.reputation / 450 + agent * 0.06 + tierBias(client.fame === "Icon" ? "tentpole" : "mid") * 0);
