@@ -172,6 +172,7 @@ export function scheduleConflict(
   prepStart: GameDate,
   shootFinish: GameDate,
   ignoreProjectId?: string,
+  ignorePackageId?: string,
 ): { projectId: string; message: string } | null {
   const start = absWeek(prepStart);
   const end = absWeek(shootFinish);
@@ -190,6 +191,20 @@ export function scheduleConflict(
     return {
       projectId: block.projectId,
       message: `Schedule conflict: ${title} already has them from ${formatDate(fromAbs(block.start))} through ${formatDate(fromAbs(block.end))} (${phase}). An actor can only be on one project during prep and shooting.`,
+    };
+  }
+  // Someone lined up for one of the agency's own pictures is spoken for before the film is financed.
+  for (const production of state.productions ?? []) {
+    if (production.stage !== "packaging" || production.id === ignorePackageId) continue;
+    if (production.directorId !== personId && !production.cast.some((member) => member.personId === personId)) continue;
+    const shoot = production.shootStart ?? addWeeks(state.date, production.shootInWeeks);
+    const from = absWeek(shoot) - 2;
+    const to = absWeek(shoot) + production.shootWeeks;
+    if (!overlaps(start, end, from, to)) continue;
+    const title = production.concepts[production.conceptIndex ?? 0]?.title ?? "one of your own pictures";
+    return {
+      projectId: production.id,
+      message: `Schedule conflict: they are lined up for ${title}, one of your own pictures, from ${formatDate(fromAbs(from))} through ${formatDate(fromAbs(to))}.`,
     };
   }
   return null;
