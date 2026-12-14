@@ -1274,6 +1274,8 @@ function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
   const life = lifeEventFor(state, players);
   const event = life ? buildEvent(state, life.client, life.type) : buildEvent(state, pick(state.rng, players));
   if (!event) return false;
+  // The same kind of story does not hit the same person again within eight weeks.
+  if (repeatsRecently(state, event)) return false;
   if (life) life.client.lifeEventAt = absWeek(state.date);
   state.events.unshift(event);
   inbox(state, "event", event.title, event.body, `/dashboard#event-${event.id}`, event.id);
@@ -1283,6 +1285,13 @@ function maybeEvent(state: GameState, options: AdvanceOptions): boolean {
     return false;
   }
   return true;
+}
+
+const EVENT_COOLDOWN_WEEKS = 8;
+
+function repeatsRecently(state: GameState, event: GameState["events"][number]): boolean {
+  const now = absWeek(state.date);
+  return state.events.some((other) => other.id !== event.id && other.type === event.type && other.personId === event.personId && now - absWeek(other.date) < EVENT_COOLDOWN_WEEKS);
 }
 
 type LifeType = "burnout" | "breakdown" | "comeback";

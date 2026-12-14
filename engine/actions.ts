@@ -12,6 +12,7 @@ import { hasUpgrade } from "./v7";
 import { livingCatalog } from "./careers";
 import { canNegotiatePoints } from "./money";
 import { logDecision, usd } from "./decisions";
+import { applyPriority } from "./priorities";
 import { reputationNeeded } from "./marquee";
 import { STAFF_INFO } from "./constants";
 import { castFromClient, nextId } from "./generate";
@@ -242,12 +243,13 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
     }
   }
   state.lastTurn.push(`${client.name} accepted ${offer.role} in ${project.title}.`);
+  const priorityCause = applyPriority(state, client, offer, "accept");
   logDecision(
     state,
     "offer",
     `${client.name}: ${project.title}`,
     `Accepted as ${offer.role} for ${usd(offer.fee)}`,
-    [`Fit with their taste ${fit.score}/100`, `Fee ${usd(offer.fee)}`, warning ? "Went ahead despite a warning" : "No warnings"],
+    [`Fit with their taste ${fit.score}/100`, `Fee ${usd(offer.fee)}`, warning ? "Went ahead despite a warning" : "No warnings", ...(priorityCause ? [priorityCause] : [])],
     [`Script and release are still to play out`],
   );
   return { state, ok: true, message: `${client.name} is attached to ${project.title} as ${offer.role}.` };
@@ -321,7 +323,8 @@ export function declineOffer(input: GameState, offerId: string): ActionResult {
   applyDecline(state, offer);
   const project = state.projects.find((p) => p.id === offer.projectId);
   const client = state.clients.find((c) => c.personId === offer.personId);
-  logDecision(state, "decline", `${client?.name ?? "Client"}: ${project?.title ?? "an offer"}`, `Declined at ${usd(offer.fee)}`, [`Their time stays free`], []);
+  const priorityCause = client && client.agency === "player" ? applyPriority(state, client, offer, "decline") : null;
+  logDecision(state, "decline", `${client?.name ?? "Client"}: ${project?.title ?? "an offer"}`, `Declined at ${usd(offer.fee)}`, [`Their time stays free`, ...(priorityCause ? [priorityCause] : [])], []);
   return { state, ok: true, message: `Declined ${project?.title ?? "the offer"}${client ? ` for ${client.name}` : ""}.` };
 }
 

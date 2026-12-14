@@ -1,5 +1,11 @@
 # Changelog
 
+## v12.3
+
+- Client priorities: each client cares most about money, serious work or a manageable schedule. It is fixed for the person and made up for the game. Accepting or declining an offer that fits or cuts against it moves loyalty by 1 or 2, and the reason is written in Decision history.
+- Events: the same kind of story no longer happens to the same person twice within eight weeks. Only one decision-blocking event could be open at a time already, and that is unchanged.
+- A policy simulation test plays careful, aggressive and relationship-led strategies over six seeds for two years and prints survival and cash at weeks 12, 52 and 104.
+
 ## v12.2
 
 - Touch screens: buttons are at least 44px tall on devices with a coarse pointer. A Skip to content link appears on first Tab press. Keyboard focus rings are unchanged.
