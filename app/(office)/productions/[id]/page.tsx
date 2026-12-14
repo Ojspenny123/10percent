@@ -67,7 +67,7 @@ export default function ProductionDetailPage() {
   const shootStart = window.shootStart;
   const bigEnough = production.tier !== "micro-indie" && production.tier !== "indie";
   const earned = (production.settlement?.net ?? 0) + (production.merch ?? 0) + (production.aftermarket ?? []).reduce((sum, sale) => sum + sale.price - sale.cost, 0);
-  const block = production.stage === "released" ? sequelBlock(active.state, production) : null;
+  const block = production.stage === "released" || production.stage === "financed" ? sequelBlock(active.state, production) : null;
   const choice = "w-full border-2 px-3 py-2 text-left text-sm";
     const conceptList = production.stage === "development" ? (
     <div className="space-y-3">
@@ -384,6 +384,21 @@ export default function ProductionDetailPage() {
                     {(["micro-indie", "indie", "mid", "studio", "tentpole"] as const).filter((tier) => tier === production.tier || !tierLock(active.state, tier)).map((tier) => <option key={tier} value={tier}>{tierLabel(tier)} budget</option>)}
                   </select>
                   <button className={buttonClass()}>Make a sequel</button>
+                </form>
+              )}
+            </Card>
+          ) : null}
+          {production.stage === "financed" ? (
+            <Card>
+              <h2 className="font-black tracking-tight text-2xl">Plan the sequel now</h2>
+              <p className="mt-1 text-sm text-muted">Do not wait for this one to come out. The next film is set up with the same people, shoots after this one wraps, and never opens before it.</p>
+              {block ? <p className="mt-2 text-sm text-muted">{block}</p> : (
+                <form action={sequelAction} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <input type="hidden" name="id" value={production.id} />
+                  <select name="tier" aria-label="Sequel budget" defaultValue={production.tier} className="border border-line bg-white px-2 py-2">
+                    {(["micro-indie", "indie", "mid", "studio", "tentpole"] as const).filter((tier) => tier === production.tier || !tierLock(active.state, tier)).map((tier) => <option key={tier} value={tier}>{tierLabel(tier)} budget</option>)}
+                  </select>
+                  <button className={buttonClass()}>Plan the sequel</button>
                 </form>
               )}
             </Card>

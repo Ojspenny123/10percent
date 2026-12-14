@@ -80,7 +80,10 @@ export default function ProductionsPage() {
                 <Link href={`/productions/${row.id}`} className="text-base font-bold text-ink hover:text-accent">{titleOf(state, row)}</Link>
                 <p className="text-sm text-muted">{tierLabel(row.tier)} {row.genre.toLowerCase()}{row.sequelNumber ? `, film ${row.sequelNumber} of a series` : ""}</p>
               </div>
-              <Link href={`/productions/${row.id}`} className={buttonClass("secondary")}>{nextStep(state, row)}</Link>
+              <div className="flex flex-wrap gap-2">
+                {row.stage === "financed" && !sequelBlock(state, row) ? <Link href={`/productions/${row.id}`} className={buttonClass("secondary")}>Plan a sequel</Link> : null}
+                <Link href={`/productions/${row.id}`} className={buttonClass("secondary")}>{nextStep(state, row)}</Link>
+              </div>
             </li>
           ))}
         </ul>

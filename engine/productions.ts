@@ -284,7 +284,10 @@ export function financeProduction(input: GameState, productionId: string, plan: 
     });
   }
   const window = productionWindow(state, production);
-  const release = plannedRelease(production, window.shootStart);
+  let release = plannedRelease(production, window.shootStart);
+  // A sequel never opens before the film it follows.
+  const earlier = state.projects.filter((row) => production.franchiseId != null && (row.franchiseId === production.franchiseId || row.id === production.franchiseId) && row.sequelNumber < (production.sequelNumber ?? 1) && !row.cancelled);
+  for (const row of earlier) if (absWeek(release) < absWeek(row.release) + 12) release = addWeeks(row.release, 12);
   const project = blankProject(state, {
     kind: "film",
     title: concept.title,
