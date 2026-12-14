@@ -375,13 +375,28 @@ export function shouldWriteOut(rng: RngState, member: CastMember, format: Series
   return chance(rng, Math.max(0.02, Math.min(0.85, risk)));
 }
 
+/** Fewest weeks between one season's premiere and the next: a full season is a yearly event, a short run can come back sooner. */
+export const SHORT_SEASON_EPISODES = 8;
+export function minWeeksBetweenPremieres(episodes: number): number {
+  return episodes <= SHORT_SEASON_EPISODES ? 30 : 52;
+}
+
 export function startNextSeason(state: GameState, project: Project, shorter: boolean): Season {
   const prev = project.seasons[project.seasons.length - 1]!;
-  const episodes = shorter ? Math.max(4, prev.episodes - int(state.rng, 2, 4)) : prev.episodes;
+  // A shorter order trims a few episodes, but a long run never shrinks below six.
+  const episodes = shorter ? Math.max(Math.min(6, prev.episodes), prev.episodes - int(state.rng, 2, 4)) : prev.episodes;
   const shootWeeks = Math.max(4, Math.round(episodes * 0.65));
-  const prepStart = addWeeks(state.date, int(state.rng, 6, 12));
-  const shootStart = addWeeks(prepStart, int(state.rng, 3, 5));
-  const premiere = addWeeks(shootStart, shootWeeks + int(state.rng, 4, 8));
+  let prepStart = addWeeks(state.date, int(state.rng, 6, 12));
+  let shootStart = addWeeks(prepStart, int(state.rng, 3, 5));
+  let premiere = addWeeks(shootStart, shootWeeks + int(state.rng, 4, 8));
+  // Not before the gap that suits the season's length. The whole schedule moves with the premiere.
+  const earliest = addWeeks(prev.premiere, minWeeksBetweenPremieres(episodes));
+  const late = absWeek(earliest) - absWeek(premiere);
+  if (late > 0) {
+    prepStart = addWeeks(prepStart, late);
+    shootStart = addWeeks(shootStart, late);
+    premiere = addWeeks(premiere, late);
+  }
   const season: Season = {
     number: prev.number + 1,
     episodes,

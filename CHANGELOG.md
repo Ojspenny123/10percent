@@ -1,5 +1,9 @@
 # Changelog
 
+## v12.5
+
+- Fix: TV seasons were stacking up. Streaming shows that release every episode at once were getting a new season about every 22 weeks (three in a year in over half of long runs), and each short renewal cut more episodes down to 4. Now a season with more than 8 episodes premieres at least 52 weeks after the last, a short one at least 30 weeks, and a trimmed season never goes below 6 episodes. Shows already running keep the seasons they have.
+
 ## v12.4
 
 - Many more made-up names: 170 first names and 130 surnames (was 40 and 30), and about six more words in each part of every genre's film title list, so titles repeat far less.
