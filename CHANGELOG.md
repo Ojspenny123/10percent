@@ -1,5 +1,9 @@
 # Changelog
 
+## v11.3
+
+- Sequels before release: once an own film is financed you can plan its sequel straight away, from the film page or the "Plan a sequel" button in the works list. It uses the same people, shoots after the first film wraps, and is never set to open before it.
+
 ## v11.2
 
 - Contract warnings: you now get an inbox message at six months, three months, eight weeks, four weeks and one week before a contract ends, each linking to the contract tab to extend it.

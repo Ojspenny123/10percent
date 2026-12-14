@@ -48,7 +48,8 @@ export function setReleasePlan(input: GameState, productionId: string, patch: { 
 /** Why there cannot be a sequel to this film right now, or null if there can. */
 export function sequelBlock(state: GameState, production: Production): string | null {
   const project = state.projects.find((row) => row.id === production.projectId);
-  if (!project || production.stage !== "released") return "The film has to come out first.";
+  if (!project || (production.stage !== "released" && production.stage !== "financed")) return "Finance the film first, then you can plan the next one.";
+  if (project.cancelled) return "That film was cancelled.";
   if (production.distribution === "sale") return "You sold this one, so the sequel is not yours to make.";
   const franchiseId = project.franchiseId ?? project.id;
   const later = (state.productions ?? []).find(
@@ -85,7 +86,9 @@ export function startSequel(input: GameState, catalog: Catalog, productionId: st
   const weeks = original.shootWeeks;
   const keep = project.cast.filter((member) => member.active && !member.writtenOut);
   const diaries = [...keep.map((member) => actorBusy(state, member.personId)), ...(project.directorId ? [directorBusy(state, project.directorId)] : [])];
-  const start = firstOpenStart(state, diaries, weeks, absWeek(state.date) + 10) ?? absWeek(state.date) + 16;
+  // A sequel announced before the first film is out starts once that one has wrapped.
+  const wrap = absWeek(project.shootStart) + project.shootWeeks + 2;
+  const start = firstOpenStart(state, diaries, weeks, Math.max(absWeek(state.date) + 10, wrap)) ?? Math.max(absWeek(state.date) + 16, wrap);
   const id = nextId(state, "prod");
   state.productions!.unshift({
     id,
