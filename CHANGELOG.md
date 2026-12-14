@@ -1,5 +1,12 @@
 # Changelog
 
+## v12.6
+
+- Your own TV shows (Deals, Your TV shows). Pick a kind of show (weekly drama, sitcom, streaming series, limited series) and a budget, choose one of three pitches, and cast your signed clients, each for as many seasons as you like (up to seven) or one. Shoot a pilot ($ shown first). Networks look at it and bid with an episode order and how much of the cost they will pay. Take an order and the show becomes a real series that airs, is reviewed, and is renewed or cancelled like any other.
+- Money: development fee, then the pilot cost, then every shoot week you pay production and the network pays its share. Each aired episode earns an ad revenue share. After a season ends, streaming services bid for the episodes made since the last sale. A show with four seasons and 60 episodes also gets a syndication bid. Hits pay a lot, flops cost you the deficit.
+- Cast changes between seasons: add a client or replace one before the next shoot starts. Replacing someone signed for more seasons costs a buyout.
+- Tests cover the whole path, sales and recasting.
+
 ## v12.5
 
 - Fix: TV seasons were stacking up. Streaming shows that release every episode at once were getting a new season about every 22 weeks (three in a year in over half of long runs), and each short renewal cut more episodes down to 4. Now a season with more than 8 episodes premieres at least 52 weeks after the last, a short one at least 30 weeks, and a trimmed season never goes below 6 episodes. Shows already running keep the seasons they have.

@@ -294,7 +294,7 @@ export function genreTotal(state: GameState): number {
   return Object.values(state.genreTallies).reduce((sum, n) => sum + n, 0);
 }
 
-function applyDirector(rng: RngState, catalog: Catalog, genres: string[], date: GameDate): Pick<Project, "directorId" | "directorName" | "directorPull" | "directorAcclaim"> {
+export function applyDirector(rng: RngState, catalog: Catalog, genres: string[], date: GameDate): Pick<Project, "directorId" | "directorName" | "directorPull" | "directorAcclaim"> {
   const director = pickDirector(rng, catalog, genres, date);
   if (!director) {
     return { directorId: null, directorName: "A first-time director", directorPull: 35, directorAcclaim: 48 };

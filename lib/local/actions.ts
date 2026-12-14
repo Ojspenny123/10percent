@@ -25,6 +25,16 @@ import {
   chooseConcept,
   chooseDistribution,
   developProduction,
+  abandonShow,
+  acceptBid,
+  addShowCast,
+  castShow,
+  chooseShowConcept,
+  developShow,
+  dropShowCast,
+  sellLibraryRights,
+  shootPilot,
+  uncastShow,
   setShootDates,
   sendScout,
   pitchRole,
@@ -697,4 +707,75 @@ export const aftermarketAction = nav(async (formData: FormData) => {
   const kind = oneOf(formData, "kind", ["home_video", "licence", "tv"] as const, "home_video") as AftermarketKind;
   const optionId = String(formData.get("option") || "");
   await withSave(`/productions/${id}`, formData, (state) => sellAftermarket(state, id, kind, optionId));
+});
+
+// ---- Your own TV shows ----
+
+const SHOW_FORMATS = ["ongoing_drama", "sitcom", "streaming", "limited"] as const;
+const SHOW_TIERS = ["low", "standard", "prestige", "event"] as const;
+
+export const showDevelopAction = nav(async (formData: FormData) => {
+  const genre = String(formData.get("genre") || "Drama");
+  const format = oneOf(formData, "format", SHOW_FORMATS, "ongoing_drama");
+  const tier = oneOf(formData, "tier", SHOW_TIERS, "standard");
+  await withSave("/shows", formData, (state) => developShow(state, genre, format, tier));
+});
+
+export const showConceptAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const index = Number(formData.get("index") || 0);
+  await withSave(`/shows/${id}`, formData, (state) => chooseShowConcept(state, id, index));
+});
+
+export const showCastAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const personId = Number(formData.get("personId"));
+  const role = oneOf(formData, "role", ["Lead", "Series Regular"] as const, "Series Regular");
+  const seasons = Math.round(number(formData, "seasons", 3, 1, 7));
+  await withSave(`/shows/${id}`, formData, (state) => castShow(state, id, personId, role, seasons));
+});
+
+export const showUncastAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const personId = Number(formData.get("personId"));
+  await withSave(`/shows/${id}`, formData, (state) => uncastShow(state, id, personId));
+});
+
+export const showPilotAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const weeks = Math.round(number(formData, "weeks", 6, 3, 40));
+  await withSave(`/shows/${id}`, formData, (state) => shootPilot(state, id, weeks));
+});
+
+export const showAcceptAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const bid = Number(formData.get("bid") || 0);
+  const weeks = Math.round(number(formData, "weeks", 8, 6, 40));
+  const catalog = await getCatalog();
+  await withSave(`/shows/${id}`, formData, (state) => acceptBid(state, catalog, id, bid, weeks));
+});
+
+export const showAbandonAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  await withSave("/shows", formData, (state) => abandonShow(state, id));
+});
+
+export const showSellAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const offer = String(formData.get("offer") || "");
+  await withSave(`/shows/${id}`, formData, (state) => sellLibraryRights(state, id, offer));
+});
+
+export const showAddCastAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const personId = Number(formData.get("personId"));
+  const role = oneOf(formData, "role", ["Lead", "Series Regular"] as const, "Series Regular");
+  const seasons = Math.round(number(formData, "seasons", 3, 1, 7));
+  await withSave(`/shows/${id}`, formData, (state) => addShowCast(state, id, personId, role, seasons));
+});
+
+export const showDropCastAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const personId = Number(formData.get("personId"));
+  await withSave(`/shows/${id}`, formData, (state) => dropShowCast(state, id, personId));
 });
