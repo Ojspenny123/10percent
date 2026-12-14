@@ -186,6 +186,8 @@ export type Client = {
   filmPrestige: number;
   franchises: FranchiseLock[];
   primaryFocus?: "Actor" | "Director" | "Both";
+  /** 0 (all acting) to 100 (all directing). Drives primaryFocus. */
+  focus?: number;
   directingAptitude?: number;
   directorAcclaim?: number;
   directorPull?: number;

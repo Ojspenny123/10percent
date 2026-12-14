@@ -1,5 +1,10 @@
 # Changelog
 
+## v11.2
+
+- Contract warnings: you now get an inbox message at six months, three months, eight weeks, four weeks and one week before a contract ends, each linking to the contract tab to extend it.
+- Acting or directing slider on a client's profile (Overview). Slide towards directing and they get more directing jobs and pitches and fewer acting parts; slide back and the reverse. The roster shows the split.
+
 ## v11.1
 
 - Own productions: a director on a break, a franchise hold or another booking is now treated as busy, so they cannot be attached or have the shoot moved onto those weeks.

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Portrait } from "@/components/portrait";
 import { Empty, MediumMark, MoodDot, PageHeader, Progress, STATUS_LABEL, StatusBadge, buttonClass } from "@/components/ui";
 import { clientWant } from "@/lib/desk";
-import { absWeek, clientAttention, contractEnd, workStatus } from "@/engine";
+import { absWeek, clientAttention, contractEnd, directingShare, workStatus } from "@/engine";
 import type { Client, FameTier, Mood, WorkStatus } from "@/engine/types";
 import { redirect } from "next/navigation";
 import { useQuery, useActive } from "@/lib/local/provider";
@@ -110,7 +110,7 @@ export default function RosterPage() {
                     <h2 className="font-medium leading-tight">{client.name}</h2>
                     <StatusBadge status={work.status} />
                   </div>
-                  <p className="text-xs text-muted">{client.fame} · {client.primaryFocus ?? "Actor"} · {active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "You"}</p>
+                  <p className="text-xs text-muted">{client.fame} · {directingShare(client) > 0 ? `${directingShare(client)}% directing` : "Actor"} · {active.state.agents?.find((row) => row.id === client.agentId)?.name ?? "You"}</p>
                   <MediumMark medium={client.medium} film={client.filmStar} tv={client.tvStar} />
                   <MoodDot mood={client.mood} />
                   <p className="text-xs italic">{clientWant(client)}</p>

@@ -1,10 +1,11 @@
-export const APP_VERSION = "11.1";
+export const APP_VERSION = "11.2";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Contracts now warn you at six months, three months, eight weeks, four weeks and one week out so you can extend in time. Clients also get an acting to directing slider on their profile: more directing means more directing jobs and fewer acting parts.",
   "Own films no longer clash: directors on a break or hold count as busy, moving the shoot checks the director, and anyone lined up for your picture is not offered overlapping work.",
   "Writers. Every film now has a writer, and a strong one lifts the script. Sign writers from Talent > Writers, and studios hire them for a fee plus points. Directors can write their own films, and your directors pitch you scripts to sell to studios or back yourself.",
   "Top directors (acclaim 88+) now get tentpole offers, about one job in three. A tentpole fee runs to about $21M, and the very best get bigger points on the gross.",

@@ -1,5 +1,6 @@
 import { book } from "./actions";
 import { onBreak } from "./breaks";
+import { directingShare, focusLabel } from "./focus";
 import { sideRng } from "./career";
 import { nextId, spawnFilm } from "./generate";
 import { clamp } from "./people";
@@ -56,7 +57,10 @@ export function assignDirector(state: GameState, project: Project, client: Clien
   project.directorPull = ratings.pull;
   project.clientDirector = { personId: client.personId, fee, paid: false, points: directorPoints(ratings.acclaim, project.id) };
   project.playerInvolved = true;
-  if (client.primaryFocus !== "Director") client.primaryFocus = "Both";
+  if (client.primaryFocus !== "Director") {
+    client.focus = Math.max(directingShare(client), 30);
+    client.primaryFocus = focusLabel(client.focus);
+  }
   if (options.writes) directorTakesWriting(project, client, Math.round(ratings.acclaim * 0.95));
 }
 
@@ -98,7 +102,7 @@ export function offerDirectingJobs(state: GameState, catalog: Catalog): void {
     if (client.primaryFocus !== "Director" && client.primaryFocus !== "Both") continue;
     if (state.events.some((event) => event.type === "directing_job" && event.personId === client.personId && !event.resolved)) continue;
     const rng = sideRng(state, 1300 + (client.personId % 9973));
-    if (!chance(rng, client.primaryFocus === "Director" ? 0.12 : 0.05)) continue;
+    if (!chance(rng, 0.13 * (directingShare(client) / 100))) continue;
     const { acclaim } = directorRatings(client);
     // The best directors are offered the biggest pictures, about one job in three.
     const tier: BudgetTier = acclaim >= 88 && chance(sideRng(state, 1500 + (client.personId % 9973)), 0.35) ? "tentpole" : acclaim >= 82 ? "studio" : acclaim >= 68 ? "mid" : acclaim >= 50 ? "indie" : "micro-indie";
@@ -140,7 +144,7 @@ export function offerDirectorPitches(state: GameState, catalog: Catalog): void {
     const { acclaim } = directorRatings(client);
     if (acclaim < 45) continue;
     const rng = sideRng(state, 1700 + (client.personId % 9973));
-    if (!chance(rng, client.primaryFocus === "Director" ? 0.045 : 0.02)) continue;
+    if (!chance(rng, 0.05 * (directingShare(client) / 100))) continue;
     const tier: BudgetTier = acclaim >= 88 ? "tentpole" : acclaim >= 80 ? "studio" : acclaim >= 66 ? "mid" : "indie";
     const main = state.rng;
     state.rng = sideRng(state, 1800 + (client.personId % 9973));
@@ -245,7 +249,10 @@ export function settleDirector(state: GameState, project: Project): void {
   }
   // Late in a career, a good film can make directing the day job.
   const age = client.birthday ? state.date.year - Number(client.birthday.slice(0, 4)) : 40;
-  if (age >= 50 && strong) client.primaryFocus = "Director";
+  if (age >= 50 && strong) {
+    client.focus = Math.max(directingShare(client), 80);
+    client.primaryFocus = "Director";
+  }
   state.inbox.unshift({
     id: `in_${++state.seq}`,
     date: { ...state.date },

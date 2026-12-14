@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SectionTitle, buttonClass } from "@/components/ui";
-import { BREAK_WEEKS, absWeek, CAREER_GOALS, bondsFor, breakHold, breakStart, formatDate, onBreak } from "@/engine";
+import { BREAK_WEEKS, absWeek, directingShare, CAREER_GOALS, bondsFor, breakHold, breakStart, formatDate, onBreak } from "@/engine";
+import { FocusSlider } from "@/components/focus-slider";
 import { endBreakAction, goalAction, startBreakAction } from "@/lib/local/actions";
 import type { Client, GameState, GoalKind } from "@/engine/types";
 
@@ -16,6 +17,13 @@ export function PlanAndPeople({ state, card, mine }: { state: GameState; card: C
   const starts = mine && !resting ? breakStart(state, card.personId) : null;
   return (
     <div className="mb-6 grid gap-6 md:grid-cols-2">
+      {mine && !card.retired ? (
+        <section className="md:col-span-2">
+          <SectionTitle>Acting or directing</SectionTitle>
+          <p className="mt-2 text-sm text-muted">Slide towards directing and they get directing jobs and pitches, with fewer acting parts.</p>
+          <FocusSlider personId={card.personId} share={directingShare(card)} canDirectWell={(card.directorAcclaim ?? card.directingAptitude ?? 0) >= 50} />
+        </section>
+      ) : null}
       {mine && !card.retired ? (
         <section className="md:col-span-2">
           <SectionTitle>Take a break</SectionTitle>
