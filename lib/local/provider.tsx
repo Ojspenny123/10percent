@@ -1,5 +1,6 @@
 "use client";
 
+import { recordEvent } from "@/lib/trail";
 import { createContext, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams, useParams } from "next/navigation";
 import type { Catalog } from "@/engine/types";
@@ -36,23 +37,29 @@ export function LocalGame({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    recordEvent("boot_started");
     // Once we have given up, a late answer is ignored so it cannot start a second session. Trying again reloads the page.
     let gaveUp = false;
     const slowTimer = setTimeout(() => !cancelled && setSlow(true), SLOW_AFTER_MS);
     const stopTimer = setTimeout(() => {
       if (cancelled) return;
       gaveUp = true;
+      recordEvent("boot_failed", "timeout");
       setBoot((now) => (now.phase === "loading" ? { phase: "failed", message: "Opening the saves took longer than 30 seconds. Nothing has been changed or deleted." } : now));
     }, GIVE_UP_AFTER_MS);
     initStore().then(
       () => {
         clearTimeout(slowTimer);
         clearTimeout(stopTimer);
-        if (!cancelled && !gaveUp) setBoot({ phase: "ready" });
+        if (!cancelled && !gaveUp) {
+          recordEvent("app_ready");
+          setBoot({ phase: "ready" });
+        }
       },
       (error: unknown) => {
         clearTimeout(slowTimer);
         clearTimeout(stopTimer);
+        recordEvent("boot_failed", error instanceof Error ? error.name : "unknown");
         if (!cancelled && !gaveUp) setBoot({ phase: "failed", message: error instanceof Error ? error.message : "The saves on this device could not be opened." });
       },
     );

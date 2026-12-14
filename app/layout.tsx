@@ -15,7 +15,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${franklin.variable} flex min-h-screen flex-col font-sans text-ink antialiased`}>
-        <div className="flex-1">
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[10px] focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg">Skip to content</a>
+        <div id="content" tabIndex={-1} className="flex-1 outline-none">
           <LocalGame>{children}</LocalGame>
         </div>
         <Footer />

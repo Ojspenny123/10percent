@@ -1,3 +1,4 @@
+import { recordEvent } from "@/lib/trail";
 import { livingCatalog } from "@/engine/careers";
 import {
   acceptOffer,
@@ -124,11 +125,13 @@ async function withSave(path: string, formData: FormData, run: (state: GameState
     if (result.warning) redirect(withParams(dest, { warn: result.warning, error: result.message }));
     try {
       await commitSlot(loaded.id, loaded.saveVersion, result.state);
+      recordEvent("save_succeeded", undefined, `save:${loaded.id}:${loaded.saveVersion + 1}`);
       if (!result.message) redirect(dest);
       const key = result.ok ? "notice" : "error";
       redirect(withParams(dest, { [key]: result.message }));
     } catch (error) {
       rethrowNavigation(error);
+      recordEvent("save_failed", error instanceof Error ? error.name : "unknown");
       lastError = error;
       if (error instanceof SaveConflictError && attempt === 0) {
         await refreshActive();
@@ -168,6 +171,7 @@ export const createGameAction = nav(async (formData: FormData) => {
   } catch (error) {
     redirect(`/?error=${encodeURIComponent(describeFailure(error))}`);
   }
+  recordEvent("career_started", undefined, `career:${saved.id}`);
   redirect("/dashboard");
 });
 
@@ -207,9 +211,12 @@ export const advanceAction = nav(async (formData: FormData) => {
         stopOnEvent: true,
         commit: (version, state) => commitSlot(loaded.id, version, state),
       });
+      recordEvent("week_committed", `${weeks} wk`);
+      recordEvent("save_succeeded", undefined, `save:${loaded.id}:${loaded.saveVersion + 1}`);
       redirect(withParams("/dashboard", { notice: result.message }));
     } catch (error) {
       rethrowNavigation(error);
+      recordEvent("save_failed", error instanceof Error ? error.name : "unknown");
       lastError = error;
       // Another tab saved first: run it again on the fresh save.
       if (error instanceof SaveConflictError) {
