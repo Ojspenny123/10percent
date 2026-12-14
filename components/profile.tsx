@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Portrait } from "@/components/portrait";
+import { useSortable } from "@/components/sortable";
 import { SectionTitle } from "@/components/ui";
 import { money } from "@/lib/format";
 import type { Attribute, DirectedFilm, DirectorFranchise, FranchiseRecord, JobRecord } from "@/lib/profile";
@@ -146,6 +147,7 @@ function Franchises({ rows }: { rows: FranchiseRecord[] }) {
 function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
   const total = (pick: (job: JobRecord) => number | null) => jobs.reduce((sum, job) => sum + (pick(job) ?? 0), 0);
   const live = jobs.filter((job) => job.status !== "Cancelled" && job.status !== "Written out");
+  const table = useSortable(jobs, { budget: (job) => job.budget, result: (job) => job.gross ?? job.viewers ?? null });
   return (
     <>
       <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label={tv ? "TV shows and results" : "Films and results"}>
@@ -166,14 +168,14 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
               <th className={`${HEAD} text-right`}>Backend</th>
               <th className={`${HEAD} text-right`}>Your cut</th>
               <th className={HEAD}>Status</th>
-              <th className={`${HEAD} text-right`}>Budget</th>
-              <th className={`${HEAD} text-right`}>{tv ? "Viewers" : "Box office"}</th>
+              {table.head("budget", "Budget", `${HEAD} text-right`)}
+              {table.head("result", tv ? "Viewers" : "Box office", `${HEAD} text-right`)}
               <th className={`${HEAD} text-right`}>Critics / audience</th>
               <th className={HEAD}>Result</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line tabular-nums">
-            {jobs.map((job) => (
+            {table.rows.map((job) => (
               <tr key={job.projectId}>
                 <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                   <Link href={`/projects/${job.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{job.title}</Link>
@@ -210,6 +212,7 @@ function JobGroup({ jobs, tv }: { jobs: JobRecord[]; tv: boolean }) {
 }
 
 export function DirectedTable({ films }: { films: DirectedFilm[] }) {
+  const table = useSortable(films, { budget: (film) => film.budget, gross: (film) => film.gross });
   if (films.length === 0) return <p className="py-3 text-sm text-muted">They have not directed anything in this game yet.</p>;
   return (
     <div className="overflow-x-auto bg-white" tabIndex={0} role="region" aria-label="Directed in this game">
@@ -219,15 +222,15 @@ export function DirectedTable({ films }: { films: DirectedFilm[] }) {
             <th className={`${HEAD} ${STICKY}`}>Title</th>
             <th className={HEAD}>Genre</th>
             <th className={HEAD}>Starring</th>
-            <th className={`${HEAD} text-right`}>Budget</th>
-            <th className={`${HEAD} text-right`}>Box office</th>
+            {table.head("budget", "Budget", `${HEAD} text-right`)}
+            {table.head("gross", "Box office", `${HEAD} text-right`)}
             <th className={`${HEAD} text-right`}>Critics</th>
             <th className={HEAD}>Result</th>
             {films.some((film) => film.deal) ? <><th className={`${HEAD} text-right`}>Their fee</th><th className={`${HEAD} text-right`}>Your cut of fee</th><th className={`${HEAD} text-right`}>Points</th><th className={`${HEAD} text-right`}>Your cut of points</th></> : null}
           </tr>
         </thead>
         <tbody className="divide-y divide-line tabular-nums">
-          {films.map((film) => (
+          {table.rows.map((film) => (
             <tr key={film.projectId}>
               <th scope="row" className={`${CELL} ${STICKY} max-w-40 whitespace-normal text-sm`}>
                 <Link href={`/projects/${film.projectId}`} className="font-semibold underline decoration-line hover:text-accent">{film.title}</Link>

@@ -1,5 +1,9 @@
 # Changelog
 
+## v11.5
+
+- Career page: click the Budget or Box office header (Viewers for TV) to sort high to low, again for low to high, a third time to go back. Works on the acting table and on a director's directed films; films with no figure yet stay at the bottom.
+
 ## v11.4
 
 - Desk: the existing box office panel is now "Your films" and also lists your own productions in opening order, with the date, weeks to go, budget tier and stage (Planning, Waiting, Shooting, In post, Out now). Films that opened more than six weeks ago drop off; they stay on Productions.
