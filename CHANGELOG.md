@@ -1,5 +1,11 @@
 # Changelog
 
+## v12.1
+
+- Money: a Cash runway panel. Fixed costs per four weeks, weeks of cash on those costs alone, and the money already scheduled to arrive, with the assumptions written out.
+- Starting up: after 10 seconds the loading screen says it is slow and that saves are untouched. After 30 seconds it stops waiting and offers Try again, which only reloads and keeps every save and backup. A late answer after giving up is ignored.
+- Tests that back the reliability claims: 100 interrupted saves always leave one whole turn, a full disk is reported as a failure, two tabs saving the same turn apply it once, the ledger balances line by line, and turn time and save size are measured over 104 weeks (95% of turns well under two seconds, save about 1.5 MB at two years).
+
 ## v12.0
 
 - First weeks guide on the Desk: what the agency is, one next step at a time (sign, answer an offer, press Next week, see what you earned). Worked out from the save, so skipping and bringing it back changes nothing. Skip it, and bring it back from the bottom of the Desk.
