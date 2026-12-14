@@ -1,5 +1,13 @@
 # Changelog
 
+## v12.0
+
+- First weeks guide on the Desk: what the agency is, one next step at a time (sign, answer an offer, press Next week, see what you earned). Worked out from the save, so skipping and bringing it back changes nothing. Skip it, and bring it back from the bottom of the Desk.
+- "Needs you" shows three items, with the rest behind "Show N more".
+- Offers: deadlines say how many weeks are left, there is a search box, and the compare table labels what is guaranteed (fee, your cut) and what is an estimate (backend, risk).
+- A "Closing soon" line above Next week: offers about to close, contracts about to end, partner proposals waiting.
+- Decision history page: each accept, decline, expiry, signing and renewal, with what you controlled and what was luck. Linked from the weekly summary.
+
 ## v11.6
 
 - Partner agents now work for the agency. With "Sends scouts, proposes signings and renewals" on (default for Partners, switch on each agent's card):

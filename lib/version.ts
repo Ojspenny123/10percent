@@ -1,10 +1,11 @@
-export const APP_VERSION = "11.6";
+export const APP_VERSION = "12.0";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "New: a getting started guide, three urgent items on the Desk at a time, deadlines in weeks, offer search, a Closing soon line, and a decision history showing what was your call and what was luck.",
   "Partner agents now send scouts, bring you the best find to sign on a five-year deal, and line up renewals for their clients. Nothing happens without your approval.",
   "On a career page, click the Budget or Box office column header to sort highest to lowest, and again to flip it.",
   "Your Desk now shows your own films by release date, with weeks to go and where each one is: waiting, shooting, in post or out.",

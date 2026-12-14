@@ -11,6 +11,7 @@ import { campaignWeight, logRoom } from "./rooms";
 import { hasUpgrade } from "./v7";
 import { livingCatalog } from "./careers";
 import { canNegotiatePoints } from "./money";
+import { logDecision, usd } from "./decisions";
 import { reputationNeeded } from "./marquee";
 import { STAFF_INFO } from "./constants";
 import { castFromClient, nextId } from "./generate";
@@ -241,6 +242,14 @@ export function acceptOffer(input: GameState, offerId: string, confirm = false):
     }
   }
   state.lastTurn.push(`${client.name} accepted ${offer.role} in ${project.title}.`);
+  logDecision(
+    state,
+    "offer",
+    `${client.name}: ${project.title}`,
+    `Accepted as ${offer.role} for ${usd(offer.fee)}`,
+    [`Fit with their taste ${fit.score}/100`, `Fee ${usd(offer.fee)}`, warning ? "Went ahead despite a warning" : "No warnings"],
+    [`Script and release are still to play out`],
+  );
   return { state, ok: true, message: `${client.name} is attached to ${project.title} as ${offer.role}.` };
 }
 
@@ -312,6 +321,7 @@ export function declineOffer(input: GameState, offerId: string): ActionResult {
   applyDecline(state, offer);
   const project = state.projects.find((p) => p.id === offer.projectId);
   const client = state.clients.find((c) => c.personId === offer.personId);
+  logDecision(state, "decline", `${client?.name ?? "Client"}: ${project?.title ?? "an offer"}`, `Declined at ${usd(offer.fee)}`, [`Their time stays free`], []);
   return { state, ok: true, message: `Declined ${project?.title ?? "the offer"}${client ? ` for ${client.name}` : ""}.` };
 }
 
@@ -489,6 +499,7 @@ export function signClient(
     read: false,
     resolved: false,
   });
+  logDecision(state, "sign", client.name, `Signed ${terms.years} year${terms.years === 1 ? "" : "s"} at ${terms.commission}%`, [`Commission ${terms.commission}%`, terms.exclusive ? "Exclusive" : "Non-exclusive", terms.exitClause ? "With exit clause" : "No exit clause"], poach ? ["Poaching can fail, loyalty took a hit"] : ["Their first jobs depend on the offers that arrive"]);
   return { state, ok: true, message: `${client.name} is now a client at ${terms.commission}%.`, href: `/actors/${client.personId}` };
 }
 
@@ -506,6 +517,7 @@ export function renewContract(input: GameState, personId: number, terms: { commi
     exitClause: terms.exitClause,
   };
   client.loyalty = clamp(client.loyalty + 4, 1, 99);
+  logDecision(state, "renew", client.name, `Renewed ${terms.years} years at ${terms.commission}%`, [`Commission ${terms.commission}%`, terms.exclusive ? "Exclusive" : "Non-exclusive"], []);
   return { state, ok: true, message: `Renewed ${client.name} at ${terms.commission}% for ${terms.years} years.` };
 }
 

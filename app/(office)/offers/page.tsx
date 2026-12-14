@@ -5,7 +5,7 @@ import { CompareOffers } from "@/components/compare-offers";
 import { CastHistory, PackageDeal } from "@/components/offer-extras";
 import { acceptOfferAction, counterOfferAction, declineOfferAction } from "@/lib/local/actions";
 import { Card, Empty, Explain, FlashBanner, PageHeader, buttonClass } from "@/components/ui";
-import { canNegotiatePoints, formatDate, hasUpgrade, pendingConflictMessage } from "@/engine";
+import { canNegotiatePoints, formatDate, hasUpgrade, pendingConflictMessage, weeksLeftLabel } from "@/engine";
 import { backendLabel, billingLabel, money } from "@/lib/format";
 import { redirect } from "next/navigation";
 import { useQuery, useActive } from "@/lib/local/provider";
@@ -21,11 +21,17 @@ const STATUS_TABS = [
 ] as const;
 
 export default function OffersPage() {
-  const params = useQuery() as { offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string; view?: string };
+  const params = useQuery() as { q?: string; offer?: string; notice?: string; error?: string; warn?: string; saveError?: string; status?: string; view?: string };
   const active = useActive();
   if (!active) redirect("/");
   const status = params.status || "pending";
-  const offers = active.state.offers.filter((offer) => (status === "all" ? true : offer.status === status));
+  const needle = (params.q ?? "").trim().toLowerCase();
+  const offers = active.state.offers.filter((offer) => (status === "all" ? true : offer.status === status)).filter((offer) => {
+    if (!needle) return true;
+    const title = active.state.projects.find((item) => item.id === offer.projectId)?.title ?? "";
+    const who = active.state.clients.find((item) => item.personId === offer.personId)?.name ?? "";
+    return `${title} ${who} ${offer.studio}`.toLowerCase().includes(needle);
+  });
   const selected = (params.offer ? active.state.offers.find((offer) => offer.id === params.offer) : undefined) ?? offers[0];
   const project = selected ? active.state.projects.find((item) => item.id === selected.projectId) : undefined;
   const client = selected ? active.state.clients.find((item) => item.personId === selected.personId) : undefined;
@@ -46,6 +52,13 @@ export default function OffersPage() {
           <Link key={item} href={`/offers?status=${item}`} className={`whitespace-nowrap ${status === item ? "font-semibold text-accent" : "text-muted"}`}>{label}</Link>
         ))}
       </div>
+      <form action="/offers" method="get" role="search" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <input type="hidden" name="status" value={status} />
+        <label className="sr-only" htmlFor="offer-search">Search offers by film, client or studio</label>
+        <input id="offer-search" name="q" defaultValue={params.q ?? ""} placeholder="Search by film, client or studio" className="w-72 max-w-full rounded-[10px] border border-line bg-white px-3 py-2" />
+        <button className={buttonClass("secondary")}>Search</button>
+        {needle ? <Link href={`/offers?status=${status}`} className="text-muted underline">Clear</Link> : null}
+      </form>
       {!selected && offers.length === 0 ? <Empty title="No offers in this pile" body="Advance the week. Volume follows fame, buzz, reputation, and junior agents." href="/dashboard" action="Back to the inbox" /> : (
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
           <ul className="space-y-2">
@@ -56,7 +69,7 @@ export default function OffersPage() {
                 <li key={offer.id}>
                   <Link href={`/offers?status=${status}&offer=${offer.id}`} className={`block rounded-[14px] border px-4 py-3 ${selected?.id === offer.id ? "border-brand bg-wash" : "border-line bg-white"}`}>
                     <p className="font-medium">{title}</p>
-                    <p className="text-sm text-muted">{who} · {offer.role} · {offer.pay === "episode" && offer.episodeFee ? `${money(offer.episodeFee)}/ep` : money(offer.fee)}{offer.pay === "pilot" ? " · pilot" : ""}</p>
+                    <p className="text-sm text-muted">{who} · {offer.role} · {offer.pay === "episode" && offer.episodeFee ? `${money(offer.episodeFee)}/ep` : money(offer.fee)}{offer.pay === "pilot" ? " · pilot" : ""}{offer.status === "pending" ? ` · ${weeksLeftLabel(active.state.date, offer.expires)}` : ` · ${offer.status.replaceAll("_", " ")}`}</p>
                   </Link>
                 </li>
               );
