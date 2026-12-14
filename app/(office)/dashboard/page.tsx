@@ -14,7 +14,7 @@ import { Empty, FlashBanner, Panel, Pill, Progress, buttonClass } from "@/compon
 import { formatDate, money } from "@/lib/format";
 import { absWeek, agencyGoals, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
-import { recentMoney, seasonGoal } from "@/lib/desk";
+import { productionSlate, recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
 import { useQuery, useActive } from "@/lib/local/provider";
 
@@ -35,6 +35,7 @@ export default function DashboardPage() {
   const { state } = active;
   for (const approach of state.approaches) presentApproach(approach);
   const clients = state.clients.filter((client) => client.agency === "player");
+  const slate = productionSlate(state);
   const stories = storiesFor(state);
   const [lead, ...rest] = stories;
   const upcoming = calendar(state);
@@ -193,18 +194,41 @@ export default function DashboardPage() {
               ))}
             </ul>
           </Panel>
-          {openers.length > 0 ? (
-            <Panel title="At the box office">
-              <ol className="text-sm">
-                {openers.map((project) => (
-                  <li key={project.id} className="flex justify-between gap-3 border-t border-[#e3eeec] py-2 first:border-t-0">
-                    <Link href={`/projects/${project.id}`} className="hover:text-accent">{project.title}</Link>
-                    <span className="text-right tabular-nums">{money(takings(project, state.date).total)}
-                      <span className="block text-xs text-muted">{takings(project, state.date).running ? `Week ${takings(project, state.date).week}, +${money(takings(project, state.date).thisWeek)} at home` : "Run over"}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+          {openers.length > 0 || slate.length > 0 ? (
+            <Panel title="Your films" aside={<Link href="/productions" className="underline underline-offset-4">Productions</Link>}>
+              {slate.length > 0 ? (
+                <>
+                  <p className="text-xs font-semibold text-muted">By release date</p>
+                  <ol className="mb-3 text-sm">
+                    {slate.map((row) => (
+                      <li key={row.id} className="border-t border-[#e3eeec] first:border-t-0">
+                        <Link href={row.href} className="flex items-center justify-between gap-3 py-2 hover:text-accent">
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{row.title}</span>
+                            <span className="block text-xs text-muted">{formatDate(row.opens)}{row.fixed ? "" : ", planned"} · {row.stage === "Out now" ? "out now" : row.weeksAway <= 0 ? "this week" : `${row.weeksAway} week${row.weeksAway === 1 ? "" : "s"}`}</span>
+                          </span>
+                          <Pill tone={row.stage === "Out now" ? "good" : row.stage === "Planning" ? "warn" : "teal"}>{row.stage}</Pill>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : null}
+              {openers.length > 0 ? (
+                <>
+                  <p className="text-xs font-semibold text-muted">At the box office</p>
+                  <ol className="text-sm">
+                    {openers.map((project) => (
+                      <li key={project.id} className="flex justify-between gap-3 border-t border-[#e3eeec] py-2 first:border-t-0">
+                        <Link href={`/projects/${project.id}`} className="hover:text-accent">{project.title}</Link>
+                        <span className="text-right tabular-nums">{money(takings(project, state.date).total)}
+                          <span className="block text-xs text-muted">{takings(project, state.date).running ? `Week ${takings(project, state.date).week}, +${money(takings(project, state.date).thisWeek)} at home` : "Run over"}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : null}
             </Panel>
           ) : null}
           {upcoming.length > 0 ? (
