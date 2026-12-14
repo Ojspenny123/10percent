@@ -203,6 +203,9 @@ export function openInvitations(state: GameState): Waiting[] {
     if (!client || !show) continue;
     rows.push({ id: invite.id, title: `${client.name} invited to ${show.name}`, href: `/talk#invite-${invite.id}` });
   }
+  for (const proposal of state.partnerProposals ?? []) {
+    rows.push({ id: proposal.id, title: `${proposal.agentName} proposes ${proposal.kind === "sign" ? "signing" : "renewing"} ${proposal.name}`, href: `/agents#proposal-${proposal.id}` });
+  }
   return rows;
 }
 
@@ -211,6 +214,7 @@ export function needsAction(state: GameState, item: { kind: string; refId?: stri
   if (item.kind === "event") return state.events.some((row) => row.id === item.refId && !row.resolved);
   if (item.kind === "offer") return state.offers.some((row) => row.id === item.refId && row.status === "pending");
   if (item.kind === "approach") return state.approaches.some((row) => row.id === item.refId && row.status === "pending");
+  if (item.kind === "proposal") return Boolean(state.partnerProposals?.some((row) => row.id === item.refId));
   if (item.kind === "money") return state.brandDeals.some((row) => row.id === item.refId && row.status === "offered");
   return false;
 }
@@ -351,11 +355,12 @@ export function hireAgent(state: GameState): { ok: boolean; message: string } {
   return { ok: true, message: `${agent.name} joined as a junior agent.` };
 }
 
-export function setAgent(state: GameState, id: string, patch: Partial<Pick<FirmAgent, "autonomy" | "feeThreshold" | "tier">>): { ok: boolean; message: string } {
+export function setAgent(state: GameState, id: string, patch: Partial<Pick<FirmAgent, "autonomy" | "feeThreshold" | "tier" | "scouting">>): { ok: boolean; message: string } {
   const agent = state.agents?.find((row) => row.id === id);
   if (!agent) return { ok: false, message: "That agent is not on the team." };
   if (patch.autonomy) agent.autonomy = patch.autonomy;
   if (patch.feeThreshold) agent.feeThreshold = patch.feeThreshold;
+  if (patch.scouting != null) agent.scouting = patch.scouting;
   if (patch.tier && patch.tier !== agent.tier) {
     // A promotion buys a sharper agent, not just a bigger salary.
     const rank = ["Junior", "Agent", "Senior", "Partner"];

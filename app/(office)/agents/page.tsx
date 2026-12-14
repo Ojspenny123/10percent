@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { agentSettingsAction, assignAgentAction, fireAgentAction, hireAgentAction, raiseAgentAction } from "@/lib/local/actions";
+import { agentSettingsAction, approveProposalAction, declineProposalAction, assignAgentAction, fireAgentAction, hireAgentAction, raiseAgentAction } from "@/lib/local/actions";
 import { Card, PageHeader, buttonClass } from "@/components/ui";
 import { money } from "@/lib/format";
+import { Pill } from "@/components/ui";
+import { PARTNER_YEARS, proposalLine } from "@/engine";
 import { useQuery, useActive } from "@/lib/local/provider";
 
 export default function AgentsPage() {
@@ -24,6 +26,25 @@ export default function AgentsPage() {
         <p className="mb-3 border-l-4 border-pop bg-alert px-3 py-2 text-sm">
           <strong>No agent: {clients.filter((client) => !client.agentId).map((client) => client.name).join(", ")}.</strong> Nobody can decide for them, so every offer and every bit of trouble for these clients comes to you. Assign them below.
         </p>
+      ) : null}
+      {(state.partnerProposals ?? []).length > 0 ? (
+        <section className="mb-6">
+          <h2 className="mb-2 font-black tracking-tight text-2xl">Waiting for your approval <Pill tone="warn">{(state.partnerProposals ?? []).length}</Pill></h2>
+          <ul className="space-y-2">
+            {(state.partnerProposals ?? []).map((proposal) => (
+              <li key={proposal.id} id={`proposal-${proposal.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white p-4 text-sm">
+                <div>
+                  <p className="font-semibold">{proposalLine(proposal)}</p>
+                  <p className="text-muted">{proposal.note} Nothing happens until you say yes.</p>
+                </div>
+                <div className="flex gap-2">
+                  <form action={approveProposalAction}><input type="hidden" name="id" value={proposal.id} /><button className={buttonClass()}>{proposal.kind === "sign" ? "Sign them" : "Renew"}, {PARTNER_YEARS} years</button></form>
+                  <form action={declineProposalAction}><input type="hidden" name="id" value={proposal.id} /><button className={buttonClass("secondary")}>Pass</button></form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <div className="space-y-4">
         {(state.agents ?? []).map((agent) => {
@@ -51,6 +72,13 @@ export default function AgentsPage() {
                   <option>Partner</option>
                 </select>
                 <label className="flex items-center gap-1">Big means a fee of $<input name="feeThreshold" type="number" defaultValue={agent.feeThreshold} className="w-32 border border-line px-2 py-1" /> or more</label>
+                {agent.tier === "Partner" ? (
+                  <label className="flex items-center gap-1">
+                    <input type="hidden" name="scoutingField" value="1" />
+                    <input name="scouting" type="checkbox" defaultChecked={agent.scouting !== false} />
+                    Sends scouts, proposes signings and renewals ({PARTNER_YEARS}-year deals, your approval needed)
+                  </label>
+                ) : null}
                 <button className={buttonClass("secondary")}>Save settings</button>
               </form>
               <div className="mt-3 flex gap-2">

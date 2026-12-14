@@ -1,5 +1,13 @@
 # Changelog
 
+## v11.6
+
+- Partner agents now work for the agency. With "Sends scouts, proposes signings and renewals" on (default for Partners, switch on each agent's card):
+  - they send scouts out on their own (about one trip in ten weeks, never both scouts, never below a $250K cash buffer);
+  - the best find from their trip comes to you as a five-year signing proposal;
+  - they line up a five-year renewal for their own clients 26 weeks before a contract ends.
+- Nothing is signed or renewed without your approval. Proposals show on the Agents page ("Waiting for your approval"), in the inbox and on the Desk. Passing on someone stops that agent raising them again for a while. A signing proposal lapses after 8 weeks.
+
 ## v11.5
 
 - Career page: click the Budget or Box office header (Viewers for TV) to sort high to low, again for low to high, a third time to go back. Works on the acting table and on a director's directed films; films with no figure yet stay at the bottom.

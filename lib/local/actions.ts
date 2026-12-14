@@ -8,6 +8,8 @@ import {
   hireOrUpgrade,
   releaseClient,
   renewContract,
+  approveProposal,
+  declineProposal,
   setFocus,
   resolveBrand,
   resolveEvent,
@@ -537,7 +539,19 @@ export const agentSettingsAction = nav(async (formData: FormData) => {
   const autonomy = oneOf<Autonomy | "">(formData, "autonomy", ["full", "threshold", "important"], "");
   const tier = oneOf<AgentTierName | "">(formData, "tier", ["Junior", "Agent", "Senior", "Partner"], "");
   const feeThreshold = number(formData, "feeThreshold", 0, 0, 1_000_000_000);
-  await withSave("/agents", formData, (state) => ({ state, ...setAgent(state, id, { autonomy: autonomy || undefined, tier: tier || undefined, feeThreshold: feeThreshold || undefined }) }));
+  const scouting = formData.has("scoutingField") ? formData.get("scouting") === "on" : undefined;
+  await withSave("/agents", formData, (state) => ({ state, ...setAgent(state, id, { autonomy: autonomy || undefined, tier: tier || undefined, feeThreshold: feeThreshold || undefined, scouting }) }));
+});
+
+export const approveProposalAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  const catalog = await getCatalog();
+  await withSave("/agents", formData, (state) => approveProposal(state, livingCatalog(state, catalog), id));
+});
+
+export const declineProposalAction = nav(async (formData: FormData) => {
+  const id = String(formData.get("id") || "");
+  await withSave("/agents", formData, (state) => declineProposal(state, id));
 });
 
 export const raiseAgentAction = nav(async (formData: FormData) => {
