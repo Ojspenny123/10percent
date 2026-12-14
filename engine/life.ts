@@ -8,6 +8,7 @@ import { ageOn, clamp } from "./people";
 import { directorBusy, clashAt } from "./production-dates";
 import { chance, int, makeRng, next, pick } from "./rng";
 import { absWeek, addWeeks, cmpDate, formatDate, scheduleConflict, shootEnd } from "./schedule";
+import { tickPartners } from "./partners";
 import { pushOffer } from "./turn";
 import type { ActionResult, BudgetTier, CastingCall, Catalog, Client, GameState, GoalKind, Offer, Project, RoleType } from "./types";
 
@@ -53,7 +54,7 @@ function scoutsReport(state: GameState): void {
     const place = SCOUT_PLACES.find((row) => row.id === trip.place)!;
     const rng = dice(state, trip.place.length * 77 + trip.place.charCodeAt(0));
     const found = [0, 1, 2].map(() => inventActor(state, rng, place.id, int(rng, 4, 20)));
-    state.scoutFinds = [...found.map((person) => ({ personId: person.id, place: place.name, date: { ...state.date } })), ...(state.scoutFinds ?? [])].slice(0, 30);
+    state.scoutFinds = [...found.map((person) => ({ personId: person.id, place: place.name, date: { ...state.date }, ...(trip.by ? { by: trip.by } : {}) })), ...(state.scoutFinds ?? [])].slice(0, 30);
     tell(state, `Your scout is back from ${place.name}`, `${found.map((person) => person.name).join(", ")} are worth a look.`, "/scouts");
   }
 }
@@ -267,6 +268,7 @@ function checkGoals(state: GameState): void {
 
 export function tickLife(state: GameState): void {
   scoutsReport(state);
+  tickPartners(state);
   refreshCalls(state);
   formBonds(state);
   checkGoals(state);

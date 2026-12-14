@@ -442,7 +442,7 @@ export type GameEvent = {
 export type InboxItem = {
   id: string;
   date: GameDate;
-  kind: "offer" | "approach" | "news" | "verdict" | "award" | "event" | "money" | "system";
+  kind: "offer" | "approach" | "news" | "verdict" | "award" | "event" | "money" | "system" | "proposal";
   title: string;
   body: string;
   href?: string;
@@ -738,6 +738,21 @@ export type FirmAgent = {
   feeThreshold: number;
   satisfaction: number;
   earnings: number;
+  /** Partners only: false switches off scouting and renewal proposals. */
+  scouting?: boolean;
+};
+
+export type PartnerProposal = {
+  id: string;
+  kind: "sign" | "renew";
+  agentId: string;
+  agentName: string;
+  personId: number;
+  name: string;
+  commission: number;
+  years: number;
+  date: GameDate;
+  note: string;
 };
 
 export type PublicistKind = "General" | "Digital" | "Social";
@@ -881,8 +896,11 @@ export type GameState = {
   /** The last January new writers arrived. */
   writersYear?: number;
   invented?: number;
-  scouts?: { place: string; due: GameDate }[];
-  scoutFinds?: { personId: number; place: string; date: GameDate }[];
+  scouts?: { place: string; due: GameDate; by?: string }[];
+  scoutFinds?: { personId: number; place: string; date: GameDate; by?: string }[];
+  partnerProposals?: PartnerProposal[];
+  /** Week until which a partner will not raise this person again. */
+  partnerDeclined?: Record<number, number>;
   castingCalls?: CastingCall[];
   /** The week each client was last pitched. */
   pitched?: Record<number, number>;
