@@ -1,10 +1,11 @@
-export const APP_VERSION = "11.3";
+export const APP_VERSION = "11.4";
 
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "dev";
 
 export const APP_DEPLOYED_AT = process.env.NEXT_PUBLIC_DEPLOYED_AT || "";
 
 export const WHATS_NEW = [
+  "Your Desk now shows your own films by release date, with weeks to go and where each one is: waiting, shooting, in post or out.",
   "Plan a sequel as soon as your film is financed, no need to wait for release. It shoots after the first film wraps and never opens before it.",
   "Contracts now warn you at six months, three months, eight weeks, four weeks and one week out so you can extend in time. Clients also get an acting to directing slider on their profile: more directing means more directing jobs and fewer acting parts.",
   "Own films no longer clash: directors on a break or hold count as busy, moving the shoot checks the director, and anyone lined up for your picture is not offered overlapping work.",

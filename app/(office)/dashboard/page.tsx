@@ -14,7 +14,7 @@ import { Empty, FlashBanner, Panel, Pill, Progress, buttonClass } from "@/compon
 import { formatDate, money } from "@/lib/format";
 import { absWeek, agencyGoals, cashWarning, clientAttention, contractEnd, informationalUnread, needsAction, openDecisions, openInvitations, presentApproach } from "@/engine";
 import type { GameState } from "@/engine/types";
-import { recentMoney, seasonGoal } from "@/lib/desk";
+import { productionSlate, recentMoney, seasonGoal } from "@/lib/desk";
 import { WHATS_NEW } from "@/lib/version";
 import { useQuery, useActive } from "@/lib/local/provider";
 
@@ -35,6 +35,7 @@ export default function DashboardPage() {
   const { state } = active;
   for (const approach of state.approaches) presentApproach(approach);
   const clients = state.clients.filter((client) => client.agency === "player");
+  const slate = productionSlate(state);
   const stories = storiesFor(state);
   const [lead, ...rest] = stories;
   const upcoming = calendar(state);
@@ -116,6 +117,28 @@ export default function DashboardPage() {
                     </li>
                   );
                 })}
+              </ul>
+            </Panel>
+          ) : null}
+
+          {slate.length > 0 ? (
+            <Panel title="Your films by release date" aside={<Link href="/productions" className="underline underline-offset-4">Productions</Link>}>
+              <ul>
+                {slate.map((row) => (
+                  <li key={row.id} className="border-t border-[#e3eeec] first:border-t-0">
+                    <Link href={row.href} className="flex items-center gap-3.5 py-2.5 hover:bg-[#f4faf9]">
+                      <div className="w-[74px] shrink-0 text-[13px] leading-tight text-muted">
+                        <p className="font-semibold text-ink">{formatDate(row.opens)}</p>
+                        <p>{row.stage === "Out now" ? "Out now" : row.weeksAway <= 0 ? "This week" : `${row.weeksAway} week${row.weeksAway === 1 ? "" : "s"}`}</p>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-semibold leading-snug text-ink">{row.title}</p>
+                        <p className="truncate text-[13px] text-muted">{row.tier.replace("-", " ")}{row.sequel ? `, film ${row.sequel}` : ""}{row.fixed ? "" : ", planned date"}</p>
+                      </div>
+                      <Pill tone={row.stage === "Out now" ? "good" : row.stage === "Planning" ? "warn" : "teal"}>{row.stage}</Pill>
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </Panel>
           ) : null}
