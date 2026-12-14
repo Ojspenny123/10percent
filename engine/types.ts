@@ -354,6 +354,8 @@ export type Project = {
   cancelled: boolean;
   origin?: "pilot" | "straight" | "limited";
   pilot?: PilotHold;
+  /** The agency owns this show. */
+  ownShowId?: string;
   /** Rare micro or low-budget film whose gross grew week to week. */
   sleeper?: boolean;
   streamingTotal?: number;
@@ -637,6 +639,43 @@ export type Production = {
   aftermarket?: { kind: "home_video" | "licence" | "tv"; optionId: string; name: string; gross: number; price: number; cost: number; date: GameDate }[];
 };
 
+export type ShowStage = "development" | "pilot" | "pitch" | "passed" | "running" | "ended";
+export type ShowTier = "low" | "standard" | "prestige" | "event";
+export type ShowCastSlot = { personId: number; name: string; role: RoleType; episodeFee: number; seasons: number };
+export type NetworkBid = { network: string; episodes: number; licenceRatio: number; expires: GameDate };
+export type LibraryOffer = { id: string; kind: "streaming" | "syndication"; buyer: string; amount: number; throughSeason: number; expires: GameDate };
+
+/** A TV show the agency makes itself: pilot, pitch to networks, then seasons. */
+export type OwnShow = {
+  id: string;
+  stage: ShowStage;
+  genre: string;
+  format: SeriesFormat;
+  tier: ShowTier;
+  concepts: ConceptOption[];
+  conceptIndex: number | null;
+  cast: ShowCastSlot[];
+  pilotStart?: GameDate;
+  pilotWeeks?: number;
+  pilotCost?: number;
+  pilotQuality?: number;
+  decision?: GameDate;
+  retooled?: boolean;
+  bids: NetworkBid[];
+  projectId: string | null;
+  /** Share of each episode's cost the network pays. */
+  licenceRatio?: number;
+  /** Seasons already paid for week by week, and episodes already counted for advertising. */
+  paidWeeks?: Record<number, number>;
+  adsCounted?: Record<number, number>;
+  settled?: number;
+  soldThrough?: number;
+  syndicated?: boolean;
+  offers: LibraryOffer[];
+  totals: { spent: number; licence: number; ads: number; sales: number };
+  created: GameDate;
+};
+
 export type Loan = {
   id: string;
   productionId: string | null;
@@ -872,6 +911,7 @@ export type GameState = {
   /** In-game date of the last weekly autosave or manual save. Action writes do not move it. */
   lastAutosave?: GameDate;
   productions?: Production[];
+  ownShows?: OwnShow[];
   loans?: Loan[];
   payouts?: TalentPayout[];
   /** 2 = weekly backend that follows the box office. Older saves are migrated once on load. */

@@ -1,3 +1,4 @@
+import { tickOwnShows } from "./own-tv";
 import { fitAroundContracts, underContract } from "./series-contracts";
 import { logDecision } from "./decisions";
 import { settleBacking } from "./backing";
@@ -187,6 +188,7 @@ function stepWeek(state: GameState, catalog: Catalog, options: AdvanceOptions): 
   resolveWraps(state);
   resolveReleases(state, catalog);
   resolveSeries(state);
+  tickOwnShows(state);
   expirePaperwork(state);
   resolveFestivals(state, catalog);
   tickAwards(state, catalog);
