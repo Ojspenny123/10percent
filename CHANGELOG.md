@@ -2,7 +2,7 @@
 
 ## v11.4
 
-- Desk: a new "Your films by release date" panel lists your own productions in opening order, with the date, weeks to go, budget tier and stage (Planning, Waiting, Shooting, In post, Out now). Films that opened more than six weeks ago drop off; they stay on Productions.
+- Desk: the existing box office panel is now "Your films" and also lists your own productions in opening order, with the date, weeks to go, budget tier and stage (Planning, Waiting, Shooting, In post, Out now). Films that opened more than six weeks ago drop off; they stay on Productions.
 
 ## v11.3
 
