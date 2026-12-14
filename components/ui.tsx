@@ -157,7 +157,7 @@ export function FlashBanner({ notice, error, warn }: { notice?: string; error?: 
 }
 
 export function buttonClass(kind: "primary" | "secondary" | "danger" = "primary"): string {
-  const base = "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] px-3.5 py-2 text-[13.5px] font-semibold leading-none transition disabled:cursor-not-allowed disabled:opacity-50";
+  const base = "inline-flex min-h-9 [@media(pointer:coarse)]:min-h-11 items-center justify-center whitespace-nowrap rounded-[10px] border-[1.5px] px-3.5 py-2 text-[13.5px] font-semibold leading-none transition disabled:cursor-not-allowed disabled:opacity-50";
   if (kind === "secondary") return `${base} border-brand bg-white text-ink hover:bg-wash`;
   if (kind === "danger") return `${base} border-accent bg-white text-accent hover:bg-alert`;
   return `${base} border-brand bg-brand text-white hover:bg-brand-dark`;

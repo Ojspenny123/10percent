@@ -12,9 +12,11 @@ export function Footer() {
           <img src="/tmdb.svg" alt="TMDB" className="h-8 w-auto" />
         </a>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        <a href="/data" className="ml-auto text-accent hover:underline">
-          Actor data
-        </a>
+        <span className="ml-auto flex gap-4">
+          <a href="/credits" className="text-accent hover:underline">Credits</a>
+          <a href="/report" className="text-accent hover:underline">Report a problem</a>
+          <a href="/data" className="text-accent hover:underline">Actor data</a>
+        </span>
       </div>
     </footer>
   );

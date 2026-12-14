@@ -1,5 +1,11 @@
 # Changelog
 
+## v12.2
+
+- Touch screens: buttons are at least 44px tall on devices with a coarse pointer. A Skip to content link appears on first Tab press. Keyboard focus rings are unchanged.
+- Credits page: TMDB notice and logo, what comes from TMDB, and what is fictional (preferences, events, outcomes). Linked from the footer.
+- Report a problem page: choose a category, add text, optionally include technical details, then copy the note. Nothing is sent. A small local event list (boot, ready, career started, week and save results) lives in this browser, holds 200 events, ignores repeated ids, and can be cleared.
+
 ## v12.1
 
 - Money: a Cash runway panel. Fixed costs per four weeks, weeks of cash on those costs alone, and the money already scheduled to arrive, with the assumptions written out.
