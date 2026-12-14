@@ -11,6 +11,10 @@ import type { BackupSummary, LoadedSlot, SlotSummary } from "@/lib/local/types";
 
 type Boot = { phase: "loading" } | { phase: "ready" } | { phase: "failed"; message: string };
 
+/** After this long we say it is slow, and after the second we stop waiting. */
+export const SLOW_AFTER_MS = 10_000;
+export const GIVE_UP_AFTER_MS = 30_000;
+
 const BootContext = createContext<Boot>({ phase: "loading" });
 const CatalogContext = createContext<Catalog | null>(null);
 
@@ -18,6 +22,7 @@ const CatalogContext = createContext<Catalog | null>(null);
 export function LocalGame({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [boot, setBoot] = useState<Boot>({ phase: "loading" });
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     registerNavigator((url) => {
@@ -31,12 +36,24 @@ export function LocalGame({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    // Once we have given up, a late answer is ignored so it cannot start a second session. Trying again reloads the page.
+    let gaveUp = false;
+    const slowTimer = setTimeout(() => !cancelled && setSlow(true), SLOW_AFTER_MS);
+    const stopTimer = setTimeout(() => {
+      if (cancelled) return;
+      gaveUp = true;
+      setBoot((now) => (now.phase === "loading" ? { phase: "failed", message: "Opening the saves took longer than 30 seconds. Nothing has been changed or deleted." } : now));
+    }, GIVE_UP_AFTER_MS);
     initStore().then(
       () => {
-        if (!cancelled) setBoot({ phase: "ready" });
+        clearTimeout(slowTimer);
+        clearTimeout(stopTimer);
+        if (!cancelled && !gaveUp) setBoot({ phase: "ready" });
       },
       (error: unknown) => {
-        if (!cancelled) setBoot({ phase: "failed", message: error instanceof Error ? error.message : "The saves on this device could not be opened." });
+        clearTimeout(slowTimer);
+        clearTimeout(stopTimer);
+        if (!cancelled && !gaveUp) setBoot({ phase: "failed", message: error instanceof Error ? error.message : "The saves on this device could not be opened." });
       },
     );
     // Ask the browser not to clear the saves when space runs short.
@@ -48,16 +65,30 @@ export function LocalGame({ children }: { children: React.ReactNode }) {
     const stop = watchOtherTabs();
     return () => {
       cancelled = true;
+      clearTimeout(slowTimer);
+      clearTimeout(stopTimer);
       stop();
     };
   }, []);
 
-  if (boot.phase === "loading") return <Edition kind="open" quick headline="Opening the office" />;
+  if (boot.phase === "loading") {
+    return (
+      <>
+        <Edition kind="open" quick headline="Opening the office" />
+        {slow ? (
+          <p role="status" className="fixed inset-x-0 bottom-6 mx-auto max-w-md rounded-[14px] border border-line bg-white px-4 py-3 text-center text-sm shadow-lg">
+            This is taking longer than usual. Your saves are on this device and are not being changed. If nothing happens soon you will be able to try again.
+          </p>
+        ) : null}
+      </>
+    );
+  }
   if (boot.phase === "failed") {
     return (
       <main className="mx-auto max-w-xl px-4 py-16">
         <h1 className="text-4xl font-black tracking-tight">The saves on this device would not open</h1>
         <p className="mt-3 text-muted">{boot.message}</p>
+        <p className="mt-2 text-sm text-muted">Trying again only reloads the page. It keeps every save and backup on this device and starts nothing new.</p>
         <button type="button" onClick={() => window.location.reload()} className="mt-6 bg-accent px-4 py-2 text-sm font-medium text-white">
           Try again
         </button>

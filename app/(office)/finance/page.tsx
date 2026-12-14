@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { emergencyLoanAction, libraryAction } from "@/lib/local/actions";
 import { ProfitTables } from "@/components/profit";
 import { Panel, PageHeader, Pill, buttonClass } from "@/components/ui";
-import { cashWarning, cmpDate, formatDate, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
+import { cashRunway, cashWarning, cmpDate, formatDate, netWorth, projectedBonus, staffWeekly, yearNet } from "@/engine";
 import { backendBook } from "@/lib/backend-money";
 import { backendLabel, money } from "@/lib/format";
 import { useQuery, useActive } from "@/lib/local/provider";
@@ -84,6 +84,15 @@ export default function FinancePage() {
           </ul>
         </Panel>
       ) : null}
+      {(() => {
+        const runway = cashRunway(state);
+        return (
+          <Panel className="mt-4" title="Cash runway" aside={<Pill tone={runway.weeks != null && runway.weeks < 8 ? "bad" : runway.weeks != null && runway.weeks < 20 ? "warn" : "good"}>{runway.weeks == null ? "No regular costs" : `${runway.weeks} weeks`}</Pill>}>
+            <p className="text-sm">Fixed costs are {money(runway.monthly)} every four weeks. {money(runway.scheduledIn)} is scheduled to come in.</p>
+            <p className="mt-1 text-xs text-muted">{runway.assumptions}</p>
+          </Panel>
+        );
+      })()}
       <Panel className="mt-4" title="Still to come in" aside={<Pill tone="teal">{money(forecast)}</Pill>}>
         <p className="mb-2 text-sm text-muted">Money owed to you: your commission on client pay, and takings from your own films.</p>
         <ul className="text-sm">
